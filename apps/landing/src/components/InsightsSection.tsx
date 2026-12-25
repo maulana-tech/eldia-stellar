@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useT } from "../i18n";
 import { BlurIn } from "./BlurIn";
 import { CurvedDivider } from "./CurvedDivider";
 
@@ -54,17 +55,18 @@ const card = {
 };
 
 export function InsightsSection({ id }: { id?: string }) {
+  const t = useT();
   return (
     <div id={id} className="scroll-mt-24 rounded-t-[32px] bg-white md:rounded-t-[56px]">
       <div className="flex flex-col gap-[90px] px-6 py-20 md:px-12 lg:px-[60px]">
         <div className="flex max-w-[517px] flex-col gap-10">
           <BlurIn>
             <h2 className="font-helvetica-neue text-4xl font-medium leading-[1] tracking-[-0.03em] text-[#00041F] md:text-5xl lg:text-6xl lg:leading-[60px]">
-              The short version
+              {t("The short version")}
             </h2>
           </BlurIn>
           <p className="font-helvetica-neue max-w-[361px] text-base text-[#49484F] md:text-lg lg:text-xl">
-            Three numbers worth knowing before you sign up
+            {t("Three numbers worth knowing before you sign up")}
           </p>
         </div>
 
@@ -99,12 +101,12 @@ export function InsightsSection({ id }: { id?: string }) {
 
               <div className="relative z-10 flex max-w-[388px] flex-col gap-5">
                 <span className="font-helvetica-neue text-5xl font-medium leading-[1] text-[#00041F] md:text-[60px] md:leading-[60px]">
-                  {entry.stat}
+                  {t(entry.stat)}
                 </span>
                 <p
                   className={`font-helvetica-neue text-lg text-[#49484F] opacity-80 md:text-[22px] ${entry.descriptionWidth}`}
                 >
-                  {entry.description}
+                  {t(entry.description)}
                 </p>
               </div>
             </motion.div>

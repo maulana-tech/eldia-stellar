@@ -1,30 +1,34 @@
 import gsap from "gsap";
-import { Menu, X } from "lucide-react";
+import { Check, Globe, Menu, X } from "lucide-react";
 import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { APP_URL } from "./app-url";
+import { AgentGraphSection } from "./components/AgentGraphSection";
 import { AgentSection } from "./components/AgentSection";
 import { ClosingFooter } from "./components/ClosingFooter";
 import { CounterSection } from "./components/CounterSection";
 import { InsightsSection } from "./components/InsightsSection";
+import FUIBentoGridDark from "./components/ui/bento";
+import CombinedFeaturedSection from "./components/ui/combined-featured-section";
+import { ProcessStepper } from "./components/ui/process-stepper-line-art";
+import { LANGS, useLang, useT } from "./i18n";
 
-const BG_IMAGE_1 =
-  "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260721_161708_64fad17a-06cc-4227-b6d2-1fefec159ec7.png&w=1920&q=85";
-const BG_IMAGE_2 =
-  "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260721_161933_6afd5ffe-5710-4fe1-9d61-11843a494893.png&w=1920&q=85";
-const CARD_IMAGE_1 =
-  "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260721_181520_8e5bcf81-0d47-45a4-83a5-ad3dcfbf1b8d.png&w=1920&q=85";
-const CARD_IMAGE_2 =
-  "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260721_182252_81b91edf-7491-454c-9c19-2203b871032c.png&w=1920&q=85";
-const VIDEO_SRC =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260722_103029_2c529df7-48ee-452e-925a-3301b74de32b.mp4";
+// Our own renders (apps/landing/film): an Eldia card above a sea of cloud. The "rules" still is
+// the same frame with the card's rules on its face, for the spotlight.
+const BG_IMAGE_1 = "/hero-sky.webp";
+const BG_IMAGE_2 = "/hero-sky-rules.webp";
+// Its first frame is BG_IMAGE_1. It ends with the card's face filling the lens and settling on
+// CARD_GROUND, the colour CardSection is painted in, so neither cut shows.
+const VIDEO_SRC = "/intro-sky.mp4";
+const CARD_GROUND = "#0D1011";
 
 const SPOTLIGHT_R = 260;
 const GRID_CELL = 48;
@@ -306,6 +310,7 @@ function RevealLayer({ image }: { image: string }) {
 }
 
 function HeroSection() {
+  const t = useT();
   const sectionRef = useRef<HTMLElement>(null);
   const patternRef = useRef<SVGPatternElement>(null);
 
@@ -375,12 +380,12 @@ function HeroSection() {
 
       <RevealLayer image={BG_IMAGE_2} />
 
-      <div className="absolute inset-x-0 bottom-0 z-40 h-72 bg-gradient-to-t from-[#0A0B11] via-[#0A0B11]/60 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 z-40 h-72 bg-gradient-to-t from-white/70 via-white/30 to-transparent" />
 
       <div className="absolute inset-x-0 bottom-0 z-50 grid gap-10 px-6 pb-12 sm:px-10 sm:pb-16 md:grid-cols-12 md:items-end md:px-14 md:pb-20">
         <div className="md:col-span-7 lg:col-span-8">
           <h1
-            className="anim-stagger font-light text-white"
+            className="anim-stagger font-light text-[#18161B]"
             style={{
               animationDelay: "0.5s",
               fontSize: "clamp(2.2rem, 6.5vw, 5rem)",
@@ -388,9 +393,9 @@ function HeroSection() {
               letterSpacing: "-0.03em",
             }}
           >
-            Cards With Rules
+            {t("Cards With Rules")}
             <br />
-            The Network Keeps
+            {t("The Network Keeps")}
           </h1>
         </div>
 
@@ -398,10 +403,10 @@ function HeroSection() {
           className="anim-stagger md:col-span-5 lg:col-span-4"
           style={{ animationDelay: "0.85s" }}
         >
-          <p className="max-w-md text-[15px] leading-relaxed text-white/75 sm:text-base">
-            Give your family, your staff or your AI agent a card that only pays where you allow, up
-            to the limit you set. When a card breaks its rules, the payment is refused before any
-            money moves.
+          <p className="max-w-md text-[15px] leading-relaxed text-[#18161B]/75 sm:text-base">
+            {t(
+              "Give your family, your staff or your AI agent a card that only pays where you allow, up to the limit you set. When a card breaks its rules, the payment is refused before any money moves.",
+            )}
           </p>
         </div>
       </div>
@@ -409,69 +414,157 @@ function HeroSection() {
   );
 }
 
+/** The card itself, in the app's CardArtwork furniture: a dark face, contours, chip and mark. */
+function CardFace() {
+  return (
+    <div className="relative aspect-[1.586] w-full overflow-hidden rounded-[22px] bg-[linear-gradient(135deg,#2b2d2b_0%,#17181a_46%,#0b0c0d_100%)] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)] ring-1 ring-white/10">
+      <svg aria-hidden="true" viewBox="0 0 320 202" className="absolute inset-0 h-full w-full">
+        {[46, 70, 94, 118, 142, 166, 190].map((rad, i) => (
+          <circle
+            key={rad}
+            cx="-10"
+            cy="-12"
+            r={rad}
+            fill="none"
+            stroke="#fff"
+            strokeOpacity={0.15 - i * 0.016}
+          />
+        ))}
+      </svg>
+      <span className="absolute left-[7%] top-[12%] h-[17%] w-[14%] rounded-[18%] bg-[linear-gradient(135deg,#f0ece2,#b6b2a8_45%,#e2ded2)]" />
+      <span className="absolute right-[7%] top-[12%] flex items-center gap-1.5 text-[clamp(11px,1.6vw,17px)] font-semibold text-white/90">
+        {/* biome-ignore lint/performance/noImgElement: a small static mark */}
+        <img src="/eldia-mark.svg" alt="" aria-hidden className="h-[1.3em] w-[1.3em]" />
+        Eldia
+      </span>
+      <span className="absolute left-[7%] top-[47%] font-mono text-[clamp(12px,2vw,22px)] tracking-[0.18em] text-white/75">
+        •••• •••• •••• ••••
+      </span>
+      <span className="absolute bottom-[10%] left-[7%] text-[clamp(10px,1.3vw,14px)] font-medium uppercase tracking-[0.08em] text-white/85">
+        Mum
+      </span>
+      <span className="absolute bottom-[10%] left-[36%] text-[clamp(10px,1.3vw,14px)] font-medium tracking-[0.08em] text-white/85">
+        12/28
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Where the intro lands: the film ends on the card's dark face, so this opens on the same dark.
+ * The stage is pinned for one more screen and the scroll drives the card across it, from "It
+ * Pays Here" (the pharmacy, paid) to "Not There" (the electronics shop, refused). `--p` is that
+ * scroll, 0 to 1, written straight to the element so a frame never waits on React.
+ */
 function CardSection({ visible, imagesVisible }: { visible: boolean; imagesVisible: boolean }) {
-  const [inView, setInView] = useState(false);
+  const t = useT();
+  const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    setInView(visible);
-  }, [visible]);
+    const el = ref.current;
+    if (!el || !imagesVisible) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const p = Math.min(1, Math.max(0, window.scrollY / window.innerHeight));
+      el.style.setProperty("--p", p.toFixed(4));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [imagesVisible]);
 
   const h2Style = {
     fontSize: "clamp(2rem, 7vw, 5.5rem)",
     lineHeight: 0.95,
     letterSpacing: "-0.03em",
   };
-
-  const staggerClass = (base: string) => `${base} ${inView ? "anim-stagger" : "opacity-0"}`;
+  const staggerClass = (base: string) => `${base} ${imagesVisible ? "anim-stagger" : "opacity-0"}`;
+  // How far each half of the story is lit: "Here" while the card is left, "There" once it is right.
+  const here = "clamp(0.25, calc(1.6 - var(--p) * 2), 1)";
+  const there = "clamp(0.25, calc(var(--p) * 2 - 0.4), 1)";
 
   return (
     <section
+      ref={ref}
+      data-nav-light={imagesVisible ? "" : undefined}
       className={`absolute inset-0 z-[1] h-screen overflow-hidden transition-opacity duration-700 ${
         visible ? "opacity-100" : "opacity-0"
       }`}
+      style={{ background: CARD_GROUND, ["--p" as string]: 0 }}
     >
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <span
-          className="font-medium uppercase text-white/[0.04]"
-          style={{ fontSize: "clamp(4rem, 15vw, 14rem)", letterSpacing: "-0.02em" }}
-        >
-          ELDIA
-        </span>
-      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(60% 50% at calc(30% + var(--p) * 40%) 50%, rgba(140,202,247,0.10), transparent 70%)",
+        }}
+      />
 
       <div
-        className={`absolute inset-0 transition-opacity duration-700 ${
-          imagesVisible ? "opacity-100" : "opacity-0"
+        className={`absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-[900ms] ${
+          imagesVisible ? "scale-100 opacity-100" : "scale-[1.6] opacity-0"
         }`}
+        style={{ perspective: "1400px", transitionTimingFunction: STAGGER_EASE }}
       >
         <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${CARD_IMAGE_1})` }}
-        />
-        <RevealLayer image={CARD_IMAGE_2} />
+          className="w-[min(72vw,520px)] will-change-transform"
+          style={{
+            transform:
+              "translateX(calc((var(--p) * 2 - 1) * min(24vw, 360px, (100vw - min(72vw, 520px)) / 2 - 12px))) rotateY(calc((0.5 - var(--p)) * 34deg)) rotateZ(calc((var(--p) - 0.5) * 14deg))",
+          }}
+        >
+          <CardFace />
+          <div className="relative mt-5 h-10">
+            <p
+              className="absolute inset-x-0 flex items-center justify-center gap-2 text-center text-[13px] text-white/85 sm:text-sm"
+              style={{ opacity: "clamp(0, calc(3 - var(--p) * 6), 1)" }}
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#8CCAF7]" />
+              {t("4.00 USDC to Apotek Sehat. 6.00 left this week.")}
+            </p>
+            <p
+              className="absolute inset-x-0 flex items-center justify-center gap-2 text-center text-[13px] text-white/85 sm:text-sm"
+              style={{ opacity: "clamp(0, calc(var(--p) * 6 - 3), 1)" }}
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#E07A70]" />
+              {t("Refused at an electronics shop. Not a shop this card may pay.")}
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 px-5 pt-16 sm:px-10 sm:pt-28 md:px-14 md:pt-32">
+      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-4 px-5 pt-20 sm:px-10 sm:pt-28 md:px-14 md:pt-32">
         <h2
-          className={staggerClass("font-light text-[#18161B]")}
-          style={{ ...h2Style, animationDelay: "0.15s" }}
+          className={staggerClass("font-light text-white")}
+          style={{ ...h2Style, animationDelay: "0.15s", opacity: here }}
         >
-          It Pays Here
+          {t("It Pays Here")}
         </h2>
       </div>
 
       <div className="absolute inset-x-0 bottom-0 flex flex-col gap-8 px-5 pb-10 sm:px-10 sm:pb-14 md:flex-row md:items-end md:justify-between md:px-14 md:pb-16">
         <div className={staggerClass("max-w-md")} style={{ animationDelay: "0.7s" }}>
-          <p className="text-[15px] leading-relaxed text-[#18161B]/75 sm:text-base">
-            Choose where a card can pay and how much. The pharmacy goes through. The electronics
-            shop is turned away, and the money never leaves your account.
+          <p className="text-[15px] leading-relaxed text-white/60 sm:text-base">
+            {t(
+              "Choose where a card can pay and how much. The pharmacy goes through. The electronics shop is turned away, and the money never leaves your account.",
+            )}
           </p>
         </div>
         <h2
-          className={staggerClass("font-light text-[#18161B] md:text-right")}
-          style={{ ...h2Style, animationDelay: "0.5s" }}
+          className={staggerClass("font-light text-white md:text-right")}
+          style={{ ...h2Style, animationDelay: "0.5s", opacity: there }}
         >
-          Not There
+          {t("Not There")}
         </h2>
       </div>
     </section>
@@ -484,7 +577,7 @@ function CardSection({ visible, imagesVisible }: { visible: boolean; imagesVisib
  * conversation rather than as text appearing. It plays once, because a transcript
  * loops forever competes with the prose around it.
  */
-function useTypedTranscript(active: boolean) {
+function useTypedTranscript(active: boolean, lines: string[]) {
   const [typed, setTyped] = useState<string[]>(() => TRANSCRIPT.map(() => ""));
   const [typingIndex, setTypingIndex] = useState(-1);
   const [visibleCount, setVisibleCount] = useState(-1);
@@ -496,7 +589,7 @@ function useTypedTranscript(active: boolean) {
     played.current = true;
 
     if (prefersReducedMotion()) {
-      setTyped(TRANSCRIPT.map((e) => e.text));
+      setTyped(lines);
       setVisibleCount(TRANSCRIPT.length);
       return;
     }
@@ -504,6 +597,7 @@ function useTypedTranscript(active: boolean) {
     const tl = gsap.timeline();
 
     TRANSCRIPT.forEach((entry, i) => {
+      const text = lines[i] ?? entry.text;
       // The card pauses before answering; you do not pause before your own line.
       if (entry.speaker === "card") {
         tl.call(() => setThinking(true));
@@ -517,15 +611,15 @@ function useTypedTranscript(active: boolean) {
         setTypingIndex(i);
       });
       tl.to(counter, {
-        n: entry.text.length,
-        duration: Math.min(1.5, 0.22 + entry.text.length * 0.016),
+        n: text.length,
+        duration: Math.min(1.5, 0.22 + text.length * 0.016),
         ease: "none",
         onUpdate: () => {
           const n = Math.round(counter.n);
           setTyped((prev) => {
             if (prev[i]?.length === n) return prev;
             const next = [...prev];
-            next[i] = entry.text.slice(0, n);
+            next[i] = text.slice(0, n);
             return next;
           });
         },
@@ -538,14 +632,16 @@ function useTypedTranscript(active: boolean) {
     return () => {
       tl.kill();
     };
-  }, [active]);
+  }, [active, lines]);
 
   return { typed, typingIndex, visibleCount, thinking };
 }
 
 function ChatDemoSection() {
   const [ref, inView] = useInView<HTMLDivElement>();
-  const { typed, typingIndex, thinking } = useTypedTranscript(inView);
+  const t = useT();
+  const lines = useMemo(() => TRANSCRIPT.map((e) => t(e.text)), [t]);
+  const { typed, typingIndex, thinking } = useTypedTranscript(inView, lines);
 
   return (
     <section
@@ -571,7 +667,7 @@ function ChatDemoSection() {
                       started ? "opacity-100" : "opacity-0"
                     }`}
                   >
-                    {isYou ? "You:" : "Eldia:"}
+                    {isYou ? t("You:") : "Eldia:"}
                   </span>
                 )}
                 {/*
@@ -591,7 +687,7 @@ function ChatDemoSection() {
                     letterSpacing: "-0.02em",
                   }}
                 >
-                  <span className="font-light">{shown || entry.text}</span>
+                  <span className="font-light">{shown || lines[i]}</span>
                   {i === typingIndex && (
                     <span className="ml-1 inline-block h-[0.7em] w-[0.055em] animate-pulse bg-current align-middle" />
                   )}
@@ -626,6 +722,7 @@ function ChatDemoSection() {
  * normal flow.
  */
 function SpendSection() {
+  const t = useT();
   return (
     <section className="relative overflow-hidden py-16 sm:py-24 md:min-h-screen md:pb-0 md:pt-[120px]">
       <div className={GUTTER}>
@@ -639,17 +736,18 @@ function SpendSection() {
                 letterSpacing: "-0.03em",
               }}
             >
-              Send money.
+              {t("Send money.")}
               <br />
-              Keep a say in it.
+              {t("Keep a say in it.")}
             </h2>
           </Reveal>
 
           {/* Wide enough that the sentence lands on two lines, never three. */}
           <Reveal delay={0.08}>
             <p className="mt-[30px] text-[15px] leading-relaxed text-[#18161B]/60 sm:text-base">
-              A transfer is gone the moment it lands. A card is not: you set the limit, the shops
-              and the end date, and you can freeze it whenever you need to.
+              {t(
+                "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date, and you can freeze it whenever you need to.",
+              )}
             </p>
           </Reveal>
         </div>
@@ -659,7 +757,7 @@ function SpendSection() {
       {/* biome-ignore lint/performance/noImgElement: static asset that must paint the moment the step appears; next/image defers it */}
       <img
         src="/buy-anything-with-eldia.avif"
-        alt="A phone held up to a contactless card reader"
+        alt={t("A phone held up to a contactless card reader")}
         width={2424}
         height={1700}
         className="mt-12 w-full px-5 sm:px-10 md:absolute md:bottom-0 md:right-0 md:mt-0 md:w-[74%] md:px-0"
@@ -683,6 +781,7 @@ function SpendSection() {
  * an attribute, and an unmuted video is blocked from autoplaying.
  */
 function ReachSection() {
+  const t = useT();
   return (
     // The clip lives on the wrapper, not the section: the video carries its own
     // near-white background, and rounding that band is what stops it meeting the
@@ -708,7 +807,7 @@ function ReachSection() {
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
         <Reveal>
           <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-[#18161B]/45">
-            The rules go with the card
+            {t("The rules go with the card")}
           </p>
         </Reveal>
         <Reveal delay={0.08}>
@@ -720,9 +819,9 @@ function ReachSection() {
               letterSpacing: "-0.03em",
             }}
           >
-            Send it abroad.
+            {t("Send it abroad.")}
             <br />
-            Keep the limits.
+            {t("Keep the limits.")}
           </h2>
         </Reveal>
       </div>
@@ -731,10 +830,11 @@ function ReachSection() {
 }
 
 function FeaturesSection() {
+  const t = useT();
   return (
     <section id={SECTION_FEATURES} className={`${GUTTER} scroll-mt-24 py-16 sm:py-24`}>
       <Reveal>
-        <p className={EYEBROW}>Built to be checked</p>
+        <p className={EYEBROW}>{t("Built to be checked")}</p>
       </Reveal>
 
       <Reveal delay={0.08}>
@@ -746,7 +846,7 @@ function FeaturesSection() {
             letterSpacing: "-0.03em",
           }}
         >
-          What a card can do
+          {t("What a card can do")}
         </h2>
       </Reveal>
 
@@ -755,8 +855,8 @@ function FeaturesSection() {
         {PILLARS.map((pillar, i) => (
           <Reveal key={pillar.title} delay={0.12 + i * 0.08}>
             <div className="border-t border-[#18161B]/15 pt-5">
-              <h3 className="text-[15px] font-semibold text-[#18161B]">{pillar.title}</h3>
-              <p className="mt-1.5 text-[15px] leading-snug text-[#18161B]/45">{pillar.blurb}</p>
+              <h3 className="text-[15px] font-semibold text-[#18161B]">{t(pillar.title)}</h3>
+              <p className="mt-1.5 text-[15px] leading-snug text-[#18161B]/45">{t(pillar.blurb)}</p>
             </div>
 
             <div className="relative mt-6 aspect-[384/350] rounded-2xl bg-white">
@@ -784,12 +884,13 @@ function FeaturesSection() {
  * while the numbered rows go by on the right, each on a hairline like the card pillars above.
  */
 function MoreSection() {
+  const t = useT();
   return (
     <section className={`${GUTTER} py-16 sm:py-24`}>
       <div className="grid gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
         <div className="md:sticky md:top-28 md:self-start">
           <Reveal>
-            <p className={EYEBROW}>Also in the account</p>
+            <p className={EYEBROW}>{t("Also in the account")}</p>
           </Reveal>
           <Reveal delay={0.08}>
             <h2
@@ -800,13 +901,14 @@ function MoreSection() {
                 letterSpacing: "-0.03em",
               }}
             >
-              More than cards
+              {t("More than cards")}
             </h2>
           </Reveal>
           <Reveal delay={0.14}>
             <p className="mt-6 max-w-sm text-[15px] leading-relaxed text-[#18161B]/60 sm:text-base">
-              The same account changes money, pays for an agent, gets you paid and gets you back in.
-              All of it works today, with test money.
+              {t(
+                "The same account changes money, pays for an agent, gets you paid and gets you back in. All of it works today, with test money.",
+              )}
             </p>
           </Reveal>
         </div>
@@ -821,10 +923,10 @@ function MoreSection() {
                   </span>
                   <div>
                     <h3 className="text-[19px] font-normal tracking-[-0.01em] text-[#18161B] sm:text-[22px]">
-                      {item.title}
+                      {t(item.title)}
                     </h3>
                     <p className="mt-1.5 max-w-xl text-[15px] leading-snug text-[#18161B]/50">
-                      {item.blurb}.
+                      {t(item.blurb)}.
                     </p>
                   </div>
                 </div>
@@ -842,13 +944,14 @@ function MoreSection() {
  * numeral; the button opens the app, where a wallet can be connected on the first screen.
  */
 function StartSection({ id }: { id: string }) {
+  const t = useT();
   return (
     <section id={id} className="scroll-mt-24 rounded-t-[32px] bg-white md:rounded-t-[56px]">
       <div className={`${GUTTER} py-20 md:py-28`}>
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <Reveal>
-              <p className={EYEBROW}>On testnet, today</p>
+              <p className={EYEBROW}>{t("On testnet, today")}</p>
             </Reveal>
             <Reveal delay={0.08}>
               <h2
@@ -859,7 +962,7 @@ function StartSection({ id }: { id: string }) {
                   letterSpacing: "-0.03em",
                 }}
               >
-                Try it in three steps
+                {t("Try it in three steps")}
               </h2>
             </Reveal>
           </div>
@@ -871,10 +974,10 @@ function StartSection({ id }: { id: string }) {
                 rel="noreferrer"
                 className="rounded-full bg-[#18161B] px-7 py-3.5 text-[15px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
               >
-                Get Eldia Card
+                {t("Get Eldia Card")}
               </a>
               <span className="text-[13px] text-[#18161B]/45">
-                Have a Stellar wallet? Connect it on the first screen.
+                {t("Have a Stellar wallet? Connect it on the first screen.")}
               </span>
             </div>
           </Reveal>
@@ -890,9 +993,11 @@ function StartSection({ id }: { id: string }) {
                   </span>
                   <div className="mt-10">
                     <h3 className="text-[20px] font-normal tracking-[-0.01em] text-[#18161B]">
-                      {step.title}
+                      {t(step.title)}
                     </h3>
-                    <p className="mt-2 text-[15px] leading-snug text-[#18161B]/55">{step.body}</p>
+                    <p className="mt-2 text-[15px] leading-snug text-[#18161B]/55">
+                      {t(step.body)}
+                    </p>
                   </div>
                 </div>
               </Reveal>
@@ -906,7 +1011,13 @@ function StartSection({ id }: { id: string }) {
 
 function Content() {
   return (
-    <main className="relative z-[4] overflow-hidden rounded-t-[40px] bg-[#F4F0ED] md:rounded-t-[72px]">
+    <main className="relative z-[4] overflow-clip rounded-t-[40px] bg-[#F4F0ED] md:rounded-t-[72px]">
+      {/* Right after the card: what one card does, the cards an account hands out, how to start,
+          and the agents on their map. Then the rest of the story. */}
+      <CombinedFeaturedSection />
+      <FUIBentoGridDark />
+      <ProcessStepper />
+      <AgentGraphSection />
       <ChatDemoSection />
       <SpendSection />
       <ReachSection />
@@ -918,6 +1029,99 @@ function Content() {
       <AgentSection id={SECTION_AGENTS} />
       <ClosingFooter faqId={SECTION_FAQ} />
     </main>
+  );
+}
+
+/** The language picker in the desktop nav: the current language, and the six in a list under it. */
+function LangMenu({ dark }: { dark: boolean }) {
+  const { lang, setLang, t } = useLang();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const current = LANGS.find((l) => l.code === lang) ?? LANGS[0];
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={t("Language")}
+        onClick={() => setOpen((v) => !v)}
+        className={`flex items-center gap-1.5 rounded-full px-3 py-2.5 text-sm transition-colors duration-500 ${
+          dark ? "text-[#18161B]/75 hover:text-[#18161B]" : "text-white/75 hover:text-white"
+        }`}
+      >
+        <Globe className="h-4 w-4" />
+        {current.short}
+      </button>
+      {open && (
+        <ul
+          aria-label={t("Language")}
+          className="absolute right-0 top-full mt-2 w-52 overflow-hidden rounded-xl border border-[#18161B]/10 bg-white py-1 text-sm text-[#18161B]"
+        >
+          {LANGS.map((l) => (
+            <li key={l.code}>
+              <button
+                type="button"
+                aria-pressed={l.code === lang}
+                onClick={() => {
+                  setLang(l.code);
+                  setOpen(false);
+                }}
+                className="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-[#18161B]/[0.05]"
+              >
+                {l.name}
+                {l.code === lang && <Check className="h-4 w-4" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The same six languages in the phone menu, as a row anyone can tap. */
+function LangList() {
+  const { lang, setLang, t } = useLang();
+  return (
+    <div className="mt-8">
+      <p className="mb-3 flex items-center gap-2 text-xs text-white/45">
+        <Globe className="h-3.5 w-3.5" />
+        {t("Language")}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {LANGS.map((l) => (
+          <button
+            key={l.code}
+            type="button"
+            aria-pressed={l.code === lang}
+            onClick={() => setLang(l.code)}
+            className={`rounded-full px-3.5 py-2 text-sm ${
+              l.code === lang ? "bg-white text-[#18161B]" : "bg-white/10 text-white/75"
+            }`}
+          >
+            {l.name}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -936,6 +1140,7 @@ function Nav({
   onCloseMenu: () => void;
   onNavigate: (id: string) => void;
 }) {
+  const t = useT();
   // The mobile panel is near-black, so keep nav chrome white while it is open.
   const d = dark && !menuOpen;
 
@@ -956,7 +1161,7 @@ function Nav({
     <>
       <button
         type="button"
-        aria-label="Close menu"
+        aria-label={t("Close menu")}
         tabIndex={menuOpen ? 0 : -1}
         className={`fixed inset-0 z-[54] bg-black/60 backdrop-blur-sm transition-opacity duration-300 md:hidden ${
           menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
@@ -983,7 +1188,7 @@ function Nav({
                 transitionTimingFunction: STAGGER_EASE,
               }}
             >
-              {item.label}
+              {t(item.label)}
             </a>
           ))}
           <div
@@ -1001,9 +1206,10 @@ function Nav({
               rel="noreferrer"
               className="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-gray-900 no-underline"
             >
-              Get Eldia Card
+              {t("Get Eldia Card")}
             </a>
           </div>
+          <LangList />
         </nav>
       </div>
 
@@ -1042,12 +1248,13 @@ function Nav({
                     : "text-white/70 hover:text-white"
               }`}
             >
-              {item.label}
+              {t(item.label)}
             </a>
           ))}
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
+          <LangMenu dark={d} />
           <a
             href={APP_URL}
             target="_blank"
@@ -1056,7 +1263,7 @@ function Nav({
               d ? "bg-[#18161B] text-white" : "bg-white text-gray-900"
             }`}
           >
-            Get Eldia Card
+            {t("Get Eldia Card")}
           </a>
         </div>
 
@@ -1066,7 +1273,7 @@ function Nav({
             d ? "text-[#18161B]" : "text-white"
           }`}
           onClick={onToggleMenu}
-          aria-label="Toggle menu"
+          aria-label={t("Toggle menu")}
         >
           <Menu
             size={22}
@@ -1250,39 +1457,58 @@ export default function App() {
     };
   }, [videoPhase, startVideo, resetToHero]);
 
-  const navDark = videoPhase === "done" || sectionVisible;
+  // The sky is light from the first frame, so the nav is dark from the first frame. It turns
+  // white only while a section marked `data-nav-light` (a dark ground) sits under it.
+  const [overDark, setOverDark] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the card section turns dark when the intro ends, with no scroll to tell us
+  useEffect(() => {
+    const check = () => {
+      const under = [...document.querySelectorAll("[data-nav-light]")].some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top <= 40 && r.bottom >= 40;
+      });
+      setOverDark(under);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, [imagesVisible]);
+  const navDark = !overDark;
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#F4F0ED]">
-      <div className="relative h-screen overflow-hidden">
-        <CardSection visible={sectionVisible} imagesVisible={imagesVisible} />
+      {/* Pinned for one more screen once unlocked, so the scroll can carry the card across. */}
+      <div className={`relative ${unlocked ? "h-[200vh]" : "h-screen"}`}>
+        <div className="sticky top-0 h-screen overflow-hidden">
+          <CardSection visible={sectionVisible} imagesVisible={imagesVisible} />
 
-        <video
-          ref={videoRef}
-          src={VIDEO_SRC}
-          muted
-          playsInline
-          preload="auto"
-          onTimeUpdate={(e) => {
-            if (videoPhase === "playing" && e.currentTarget.currentTime >= 2) {
-              setSectionVisible(true);
-            }
-          }}
-          onEnded={() => {
-            setVideoPhase("done");
-            setImagesVisible(true);
-          }}
-          className={`pointer-events-none fixed inset-0 z-[2] h-full w-full object-cover transition-opacity duration-500 ${
-            videoPhase === "playing" ? "opacity-100" : "opacity-0"
-          }`}
-        />
+          <video
+            ref={videoRef}
+            src={VIDEO_SRC}
+            muted
+            playsInline
+            preload="auto"
+            onTimeUpdate={(e) => {
+              if (videoPhase === "playing" && e.currentTarget.currentTime >= 2) {
+                setSectionVisible(true);
+              }
+            }}
+            onEnded={() => {
+              setVideoPhase("done");
+              setImagesVisible(true);
+            }}
+            className={`pointer-events-none fixed inset-0 z-[2] h-full w-full object-cover transition-opacity duration-500 ${
+              videoPhase === "playing" ? "opacity-100" : "opacity-0"
+            }`}
+          />
 
-        <div
-          className={`absolute inset-0 z-[3] transition-opacity duration-700 ${
-            videoPhase !== "idle" ? "pointer-events-none opacity-0" : "opacity-100"
-          }`}
-        >
-          <HeroSection />
+          <div
+            className={`absolute inset-0 z-[3] transition-opacity duration-700 ${
+              videoPhase !== "idle" ? "pointer-events-none opacity-0" : "opacity-100"
+            }`}
+          >
+            <HeroSection />
+          </div>
         </div>
       </div>
 

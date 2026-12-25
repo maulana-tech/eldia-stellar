@@ -1,7 +1,12 @@
 "use client";
 
 import App from "@/App";
+import { LangProvider } from "@/i18n";
 
 export default function Page() {
-  return <App />;
+  return (
+    <LangProvider>
+      <App />
+    </LangProvider>
+  );
 }

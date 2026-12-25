@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useInViewAnimation } from "../hooks/useInViewAnimation";
+import { useT } from "../i18n";
 
 /**
  * An AI agent with a card, paying for the APIs it calls one request at a time. The names and
@@ -59,6 +60,7 @@ function reducedMotion() {
 }
 
 export function AgentSection({ id }: { id?: string }) {
+  const t = useT();
   const { ref, isInView } = useInViewAnimation<HTMLElement>();
   const [step, setStep] = useState(0);
   const [run, setRun] = useState(0);
@@ -108,7 +110,7 @@ export function AgentSection({ id }: { id?: string }) {
         <div>
           <div className={heading.className} style={heading.style}>
             <p className="text-[11px] uppercase tracking-[0.2em] text-[#18161B]/45">
-              For AI agents
+              {t("For AI agents")}
             </p>
             <h2
               className="mt-5 font-light text-[#18161B]"
@@ -118,11 +120,12 @@ export function AgentSection({ id }: { id?: string }) {
                 letterSpacing: "-0.03em",
               }}
             >
-              Give your agent a budget, not your card
+              {t("Give your agent a budget, not your card")}
             </h2>
             <p className="mt-6 max-w-md text-[15px] leading-relaxed text-[#18161B]/60 sm:text-base">
-              More APIs now ask to be paid per request. An agent card answers that ask by itself,
-              within the rules you set, and the network refuses anything outside them.
+              {t(
+                "More APIs now ask to be paid per request. An agent card answers that ask by itself, within the rules you set, and the network refuses anything outside them.",
+              )}
             </p>
           </div>
 
@@ -132,8 +135,8 @@ export function AgentSection({ id }: { id?: string }) {
           >
             {FACTS.map((f) => (
               <li key={f.title} className="border-b border-[#18161B]/15 py-5">
-                <h3 className="text-[16px] font-semibold text-[#18161B]">{f.title}</h3>
-                <p className="mt-1 text-[15px] leading-snug text-[#18161B]/50">{f.body}</p>
+                <h3 className="text-[16px] font-semibold text-[#18161B]">{t(f.title)}</h3>
+                <p className="mt-1 text-[15px] leading-snug text-[#18161B]/50">{t(f.body)}</p>
               </li>
             ))}
           </ul>
@@ -144,16 +147,20 @@ export function AgentSection({ id }: { id?: string }) {
             <div className="overflow-hidden rounded-[20px] bg-white">
               <div className="flex items-center justify-between gap-4 px-6 pb-4 pt-6">
                 <div>
-                  <div className="text-[15px] font-semibold text-[#18161B]">Research agent</div>
+                  <div className="text-[15px] font-semibold text-[#18161B]">
+                    {t("Research agent")}
+                  </div>
                   <div className="mt-0.5 text-[13px] text-[#18161B]/45">
-                    Data API only, 2.00 a day
+                    {t("Data API only, 2.00 a day")}
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-[28px] font-light leading-none tracking-[-0.03em] text-[#18161B] tabular-nums">
                     {money(spent)}
                   </div>
-                  <div className="mt-1 text-[12px] text-[#18161B]/45">of 2.00 spent today</div>
+                  <div className="mt-1 text-[12px] text-[#18161B]/45">
+                    {t("of 2.00 spent today")}
+                  </div>
                 </div>
               </div>
               <div className="mx-6 h-1.5 overflow-hidden rounded-full bg-[#18161B]/[0.06]">
@@ -174,7 +181,7 @@ export function AgentSection({ id }: { id?: string }) {
                   >
                     <div className="min-w-0">
                       <div className="text-[14px] text-[#18161B]">
-                        Asks the {call.api}
+                        {t("Asks the {api}", { api: call.api })}
                         <span className="text-[#18161B]/40"> · {call.asks} USDC</span>
                       </div>
                       <div
@@ -186,7 +193,7 @@ export function AgentSection({ id }: { id?: string }) {
                               : "text-[#B4232F]"
                         }`}
                       >
-                        {answered ? call.note : "Payment required"}
+                        {answered ? t(call.note) : t("Payment required")}
                       </div>
                     </div>
                     <span
@@ -198,7 +205,7 @@ export function AgentSection({ id }: { id?: string }) {
                             : "bg-[#B4232F]/10 text-[#B4232F]"
                       }`}
                     >
-                      {!answered ? "402" : call.outcome === "paid" ? "Paid" : "Refused"}
+                      {!answered ? "402" : call.outcome === "paid" ? t("Paid") : t("Refused")}
                     </span>
                   </li>
                 ))}
@@ -206,7 +213,7 @@ export function AgentSection({ id }: { id?: string }) {
             </div>
             <div className="flex items-center justify-between gap-4 px-3 pb-1 pt-4 md:px-4">
               <span className="text-[12.5px] text-[#18161B]/45">
-                Paid over x402, from the agent&apos;s own card
+                {t("Paid over x402, from the agent's own card")}
               </span>
               <button
                 type="button"
@@ -214,7 +221,7 @@ export function AgentSection({ id }: { id?: string }) {
                 disabled={!done}
                 className="rounded-full bg-white px-4 py-2 text-[13px] font-medium text-[#18161B] transition-opacity hover:bg-white/70 disabled:opacity-40"
               >
-                Run it again
+                {t("Run it again")}
               </button>
             </div>
           </div>

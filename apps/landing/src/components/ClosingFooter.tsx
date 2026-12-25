@@ -2,6 +2,7 @@ import gsap from "gsap";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { APP_URL, REPO_URL } from "../app-url";
+import { useT } from "../i18n";
 
 const FAQS: { question: string; answer: string }[] = [
   {
@@ -94,6 +95,7 @@ function FaqAnswer({ children }: { children: React.ReactNode }) {
 }
 
 export function ClosingFooter({ faqId }: { faqId?: string }) {
+  const t = useT();
   const [activeIndex, setActiveIndex] = useState<number | null>(0);
 
   return (
@@ -110,12 +112,12 @@ export function ClosingFooter({ faqId }: { faqId?: string }) {
               // fixed size left the words with almost no gutter.
               style={{ fontSize: "clamp(2.25rem, 11vw, 3.5rem)", letterSpacing: "-0.03em" }}
             >
-              Send it.
+              {t("Send it.")}
               <br />
-              Set the rules.
+              {t("Set the rules.")}
             </h2>
             <p className="mb-[30px] text-[0.95rem] font-normal opacity-85">
-              Open an account and give your first card a limit
+              {t("Open an account and give your first card a limit")}
             </p>
             <a
               href={APP_URL}
@@ -128,7 +130,7 @@ export function ClosingFooter({ faqId }: { faqId?: string }) {
                 boxShadow: "0 10px 20px rgba(0,0,0,0.3)",
               }}
             >
-              Get Eldia Card
+              {t("Get Eldia Card")}
             </a>
           </div>
 
@@ -151,14 +153,14 @@ export function ClosingFooter({ faqId }: { faqId?: string }) {
                   aria-expanded={isActive}
                 >
                   <div className="flex items-center justify-between gap-3 text-[0.9rem] font-normal text-[#18161B]">
-                    <span>{faq.question}</span>
+                    <span>{t(faq.question)}</span>
                     {isActive ? (
                       <ChevronUp size={20} className="shrink-0" />
                     ) : (
                       <ChevronDown size={20} className="shrink-0" />
                     )}
                   </div>
-                  {isActive && <FaqAnswer>{faq.answer}</FaqAnswer>}
+                  {isActive && <FaqAnswer>{t(faq.answer)}</FaqAnswer>}
                 </button>
               );
             })}
@@ -185,14 +187,16 @@ export function ClosingFooter({ faqId }: { faqId?: string }) {
                 </span>
               </div>
               <p className="max-w-[220px] text-[0.85rem] leading-[1.6] text-[#888]">
-                One account, a card for everyone who spends from it, and the rules you choose.
+                {t(
+                  "One account, a card for everyone who spends from it, and the rules you choose.",
+                )}
               </p>
             </div>
 
             {FOOTER_LINKS.map((column) => (
               <div key={column.heading}>
                 <h4 className="mb-5 text-[0.95rem] font-semibold text-[#18161B]">
-                  {column.heading}
+                  {t(column.heading)}
                 </h4>
                 <ul>
                   {column.items.map((item) => (
@@ -201,7 +205,7 @@ export function ClosingFooter({ faqId }: { faqId?: string }) {
                         href={item.href}
                         className="text-[0.85rem] text-[#888] no-underline transition-colors duration-200 hover:text-[#18161B]"
                       >
-                        {item.label}
+                        {t(item.label)}
                       </a>
                     </li>
                   ))}
@@ -210,9 +214,11 @@ export function ClosingFooter({ faqId }: { faqId?: string }) {
             ))}
 
             <div>
-              <h4 className="mb-5 text-[0.95rem] font-semibold text-[#18161B]">Try it now</h4>
+              <h4 className="mb-5 text-[0.95rem] font-semibold text-[#18161B]">
+                {t("Try it now")}
+              </h4>
               <p className="mb-[15px] text-[0.85rem] text-[#888]">
-                It works on Stellar testnet today, with free test money.
+                {t("It works on Stellar testnet today, with free test money.")}
               </p>
               <a
                 href={APP_URL}
@@ -221,14 +227,14 @@ export function ClosingFooter({ faqId }: { faqId?: string }) {
                 className="inline-block cursor-pointer border-none bg-[#18161B] text-[0.9rem] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
                 style={{ padding: "12px 28px", borderRadius: "10px" }}
               >
-                Open the app
+                {t("Open the app")}
               </a>
             </div>
           </div>
 
           <div className="flex flex-col items-center gap-[15px] border-t border-[#f0f0f0] pb-[10px] pt-[25px] text-[0.85rem] text-[#888] min-[480px]:flex-row min-[480px]:justify-between">
-            <span>Eldia, 2026</span>
-            <span>Testnet only. Every token here is a test token.</span>
+            <span>{t("Eldia, 2026")}</span>
+            <span>{t("Testnet only. Every token here is a test token.")}</span>
           </div>
         </div>
       </footer>

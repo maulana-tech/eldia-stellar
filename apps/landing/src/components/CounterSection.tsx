@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useInViewAnimation } from "../hooks/useInViewAnimation";
+import { useT } from "../i18n";
 import { CurvedDivider } from "./CurvedDivider";
 
 const GLOBE_VIDEO =
@@ -32,13 +33,14 @@ function useCountUp(target: number, active: boolean, duration = 1000) {
 }
 
 function Stat({ value, suffix, description }: (typeof STATS)[number] & { active: boolean }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-3">
       <span className="text-[40px] font-light leading-[0.9] tracking-[-0.03em] text-[#18161B] md:text-[68px]">
         {value}
         <span className="text-[#18161B]/40">{suffix}</span>
       </span>
-      <p className="text-base leading-snug text-[#18161B]/50 md:text-lg">{description}</p>
+      <p className="text-base leading-snug text-[#18161B]/50 md:text-lg">{t(description)}</p>
     </div>
   );
 }
@@ -49,6 +51,7 @@ function AnimatedStat({ entry, active }: { entry: (typeof STATS)[number]; active
 }
 
 export function CounterSection() {
+  const t = useT();
   const { ref, isInView } = useInViewAnimation<HTMLElement>();
   // A number a reader can check: the Stellar wallets the app lists, each able to own an account.
   const headline = useCountUp(6, isInView, 900);
@@ -58,7 +61,7 @@ export function CounterSection() {
       <div className="mx-auto flex max-w-[1260px] flex-col items-center gap-[60px] px-6 text-center">
         <div className="flex max-w-[500px] flex-col items-center gap-5">
           <span className="rounded-full border border-[#18161B]/10 bg-white px-4 py-2 text-[13px] text-[#18161B]/60">
-            Money with a say in it
+            {t("Money with a say in it")}
           </span>
 
           <h2
@@ -69,7 +72,7 @@ export function CounterSection() {
               letterSpacing: "-0.03em",
             }}
           >
-            One account, a card for everyone who spends from it
+            {t("One account, a card for everyone who spends from it")}
           </h2>
 
           <span className="mt-2 text-[60px] font-light leading-none tracking-[-0.03em] text-[#18161B] md:text-[100px] lg:text-[120px]">
@@ -77,7 +80,7 @@ export function CounterSection() {
           </span>
 
           <p className="text-base text-[#18161B]/50 md:text-lg">
-            Stellar wallets that can own your account
+            {t("Stellar wallets that can own your account")}
           </p>
         </div>
 

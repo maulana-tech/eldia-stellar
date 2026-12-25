@@ -1,0 +1,6 @@
+# Renders: rebuilt from index.html and rules.html, the outputs that ship are in ../public
+final.mp4
+*.events.json
+look/
+out-*/
+stills/
