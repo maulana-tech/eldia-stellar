@@ -16,6 +16,8 @@ test("desktop flow screens keep the sidebar, and it marks where you are", async 
     ["Get paid", "Get paid"],
     ["Report", "Report"],
     ["Swap", "Swap"],
+    ["Other chains", "Other chains"],
+    ["Settings", "Settings"],
     ["Agent map", "Agent map"],
   ] as const) {
     await sidebar.getByRole("link", { name: link }).click();

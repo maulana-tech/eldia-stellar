@@ -34,9 +34,9 @@ of them reach a phone. Three radii only (the figure tiles' 28px aside): 8px for 
 (`rounded-card`) for a surface, 16px (`rounded-t-sheet`) for a sheet. `rounded-full` is for shapes
 that are round in fact: a switch, an avatar, a status dot, a progress bar. The card artwork
 (`CardArtwork`, the card folder) is the one exception and keeps its finish. Desktop is a sidebar of
-places (Overview, Activity, Swap, Cards, Agents, Agent map, Get paid, Report, Trusted contacts, Settings) beside the page,
+places (Overview, Activity, Swap, Other chains, Cards, Agents, Agent map, Get paid, Report, Trusted contacts, Settings) beside the page,
 with a card search on top; it folds to a rail of icons from the top bar's first button
-(`eldia.sidebar.v1`). Swap is the one action listed there, Lana's choice; the others (Send,
+(`eldia.sidebar.v1`). Swap and Other chains are the actions listed there, Lana's choice; the others (Send,
 Add money, New card) sit on the page, not in the sidebar. **Every signed-in page is
 inside `DesktopShell`**: the tab pages through `(app)/layout.tsx` and the flow screens through
 `(flow)/layout.tsx`, so opening a screen never drops the sidebar. A flow screen sits in a 460px
