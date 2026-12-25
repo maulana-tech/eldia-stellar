@@ -129,6 +129,8 @@ error names against the Rust and the deployment files.
 - `bun run --cwd apps/api live:merchant-pay`: a card pays a shop in XLM in one payment, charged once.
 - `bun run --cwd apps/api live:pockets`: a card with its own balance spends only that.
 - `bun run --cwd apps/api live:anchor`: SEP-45 sign-in to the test anchor, a SEP-24 withdrawal.
+- `bun run --cwd apps/api live:x402`: an agent card pays a 402 API over x402 v2, four times, then
+  its budget is refused at settlement.
 - `bun run --cwd apps/api live:billing`: a subscription card charged by its service, refused a second
   time in the period, charged again after it, refused when frozen.
 - `bun run --cwd apps/app e2e:live`: the browser stories on testnet: cards, approval, passkey,

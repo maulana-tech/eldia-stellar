@@ -1,0 +1,164 @@
+// An agent card paying a paid API over x402 version 2, on testnet. The API answers 402 with its
+// requirements; the card signs a transfer's auth entries; the API's facilitator (Eldia's relayer
+// here, or FACILITATOR_URL) settles it; the API reads the transfer back before it answers. At the
+// card's limit the settlement is refused by the network, and a payment cannot be used twice.
+// Every payment reads both balances back.
+//
+//   bun run dev         (in one terminal)
+//   bun run live:x402   (in another)
+
+import {
+  addCardRuleArgs,
+  TESTNET as dep,
+  NETWORK,
+  newKey,
+  relayCall,
+  scAddr,
+  toHex,
+  USDC_UNIT,
+} from "@eldia/stellar";
+import {
+  Account,
+  Contract,
+  Keypair,
+  rpc,
+  scValToNative,
+  TransactionBuilder,
+} from "@stellar/stellar-sdk";
+import { PAY_TO, PRICE, startProvider } from "../../stellar-demo/src/provider";
+import {
+  decode,
+  encode,
+  type PaymentRequired,
+  payWithCard,
+  type Settled,
+} from "../../stellar-demo/src/x402";
+
+const API = process.env.API_URL ?? "http://localhost:3001";
+let failures = 0;
+const check = (label: string, ok: boolean, detail = "") => {
+  if (!ok) failures++;
+  console.log(`${ok ? "  ok  " : "  FAIL"} ${label}${detail ? `  ${detail}` : ""}`);
+};
+const get = async (path: string) => (await fetch(`${API}${path}`)).json() as Promise<any>;
+const post = async (path: string, body: unknown = {}) => {
+  const res = await fetch(`${API}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return { status: res.status, ...((await res.json()) as any) };
+};
+const usdcOf = async (a: string) => BigInt((await get(`/account/${a}`)).balance.units);
+/** The provider is a plain address, not an account the API composes: read the SAC. */
+const usdcAt = async (who: string): Promise<bigint> => {
+  const tx = new TransactionBuilder(new Account(Keypair.random().publicKey(), "0"), {
+    fee: "100",
+    networkPassphrase: NETWORK.passphrase,
+  })
+    .addOperation(new Contract(dep.usdc_sac).call("balance", scAddr(who)))
+    .setTimeout(30)
+    .build();
+  const sim = await new rpc.Server(NETWORK.rpcUrl).simulateTransaction(tx);
+  if (!("result" in sim) || !sim.result) throw new Error("balance read failed");
+  return BigInt(scValToNative(sim.result.retval));
+};
+
+const owner = newKey();
+const account: string = (await post("/accounts", { owner: toHex(owner.publicKey) })).address;
+check("account opened", typeof account === "string", account);
+const drip = await post(`/account/${account}/faucet`);
+check("faucet", typeof drip.hash === "string", drip.hash ?? drip.error);
+
+// The AI agent template's shape: one service, a daily budget. Four answers' worth.
+const BUDGET = 4n * PRICE;
+const cardKey = newKey();
+const issue = await relayCall(
+  API,
+  {
+    contract: account,
+    fn: "add_context_rule",
+    args: addCardRuleArgs(
+      { token: dep.usdc_sac, verifier: dep.verifier_ed25519, policy: dep.card_policy },
+      "Research agent",
+      {
+        cardKey: cardKey.publicKey,
+        perTxLimit: USDC_UNIT,
+        periodLimit: BUDGET,
+        periodSecs: 86_400n,
+        merchants: [PAY_TO],
+      },
+    ),
+  },
+  { account, ruleId: 0, keys: [owner], verifier: dep.verifier_ed25519 },
+  NETWORK.passphrase,
+);
+check("the owner issues an agent card", issue.ok, issue.ok ? issue.hash : JSON.stringify(issue));
+const ruleId =
+  ((await get(`/account/${account}`)).cards as { ruleId: number; name: string }[]).find(
+    (c) => c.name === "Research agent",
+  )?.ruleId ?? 1;
+const card = { account, ruleId, key: cardKey };
+
+const server = startProvider(0);
+const url = `http://localhost:${server.port}/quote?symbol=XLM`;
+
+const ask = async () => {
+  const res = await fetch(url);
+  return {
+    status: res.status,
+    asked: decode<PaymentRequired>(res.headers.get("PAYMENT-REQUIRED")),
+  };
+};
+const payOnce = async () => {
+  const { asked } = await ask();
+  const need = asked?.accepts[0];
+  if (!asked || !need) return { status: 0, error: "no requirements" } as const;
+  const pay = await payWithCard(API, card, need, asked.resource);
+  if (!pay.ok) return { status: 0, error: pay.error } as const;
+  const res = await fetch(url, { headers: { "PAYMENT-SIGNATURE": encode(pay.payment) } });
+  return {
+    status: res.status,
+    payment: pay.payment,
+    settled: decode<Settled>(res.headers.get("PAYMENT-RESPONSE")),
+    error: decode<PaymentRequired>(res.headers.get("PAYMENT-REQUIRED"))?.error,
+  };
+};
+
+const first = await ask();
+check(
+  "unpaid, the API answers 402 with v2 requirements: the price, in USDC, to the provider",
+  first.status === 402 &&
+    first.asked?.x402Version === 2 &&
+    first.asked.accepts[0]?.amount === PRICE.toString() &&
+    first.asked.accepts[0]?.payTo === PAY_TO,
+);
+
+let last: Awaited<ReturnType<typeof payOnce>> | null = null;
+for (let n = 1; n <= 4; n++) {
+  const [a0, p0] = [await usdcOf(account), await usdcAt(PAY_TO)];
+  last = await payOnce();
+  const [a1, p1] = [await usdcOf(account), await usdcAt(PAY_TO)];
+  check(
+    `answer ${n}: paid over x402, settled, charged once for the price`,
+    last.status === 200 && Boolean(last.settled?.success) && a0 - a1 === PRICE && p1 - p0 === PRICE,
+    last.settled?.transaction ?? last.error ?? "",
+  );
+}
+
+const a0 = await usdcOf(account);
+const fifth = await payOnce();
+check(
+  "past the day's budget, the settlement is refused by the network and nothing moves",
+  fifth.status === 402 && fifth.error === "PeriodLimitExceeded" && (await usdcOf(account)) === a0,
+  fifth.error ?? String(fifth.status),
+);
+
+if (last && "payment" in last && last.payment) {
+  const replay = await fetch(url, { headers: { "PAYMENT-SIGNATURE": encode(last.payment) } });
+  check("a payment already used buys nothing", replay.status === 402);
+}
+
+server.stop(true);
+console.log(failures ? `\n${failures} failed` : "\nall passed");
+process.exit(failures ? 1 : 0);

@@ -96,7 +96,8 @@ Open one of the transactions on stellar.expert from the activity list.
 - **Not a real bank.** Cash out runs through Stellar's test anchor; its bank is pretend. QRIS
   payout and deposits from a bank are not built.
 - **Not any asset.** A shop is paid in USDC or XLM.
-- **Not a public x402 facilitator.** The agent's API is ours and checks the chain itself.
+- **Not the public x402 facilitator.** The agent's API speaks x402 v2 and settles through Eldia's
+  relayer; the public facilitator's fee ceiling is below what a card payment costs.
 
 ## If something breaks on camera
 

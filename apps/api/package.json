@@ -16,7 +16,8 @@
     "live:merchant-pay": "bun test/merchantpay.live.ts",
     "live:pockets": "bun test/pockets.live.ts",
     "live:anchor": "bun test/anchor.live.ts",
-    "live:billing": "bun test/billing.live.ts"
+    "live:billing": "bun test/billing.live.ts",
+    "live:x402": "bun test/x402.live.ts"
   },
   "devDependencies": {
     "@eldia/tsconfig": "workspace:*",

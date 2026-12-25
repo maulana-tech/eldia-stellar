@@ -4,25 +4,23 @@
 //
 // The owner issues an "AI agent" card in the app and copies its link. This script is the agent: it
 // holds only that card key, never the account's. It calls a paid data API, which answers
-// 402 Payment Required with its terms; the agent pays from its card through the same relayer the
-// app uses, and asks again with the transaction hash. The card policy decides on chain whether the
-// payment may happen. When the day's budget runs out the network refuses, and the agent stops on
+// 402 Payment Required with its requirements (x402 version 2); the agent signs the transfer's auth
+// entries with its card key and asks again with that payment, which the API's facilitator settles.
+// The card policy decides on chain whether the payment may happen. When the day's budget runs out the network refuses, and the agent stops on
 // its own: there is nothing it could do to spend more, whatever its code says.
 //
 // The API is `src/provider.ts`, started here unless PROVIDER_URL points at one already running.
 
+import { formatUsdc, fromHex, keyFromSeed, MERCHANTS, NETWORK, TESTNET } from "@eldia/stellar";
+import { startProvider } from "./provider";
 import {
-  formatUsdc,
-  fromHex,
-  i128,
-  keyFromSeed,
-  MERCHANTS,
-  NETWORK,
-  relayCall,
-  scAddr,
-  TESTNET,
-} from "@eldia/stellar";
-import { startProvider, type Terms } from "./provider";
+  decode,
+  encode,
+  NETWORK_ID,
+  type PaymentRequired,
+  payWithCard,
+  type Settled,
+} from "./x402";
 
 const API = process.env.API_URL ?? "http://localhost:3001";
 const link = process.env.CARD_LINK ?? "";
@@ -40,40 +38,37 @@ const name = (a: string) => MERCHANTS.find((x) => x.address === a)?.name ?? a;
 console.log(`agent on card ${ruleId} of ${account}, asking ${PROVIDER}/quote\n`);
 
 for (let request = 1; request <= 20; request++) {
-  const ask = (proof?: string) =>
-    fetch(`${PROVIDER}/quote?symbol=XLM`, { headers: proof ? { "x-payment": proof } : {} });
-  const first = await ask();
-  if (first.status !== 402) {
+  const url = `${PROVIDER}/quote?symbol=XLM`;
+  const first = await fetch(url);
+  const asked = decode<PaymentRequired>(first.headers.get("PAYMENT-REQUIRED"));
+  if (first.status !== 402 || !asked) {
     console.log(`  request ${request}: unexpected ${first.status}. Stopping.`);
     break;
   }
-  const terms = ((await first.json()) as Terms).accepts[0];
-  if (!terms || terms.asset !== TESTNET.usdc_sac || terms.network !== "stellar-testnet") {
-    console.log(`  request ${request}: terms this agent cannot pay. Stopping.`);
-    break;
-  }
-  const price = BigInt(terms.maxAmountRequired);
-  const r = await relayCall(
-    API,
-    {
-      contract: TESTNET.usdc_sac,
-      fn: "transfer",
-      args: [scAddr(account), scAddr(terms.payTo), i128(price)],
-    },
-    { account, ruleId, keys: [key], verifier: TESTNET.verifier_ed25519 },
-    NETWORK.passphrase,
+  const need = asked.accepts.find(
+    (a) => a.scheme === "exact" && a.network === NETWORK_ID && a.asset === TESTNET.usdc_sac,
   );
-  if (!r.ok) {
-    const why = "refused" in r ? r.refused.code : r.error;
-    console.log(`  request ${request}: 402, payment refused by the network (${why}). Stopping.`);
+  if (!need) {
+    console.log(`  request ${request}: requirements this agent cannot pay. Stopping.`);
     break;
   }
-  const answer = await ask(r.hash);
+  const pay = await payWithCard(API, { account, ruleId, key }, need, asked.resource);
+  if (!pay.ok) {
+    console.log(`  request ${request}: could not sign a payment (${pay.error}). Stopping.`);
+    break;
+  }
+  const answer = await fetch(url, { headers: { "PAYMENT-SIGNATURE": encode(pay.payment) } });
+  if (answer.status === 402) {
+    const why = decode<PaymentRequired>(answer.headers.get("PAYMENT-REQUIRED"))?.error;
+    console.log(`  request ${request}: 402, payment refused (${why ?? "no reason"}). Stopping.`);
+    break;
+  }
+  const settled = decode<Settled>(answer.headers.get("PAYMENT-RESPONSE"));
   const body = (await answer.json()) as { price?: string; error?: string };
   console.log(
     answer.ok
-      ? `  request ${request}: paid ${formatUsdc(price)} USDC to ${name(terms.payTo)}, got XLM at ${body.price}  ${NETWORK.explorerTx}${r.hash}`
-      : `  request ${request}: paid, but ${answer.status} ${body.error ?? ""}`,
+      ? `  request ${request}: paid ${formatUsdc(BigInt(need.amount))} USDC to ${name(need.payTo)}, got XLM at ${body.price}  ${NETWORK.explorerTx}${settled?.transaction}`
+      : `  request ${request}: ${answer.status} ${body.error ?? ""}`,
   );
 }
 process.exit(0);

@@ -174,14 +174,20 @@ The AI agent, as a script that holds only its card's key:
 ```bash
 # issue an "AI agent" card in the app, copy its link
 CARD_LINK='http://localhost:3000/hold#C…' bun run --cwd apps/stellar-demo agent
-# asks a paid API, gets 402 Payment Required, pays from its card, retries with the tx hash,
-# and stops when the network refuses at the card's limit
+# asks a paid API, gets 402 Payment Required, signs the payment with its card key, retries with
+# it, and stops when the network refuses at the card's limit
 ```
 
-The paid API (`apps/stellar-demo/src/provider.ts`) is HTTP 402 in the x402 shape: it answers with
-its terms, and serves a request only after reading the payment's transaction from the RPC itself and
-finding a USDC transfer to its own address of at least the price. One transaction buys one answer.
-It verifies against the chain directly, not through an x402 facilitator.
+The paid API (`apps/stellar-demo/src/provider.ts`) speaks x402 version 2, the `exact` scheme for
+Stellar: requirements in `PAYMENT-REQUIRED`, the card's signed transfer in `PAYMENT-SIGNATURE`, the
+settlement in `PAYMENT-RESPONSE`. A facilitator verifies and settles it: any x402 facilitator given
+as `FACILITATOR_URL`, or by default Eldia's relayer. The API then reads the transfer back from the
+RPC before it answers. One payment buys one answer.
+
+The public facilitator at x402.org accepts a card's payment as far as simulation (the card's
+signature and `card_policy` both pass), then declines it on its fee ceiling: a card payment costs
+about 294,000 stroops, because the account runs the card's rules, and that facilitator stops at
+50,000. A facilitator with a higher ceiling settles it unchanged.
 
 A service billing a subscription card, the same way:
 
@@ -203,6 +209,7 @@ bun run --cwd apps/api live:merchant-pay  # a card pays a shop in XLM, charged o
 bun run --cwd apps/api live:pockets   # a card with its own balance spends only that
 bun run --cwd apps/api live:anchor    # SEP-45 sign-in to the test anchor and a SEP-24 withdrawal
 bun run --cwd apps/api live:billing   # a subscription: charged, refused twice a period, charged again
+bun run --cwd apps/api live:x402      # an agent card pays over x402 v2 until its budget is refused
 bun run --cwd apps/app e2e:live       # browser story on testnet, owner and holder in two browsers
 ```
 
@@ -233,8 +240,9 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
   third device signs in through recovery again, not through a synced passkey.
 - **Shops are paid in USDC or XLM only, and converting is between those two.** Those are the pair with testnet liquidity on
   Soroswap; the USDC/EURC pool there is close to empty.
-- **The agent's API is ours, not a public x402 service**, and it checks payments itself rather
-  than through a facilitator.
+- **The agent's API is ours, and its facilitator is Eldia's relayer by default.** It speaks x402 v2
+  and takes any facilitator, but the public one at x402.org caps fees at 50,000 stroops and a card
+  payment costs about 294,000.
 - **Bank withdrawal is through the test anchor only**, whose bank is pretend. QRIS payout and a
   deposit from a bank are not built. A withdrawal whose anchor asks for a text or hash memo cannot
   be paid from a contract account, and the screen says so.

@@ -121,7 +121,11 @@ hashes to the hash above.
   `public/testnet.contracts.json`) has a USDC/XLM pair at about 2.2 XLM per USDC; USDC/EURC quoted
   1 USDC at 0.002 EURC, so it is not used. The account signs one rule id per auth context: two for
   a swap.
-- x402: no facilitator used. The provider verifies the transaction on the RPC itself.
+- x402: **checked 2026-12-25.** Version 2, `exact` on `stellar:testnet`. The public facilitator
+  (`https://www.x402.org/facilitator`) verified a card's payment through simulation and refused it
+  with `invalid_exact_stellar_payload_fee_exceeds_maximum`: 293,686 stroops against a 50,000
+  ceiling. The provider takes `FACILITATOR_URL`; by default the relayer settles, and the provider
+  reads the transfer back. `bun run --cwd apps/api live:x402`.
 - QR format: our own `/pay#` link, not SEP-7, because SEP-7 assumes a classic account.
 - A browser passkey signature through `verifier_webauthn`: checked by `e2e/passkey.live.spec.ts`.
 - [VERIFY] Gaian sandbox for Stellar.
