@@ -17,6 +17,7 @@ import { useCardAccount } from "../../hooks/useCardAccount";
 import { useIsDesktop } from "../../hooks/useIsDesktop";
 import { useOwnerKey } from "../../hooks/useOwnerKey";
 import { useSignedCall } from "../../hooks/useSignedCall";
+import { quickAmount } from "../../lib/eldia/amount";
 import {
   CONTRACTS,
   explorerTx,
@@ -33,9 +34,6 @@ import { SubHeader } from "../ui/SubHeader";
 
 const MODES = ["Send out", "Bring in"] as const;
 type Mode = (typeof MODES)[number];
-
-const input =
-  "w-full rounded-[8px] border border-line bg-card px-4 py-3 font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-faint focus:border-ink";
 
 const hex = (b: Uint8Array) => `0x${Buffer.from(b).toString("hex")}`;
 
@@ -66,36 +64,74 @@ export function OtherChains() {
   );
 }
 
-function ChainPicker({ value, onChange }: { value: number; onChange: (d: number) => void }) {
+/** The chain, in the badge's place in its box, as the asset is in Swap's. */
+function ChainSelect({
+  value,
+  onChange,
+  label,
+}: {
+  value: number;
+  onChange: (d: number) => void;
+  label: string;
+}) {
   return (
-    <fieldset className="overflow-hidden rounded-card border border-line bg-card">
-      <legend className="sr-only">Chain</legend>
-      {CCTP_CHAINS.map((c) => (
-        <label
-          key={c.domain}
-          className="flex cursor-pointer items-center justify-between gap-3 border-t border-line px-4 py-3 text-[14px] first:border-t-0 hover:bg-pill has-[:focus-visible]:bg-pill"
-        >
-          <input
-            type="radio"
-            name="chain"
-            checked={value === c.domain}
-            onChange={() => onChange(c.domain)}
-            className="sr-only"
-          />
-          <span className={value === c.domain ? "font-semibold" : ""}>{c.name}</span>
-          <span
-            aria-hidden
-            className={`grid size-5 place-items-center rounded-full border ${
-              value === c.domain ? "border-ink bg-ink" : "border-line-2"
-            }`}
-          >
-            {value === c.domain ? <span className="size-2 rounded-full bg-card" /> : null}
-          </span>
-        </label>
-      ))}
-    </fieldset>
+    <span className="relative flex h-10 items-center rounded-[8px] border border-line bg-card text-[14px] font-semibold text-ink">
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="h-full cursor-pointer appearance-none bg-transparent pl-3 pr-8 outline-none"
+      >
+        {CCTP_CHAINS.map((c) => (
+          <option key={c.domain} value={c.domain}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+      <svg
+        aria-hidden="true"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        className="pointer-events-none absolute right-2.5 text-muted"
+      >
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </span>
   );
 }
+
+/** Sits on the seam between two boxes, as Swap's arrow does: one turns into the other. */
+function Seam() {
+  return (
+    <div className="relative z-10 h-1.5" aria-hidden>
+      <span className="absolute left-1/2 top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[8px] border-4 border-bg bg-card text-ink">
+        <svg
+          aria-hidden="true"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 5v14M6 13l6 6 6-6" />
+        </svg>
+      </span>
+    </div>
+  );
+}
+
+const bigInput =
+  "w-full min-w-0 bg-transparent text-[32px] font-semibold leading-none tracking-[-.02em] tabular-nums text-ink outline-none placeholder:text-faint";
+const lineInput =
+  "h-10 w-full min-w-0 bg-transparent font-mono text-[14px] text-ink outline-none placeholder:font-sans placeholder:text-faint";
 
 function SendOut() {
   const { account } = useCardAccount();
@@ -176,7 +212,7 @@ function SendOut() {
     const s = status.data;
     return (
       <div className="flex flex-col gap-3">
-        <div className="rounded-card border border-line bg-card px-4 py-1 text-[13px]">
+        <div className="rounded-card border border-line bg-pill px-5 py-1 text-[13px]">
           <Step
             done
             label={`${formatUsdc(entered)} USDC left your account`}
@@ -197,94 +233,124 @@ function SendOut() {
     );
   }
 
-  const amountField = isDesktop ? (
-    <AssetBox
-      label="Amount"
-      token="USDC"
-      footer={
-        <p className="text-[12.5px] text-muted">
-          {held === null ? "Reading balance…" : `${formatUsdc(held)} USDC in your account`}
-        </p>
-      }
-    >
-      <input
-        aria-label="Amount in USDC"
-        value={amount === "0" ? "" : amount}
-        onChange={(e) => setAmount(cleanAmount(e.target.value))}
-        placeholder="0"
-        inputMode="decimal"
-        autoComplete="off"
-        disabled={busy}
-        className="w-full min-w-0 bg-transparent text-[32px] font-semibold leading-none tracking-[-.02em] tabular-nums text-ink outline-none placeholder:text-faint"
-      />
-    </AssetBox>
-  ) : (
-    <Keypad value={amount} onChange={setAmount} symbol="" unit="USDC" />
-  );
+  const quick = (pct: number) => setAmount(held === null ? "0" : quickAmount(held, pct, 7));
 
   return (
-    <div className="flex flex-col gap-3">
-      <ChainPicker value={domain} onChange={setDomain} />
-      <input
-        className={input}
-        value={to}
-        onChange={(e) => setTo(e.target.value.trim())}
-        placeholder={`Address on ${chain.name}, 0x…`}
-        aria-label={`Address on ${chain.name}`}
-        autoComplete="off"
-        spellCheck={false}
-      />
-      {amountField}
-      {entered > 0n ? (
-        <dl className="divide-y divide-line rounded-card border border-line bg-card text-[13px]">
-          <div className="flex justify-between gap-3 px-4 py-2.5">
-            <dt className="text-muted">Circle keeps at most</dt>
-            <dd className="font-medium tabular-nums">
-              {maxFee === null ? "…" : `${formatUsdc(maxFee, 4)} USDC`}
-            </dd>
+    <div className="flex flex-col">
+      <AssetBox
+        label="From your account, on Stellar"
+        token="USDC"
+        footer={
+          <div className="flex items-center justify-between gap-3 text-[12.5px]">
+            <span className="text-muted">
+              {held === null ? "Reading balance…" : `${formatUsdc(held)} USDC in your account`}
+            </span>
+            <span className="flex gap-1">
+              {(
+                [
+                  ["10%", 0.1],
+                  ["50%", 0.5],
+                  ["Max", 1],
+                ] as const
+              ).map(([label, pct]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => quick(pct)}
+                  disabled={busy}
+                  className="h-7 rounded-[8px] px-2 font-semibold text-ink transition-colors hover:bg-card"
+                >
+                  {label}
+                </button>
+              ))}
+            </span>
           </div>
-          <div className="flex justify-between gap-3 px-4 py-2.5">
-            <dt className="text-muted">Arrives at least</dt>
-            <dd className="font-medium tabular-nums">
-              {maxFee === null ? "…" : `${formatUsdc(entered - maxFee, 4)} USDC`}
-            </dd>
+        }
+      >
+        {isDesktop ? (
+          <input
+            aria-label="Amount in USDC"
+            value={amount === "0" ? "" : amount}
+            onChange={(e) => setAmount(cleanAmount(e.target.value))}
+            placeholder="0"
+            inputMode="decimal"
+            autoComplete="off"
+            disabled={busy}
+            className={bigInput}
+          />
+        ) : (
+          <Keypad value={amount} onChange={setAmount} symbol="" unit="USDC" />
+        )}
+      </AssetBox>
+      <Seam />
+      <AssetBox
+        label="To"
+        side={<ChainSelect value={domain} onChange={setDomain} label="Chain" />}
+        footer={
+          <div className="text-[12.5px] text-muted">
+            {entered <= 0n || maxFee === null
+              ? "Minted there by Circle, which keeps a small fee from it."
+              : `At least ${formatUsdc(entered - maxFee, 4)} USDC arrives. Circle keeps at most ${formatUsdc(maxFee, 4)}.`}
           </div>
-        </dl>
-      ) : null}
+        }
+      >
+        <input
+          value={to}
+          onChange={(e) => setTo(e.target.value.trim())}
+          placeholder="0x… address"
+          aria-label={`Address on ${chain.name}`}
+          autoComplete="off"
+          spellCheck={false}
+          disabled={busy}
+          className={lineInput}
+        />
+      </AssetBox>
       {to && !isEvmAddress(to) ? (
-        <p className="px-1 text-[12px] text-neg">That is not an address on {chain.name}.</p>
+        <p className="mt-3 px-1 text-[12px] text-neg">That is not an address on {chain.name}.</p>
       ) : null}
       {tooMuch ? (
-        <p className="px-1 text-[12px] text-neg">That is more than the USDC in your account.</p>
+        <p className="mt-3 px-1 text-[12px] text-neg">
+          That is more than the USDC in your account.
+        </p>
       ) : null}
       {[allow, burn].map((c, i) =>
         c.phase === "failed" && c.error ? (
-          <TransactionStatus key={i === 0 ? "allow" : "burn"} status="failed" detail={c.error} />
+          <TransactionStatus
+            key={i === 0 ? "allow" : "burn"}
+            status="failed"
+            detail={c.error}
+            className="mt-3"
+          />
         ) : null,
       )}
-      <Button
-        disabled={
-          busy ||
-          !account ||
-          !key ||
-          entered <= 0n ||
-          tooMuch ||
-          !isEvmAddress(to) ||
-          maxFee === null ||
-          maxFee >= entered
-        }
-        onClick={() => void start()}
-      >
-        {busy ? (
-          <PendingLabel
-            status={
-              allow.phase === "signing" || burn.phase === "signing" ? "signing" : "confirming"
-            }
-          />
-        ) : (
-          `Send ${formatUsdc(entered)} USDC to ${chain.name}`
-        )}
-      </Button>
+      <div className="mt-3">
+        <Button
+          disabled={
+            busy ||
+            !account ||
+            !key ||
+            entered <= 0n ||
+            tooMuch ||
+            !isEvmAddress(to) ||
+            maxFee === null ||
+            maxFee >= entered
+          }
+          onClick={() => void start()}
+        >
+          {busy ? (
+            <PendingLabel
+              status={
+                allow.phase === "signing" || burn.phase === "signing" ? "signing" : "confirming"
+              }
+            />
+          ) : (
+            `Send ${formatUsdc(entered)} USDC to ${chain.name}`
+          )}
+        </Button>
+      </div>
+      <p className="mt-3 px-1 text-[12.5px] text-muted">
+        Two signatures: one lets Circle take exactly this amount, the second sends it.
+      </p>
     </div>
   );
 }
@@ -357,48 +423,74 @@ function BringIn() {
       ]
     : [];
 
+  const waiting = Boolean(asked) && r?.status === "pending";
   return (
-    <div className="flex flex-col gap-3">
-      <ChainPicker value={domain} onChange={setDomain} />
-      <input
-        className={input}
-        value={hash}
-        onChange={(e) => setHash(e.target.value.trim())}
-        placeholder={`The burn's transaction on ${chain.name}, 0x…`}
-        aria-label={`The burn's transaction on ${chain.name}`}
-        autoComplete="off"
-        spellCheck={false}
-        disabled={Boolean(asked) && r?.status === "pending"}
-      />
-      {r?.status === "pending" ? (
-        <p className="px-1 text-[12.5px] text-muted">
-          Waiting for Circle to confirm the burn on {chain.name}. On a testnet that can take half an
-          hour; this screen checks on its own.
-        </p>
-      ) : null}
-      {receive.error ? (
-        <TransactionStatus status="failed" detail={(receive.error as Error).message} />
-      ) : null}
-      <Button
-        disabled={!valid || (Boolean(asked) && r?.status === "pending")}
-        onClick={() => {
-          setAsked(hash);
-          void receive.refetch();
-        }}
+    <div className="flex flex-col">
+      <AssetBox
+        label="From"
+        side={<ChainSelect value={domain} onChange={setDomain} label="Chain" />}
+        footer={
+          <div className="text-[12.5px] text-muted">
+            {waiting
+              ? `Waiting for Circle to confirm the burn on ${chain.name}. On a testnet that can take half an hour; this screen checks on its own.`
+              : "The transaction that burned the USDC there."}
+          </div>
+        }
       >
-        {asked && r?.status === "pending" ? "Waiting for Circle…" : "Bring it in"}
-      </Button>
+        <input
+          value={hash}
+          onChange={(e) => setHash(e.target.value.trim())}
+          placeholder="0x… transaction"
+          aria-label={`The burn's transaction on ${chain.name}`}
+          autoComplete="off"
+          spellCheck={false}
+          disabled={waiting}
+          className={lineInput}
+        />
+      </AssetBox>
+      <Seam />
+      <AssetBox
+        label="To your account, on Stellar"
+        token="USDC"
+        footer={
+          <div className="text-[12.5px] text-muted">
+            Minted by Circle and handed to this account in one call.
+          </div>
+        }
+      >
+        <output className="block truncate font-mono text-[14px] leading-10 text-muted">
+          {account ? `${account.address.slice(0, 8)}…${account.address.slice(-8)}` : "…"}
+        </output>
+      </AssetBox>
+      {receive.error ? (
+        <TransactionStatus
+          status="failed"
+          detail={(receive.error as Error).message}
+          className="mt-3"
+        />
+      ) : null}
+      <div className="mt-3">
+        <Button
+          disabled={!valid || waiting}
+          onClick={() => {
+            setAsked(hash);
+            void receive.refetch();
+          }}
+        >
+          {waiting ? "Waiting for Circle…" : "Bring it in"}
+        </Button>
+      </div>
 
       {details.length ? (
-        <section className="mt-3 rounded-card border border-line bg-card">
-          <h2 className="border-b border-line px-4 py-3 text-[13px] font-semibold">
+        <section className="mt-4 rounded-card border border-line bg-pill">
+          <h2 className="px-5 pb-1 pt-3.5 text-[12.5px] font-medium text-muted">
             For whoever sends it
           </h2>
-          <p className="px-4 pt-3 text-[12.5px] text-muted">
+          <p className="px-5 text-[12.5px] text-muted">
             Burn USDC on the other chain with Circle&apos;s depositForBurnWithHook and these values.
             Anything else cannot be brought in here.
           </p>
-          <dl className="px-4 pb-3 pt-1 text-[12px]">
+          <dl className="px-5 pb-4 pt-1 text-[12px]">
             {details.map(([k, v]) => (
               <div key={k} className="mt-2">
                 <dt className="text-muted">{k}</dt>

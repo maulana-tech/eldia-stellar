@@ -8,10 +8,13 @@ import { CoinBadge } from "./CoinBadge";
 export function AssetBox({
   label,
   token,
+  side,
   children,
   footer,
 }: {
   label: string;
+  /** Something else beside the figure, in the badge's place: a chain to choose, say. */
+  side?: ReactNode;
   /** The asset beside the figure. Omitted for a box that holds no amount, such as a note. */
   token?: "USDC" | "XLM";
   children: ReactNode;
@@ -26,7 +29,9 @@ export function AssetBox({
       <div className="mb-2.5 text-[12.5px] font-medium text-muted">{label}</div>
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">{children}</div>
-        {token ? (
+        {side ? (
+          <div className="shrink-0">{side}</div>
+        ) : token ? (
           <span className="flex h-10 shrink-0 items-center gap-2 rounded-[8px] border border-line bg-card pl-2 pr-3 text-[14px] font-semibold text-ink">
             <CoinBadge token={token} size={22} />
             {token}

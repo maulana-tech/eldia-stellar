@@ -21,20 +21,42 @@ const when = (ms: number) =>
   });
 
 /** The selected agent card: what it may do, what it did, and how to run an agent on it. */
-export function AgentMapInspector({ agent, account }: { agent: MapAgent | null; account: string }) {
+export function AgentMapInspector({
+  agent,
+  account,
+  balance = null,
+}: {
+  agent: MapAgent | null;
+  account: string;
+  /** The account's USDC, for the panel before any agent card exists. */
+  balance?: bigint | null;
+}) {
   const [tab, setTab] = useState<"details" | "run">("details");
   const nav = useNav();
   if (!agent) {
     return (
-      <aside className="flex w-[400px] shrink-0 flex-col border-l border-line bg-card p-5">
-        <p className="text-[13px] text-muted">
-          Issue an AI agent card, and it appears here with what it may spend and where.
-        </p>
-        <div className="mt-4">
-          <Button size="sm" block={false} onClick={() => nav.forward("/cards/new")}>
-            New card
-          </Button>
-        </div>
+      <aside className="flex min-h-0 w-[400px] shrink-0 flex-col gap-3 overflow-y-auto border-l border-line bg-card p-4">
+        <Box label="Your account">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-[28px] font-semibold leading-none tracking-[-.02em] tabular-nums">
+              {balance === null ? "—" : usdc(balance)}
+            </span>
+            <span className="text-[14px] font-semibold text-muted">USDC</span>
+          </div>
+          <p className="mt-3 text-[12.5px] text-muted">
+            What an agent card spends from, unless it has a balance of its own.
+          </p>
+        </Box>
+        <Box label="How an agent card pays">
+          <HowItPays />
+        </Box>
+        <Box label="To stop one">
+          <p className="text-[13px] leading-snug text-ink-2">
+            Freeze the card on its page. The next payment is refused by the network, wherever the
+            agent runs.
+          </p>
+        </Box>
+        <Button onClick={() => nav.forward("/cards/new")}>New agent card</Button>
       </aside>
     );
   }
@@ -86,21 +108,41 @@ export function AgentMapInspector({ agent, account }: { agent: MapAgent | null; 
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {tab === "details" ? <Details agent={agent} /> : <RunIt agent={agent} account={account} />}
       </div>
     </aside>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/** A tinted box with its label on top, the shape of Swap's boxes. */
+function Box({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <section>
-      <h3 className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-        {title}
-      </h3>
+    <section className="rounded-card border border-line bg-pill px-4 pb-4 pt-3.5">
+      <h3 className="mb-2.5 text-[12.5px] font-medium text-muted">{label}</h3>
       {children}
     </section>
+  );
+}
+
+/** The same box holding a list, edge to edge, its rows on hairlines. */
+function ListBox({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded-card border border-line bg-pill">
+      <h3 className="px-4 pb-1 pt-3.5 text-[12.5px] font-medium text-muted">{label}</h3>
+      {children}
+    </section>
+  );
+}
+
+function HowItPays() {
+  return (
+    <ol className="list-decimal space-y-2 pl-5 text-[13px] leading-snug text-ink-2">
+      <li>The agent asks a paid service, which answers 402 with its price.</li>
+      <li>It signs the payment with its card&apos;s key alone.</li>
+      <li>A facilitator sends it; the network checks the card&apos;s limit and service.</li>
+      <li>Past its limit, every payment is refused, whatever the agent&apos;s code says.</li>
+    </ol>
   );
 }
 
@@ -114,40 +156,48 @@ function Details({ agent }: { agent: MapAgent }) {
   const refills = refillsLabel(card.resetsAt);
   return (
     <>
-      <dl className="grid grid-cols-3 divide-x divide-line rounded-card border border-line">
-        {[
-          { term: "Today", value: usdc(agent.today) },
-          { term: "This week", value: usdc(agent.week) },
-          { term: "Left", value: usdc(agent.left) },
-        ].map((f) => (
-          <div key={f.term} className="px-3 py-2.5">
-            <dt className="text-[11px] text-muted">{f.term}</dt>
-            <dd className="mt-0.5 text-[15px] font-semibold tabular-nums">{f.value}</dd>
+      <Box label="Left to spend">
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-[28px] font-semibold leading-none tracking-[-.02em] tabular-nums">
+            {usdc(agent.left)}
+          </span>
+          <span className="text-[14px] font-semibold text-muted">USDC</span>
+        </div>
+        <dl className="mt-3 flex gap-5 text-[12.5px]">
+          <div>
+            <dt className="text-muted">Today</dt>
+            <dd className="font-semibold tabular-nums">{usdc(agent.today)}</dd>
           </div>
-        ))}
-      </dl>
-      <p className="-mt-3 text-[11.5px] text-muted">
-        In USDC. Limit {usdc(BigInt(card.limits.period))} {periodLabel(card.limits.periodSecs)}
-        {refills ? `. ${refills}` : ""}.
-      </p>
+          <div>
+            <dt className="text-muted">This week</dt>
+            <dd className="font-semibold tabular-nums">{usdc(agent.week)}</dd>
+          </div>
+        </dl>
+        <p className="mt-3 text-[12.5px] text-muted">
+          Limit {usdc(BigInt(card.limits.period))} {periodLabel(card.limits.periodSecs)}
+          {refills ? `. ${refills}` : ""}.
+        </p>
+      </Box>
 
-      <Section title="Its rules, kept by the network">
-        <ul className="divide-y divide-line rounded-card border border-line text-[13px]">
+      <ListBox label="Its rules, kept by the network">
+        <ul className="divide-y divide-line text-[13px]">
           {lines.map((l) => (
-            <li key={l} className="px-3 py-2.5">
+            <li key={l} className="px-4 py-2.5">
               {l}
             </li>
           ))}
         </ul>
-      </Section>
+      </ListBox>
 
-      <Section title="Latest">
+      <ListBox label="Latest">
         {agent.events.length === 0 ? (
-          <p className="text-[13px] text-muted">Nothing paid or refused in the last week.</p>
+          <p className="px-4 pb-4 pt-1 text-[13px] text-muted">
+            Nothing paid or refused in the last week.
+          </p>
         ) : (
-          <ul className="divide-y divide-line rounded-card border border-line">
+          <ul className="divide-y divide-line">
             {agent.events.map((e) => (
-              <li key={e.key} className="px-3 py-2.5">
+              <li key={e.key} className="px-4 py-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-[13px] font-medium">{e.label}</span>
                   <span
@@ -175,7 +225,7 @@ function Details({ agent }: { agent: MapAgent }) {
             ))}
           </ul>
         )}
-      </Section>
+      </ListBox>
     </>
   );
 }
@@ -183,23 +233,18 @@ function Details({ agent }: { agent: MapAgent }) {
 function RunIt({ agent, account }: { agent: MapAgent; account: string }) {
   return (
     <>
-      <Section title="Run the sample agent on this card">
+      <Box label="Run the sample agent on this card">
         <AgentCommand account={account} card={agent.card} />
-      </Section>
-      <Section title="How it pays">
-        <ol className="list-decimal space-y-2 pl-5 text-[13px] leading-snug">
-          <li>The agent asks a paid service, which answers 402 with its price.</li>
-          <li>It signs the payment with this card&apos;s key alone.</li>
-          <li>A facilitator sends it; the network checks the card&apos;s limit and service.</li>
-          <li>Past its limit, every payment is refused, whatever the agent&apos;s code says.</li>
-        </ol>
-      </Section>
-      <Section title="To stop it">
-        <p className="text-[13px] leading-snug text-muted">
+      </Box>
+      <Box label="How it pays">
+        <HowItPays />
+      </Box>
+      <Box label="To stop it">
+        <p className="text-[13px] leading-snug text-ink-2">
           Freeze the card on its page. The next payment is refused by the network, wherever the
           agent runs.
         </p>
-      </Section>
+      </Box>
     </>
   );
 }

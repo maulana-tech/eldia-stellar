@@ -49,14 +49,16 @@ beforeEach(() => {
 test("sending out: an allowance for Circle only, then the burn for the chosen chain and address", async () => {
   const user = userEvent.setup();
   renderIt();
-  await user.click(screen.getByRole("radio", { name: "Base Sepolia" }));
+  await user.selectOptions(screen.getByLabelText("Chain"), "Arc testnet");
+  await user.selectOptions(screen.getByLabelText("Chain"), "Base Sepolia");
   await user.type(
     screen.getByLabelText("Address on Base Sepolia"),
     "0x000000000000000000000000000000000000dEaD",
   );
   await user.type(screen.getByLabelText("Amount in USDC"), "2");
-  expect(await screen.findByText("0.0541 USDC")).toBeInTheDocument();
-  expect(screen.getByText("1.9459 USDC")).toBeInTheDocument();
+  expect(
+    await screen.findByText("At least 1.9459 USDC arrives. Circle keeps at most 0.0541."),
+  ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Send 2.00 USDC to Base Sepolia" }));
 
   expect(run).toHaveBeenCalledTimes(2);
@@ -89,7 +91,7 @@ test("no burn without the allowance, and none to something that is not an addres
     screen.getByLabelText("Address on Base Sepolia"),
     "0x000000000000000000000000000000000000dEaD",
   );
-  await screen.findByText("0.0541 USDC");
+  await screen.findByText(/Circle keeps at most 0.0541/);
   await user.click(screen.getByRole("button", { name: "Send 2.00 USDC to Base Sepolia" }));
   expect(run).toHaveBeenCalledTimes(1);
 });

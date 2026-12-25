@@ -121,7 +121,11 @@ function AgentMapScreen() {
               selected={selected?.id ?? null}
               hrefFor={(id) => `/agents/map?card=${encodeURIComponent(id)}`}
             />
-            <AgentMapInspector agent={selected} account={account?.address ?? ""} />
+            <AgentMapInspector
+              agent={selected}
+              account={account?.address ?? ""}
+              balance={account ? BigInt(account.balance.units) : null}
+            />
           </>
         ) : (
           <div className="grid flex-1 place-items-center bg-bg text-[13px] text-muted">
