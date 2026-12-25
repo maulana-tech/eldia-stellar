@@ -88,7 +88,13 @@ test("two agent cards with the same rule id, one in a pocket, stay two cards", (
   expect(m.sources[1]?.address).toBe(POCKET);
 
   // One service, paid by both cards this week.
-  expect(m.services).toEqual([{ address: api, name: "Data API", paidThisWeek: 30_000_000n }]);
+  // The card's service, linked, then the relayer's other paid APIs, drawn but open to no card here.
+  expect(m.services.map((s) => [s.name, s.open, s.price])).toEqual([
+    ["Data API", true, 5_000_000n],
+    ["Ledger API", false, 1_000_000n],
+    ["Account API", false, 10_000_000n],
+  ]);
+  expect(m.services[0]?.paidThisWeek).toBe(30_000_000n);
 });
 
 test("a person's card is not on the map, and a frozen agent reads frozen", () => {

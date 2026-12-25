@@ -171,9 +171,11 @@ window or on a phone.
 
 The AI agent runs in the app itself: on the desktop **Agent map**, select an agent card and open
 **Run it**. The browser holds that card's key (it issued the card) and nothing else is used: it
-asks the API's paid endpoint `GET /x402/price`, gets 402 Payment Required with the price (0.50
-USDC), signs the payment with the card key, asks again with it, and shows the answer, the XLM price
-read from Soroswap at that moment, with the payment on Stellar. **Ask until refused** goes on until
+asks one of three paid APIs the relayer serves (Data API, the XLM price from Soroswap, 0.50 USDC;
+Ledger API, the latest ledger, 0.10; Account API, what the paying account holds, 1.00), gets 402
+Payment Required with the price, signs the payment with the card key, asks again with it, and shows
+the answer with the payment on Stellar. A service not on the card is drawn on the map without a
+line, and asking it anyway is refused by the network. **Ask until refused** goes on until
 the network refuses the card at its limit, and the card's lines on the map move while it pays.
 
 The same agent, as a script that holds only its card's key:
@@ -185,7 +187,7 @@ CARD_LINK='http://localhost:3000/hold#C…' bun run --cwd apps/stellar-demo agen
 # it, and stops when the network refuses at the card's limit
 ```
 
-Both paid APIs (`/x402/price` in `apps/api/src/paid.ts`, and the sample provider in
+The paid APIs (`/x402/<id>` in `apps/api/src/paid.ts`, and the sample provider in
 `apps/stellar-demo/src/provider.ts`) use the one protocol module, `x402.ts` in `@eldia/stellar`,
 which the browser's agent and the script share too. They speak x402 version 2, the `exact` scheme for
 Stellar: requirements in `PAYMENT-REQUIRED`, the card's signed transfer in `PAYMENT-SIGNATURE`, the

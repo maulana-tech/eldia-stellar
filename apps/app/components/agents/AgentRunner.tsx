@@ -1,5 +1,5 @@
 "use client";
-import { formatUsdc, MERCHANTS } from "@eldia/stellar";
+import { formatUsdc, PAID_SERVICES, type PaidService } from "@eldia/stellar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { issuedSeed } from "../../lib/device";
@@ -8,17 +8,24 @@ import { explorerTx, type IssuedCard } from "../../lib/eldia/api";
 import { refusalText } from "../../lib/eldia/cards";
 import { Button } from "../ui";
 
-const provider = MERCHANTS.find((m) => m.category === "software");
-const STEP_TEXT: Record<AgentStep, string> = {
-  asking: `Asking ${provider?.name ?? "the paid API"}…`,
-  priced: "It answered 402 with its price…",
-  signing: "Signing the payment with the card's key…",
-  settling: "Settling on Stellar…",
+const STEP_TEXT: Record<AgentStep, (s: PaidService) => string> = {
+  asking: (s) => `Asking ${s.merchant}…`,
+  priced: () => "It answered 402 with its price…",
+  signing: () => "Signing the payment with the card's key…",
+  settling: () => "Settling on Stellar…",
 };
+
+/**
+ * Whether the card's rules name this service: by address, or by the software category. A guess
+ * for the screen only; the network decides when the agent pays.
+ */
+export const cardMayPay = (card: IssuedCard, s: PaidService) =>
+  card.merchants.includes(s.payTo) ||
+  (card.merchants.length === 0 && card.categories.includes("software"));
 /** At most this many requests in one run: a card's limit stops it long before. */
 const MAX_RUN = 20;
 
-type Result = { n: number; answer: AgentAnswer };
+type Result = { n: number; service: PaidService; answer: AgentAnswer };
 
 /**
  * The agent, run from this browser on the selected card. It uses the card key this browser kept
@@ -40,6 +47,10 @@ export function AgentRunner({
   const [results, setResults] = useState<Result[]>([]);
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
+  const [serviceId, setServiceId] = useState(
+    () => (PAID_SERVICES.find((s) => cardMayPay(card, s)) ?? PAID_SERVICES[0])?.id ?? "price",
+  );
+  const service = PAID_SERVICES.find((s) => s.id === serviceId) ?? PAID_SERVICES[0];
 
   // localStorage after mount, never during render, through a frame (the parent keys this by card).
   useEffect(() => {
@@ -48,20 +59,18 @@ export function AgentRunner({
   }, [account, card.ruleId]);
   useEffect(() => () => onRunning?.(false), [onRunning]);
 
-  const mayPay = provider ? card.merchants.includes(provider.address) : false;
-
   const run = async (times: number) => {
-    if (!seed) return;
+    if (!seed || !service) return;
     const key = cardKey(seed);
     stop.current = false;
     setRunning(true);
     onRunning?.(true);
     try {
       for (let i = 0; i < times && !stop.current; i++) {
-        const answer = await askPaid({ account, ruleId: card.ruleId, key }, (s, price) =>
+        const answer = await askPaid({ account, ruleId: card.ruleId, key }, service, (s, price) =>
           setStep({ s, price }),
         );
-        setResults((r) => [{ n: (r[0]?.n ?? 0) + 1, answer }, ...r]);
+        setResults((r) => [{ n: (r[0]?.n ?? 0) + 1, service, answer }, ...r]);
         // What the chain now holds, on the map and in the panel.
         void queryClient.invalidateQueries({ queryKey: ["eldia"] });
         if (answer.kind !== "paid") break;
@@ -77,16 +86,52 @@ export function AgentRunner({
     <>
       <section className="rounded-card border border-line bg-pill px-4 pb-4 pt-3.5">
         <h3 className="mb-2.5 text-[12.5px] font-medium text-muted">Run the agent on this card</h3>
-        <p className="text-[13px] leading-snug text-ink-2">
-          {`It asks ${provider?.name ?? "a paid API"} for the XLM price, gets 402 with the price, and pays it over x402 with this card's key alone.`}
+        <fieldset className="min-w-0">
+          <legend className="sr-only">Which paid API it asks</legend>
+          <div className="divide-y divide-line overflow-hidden rounded-[8px] border border-line bg-card">
+            {PAID_SERVICES.map((s) => {
+              const on = cardMayPay(card, s);
+              return (
+                <label
+                  key={s.id}
+                  className="flex cursor-pointer items-center gap-3 px-3 py-2.5 has-[:checked]:bg-pill/60"
+                >
+                  <input
+                    type="radio"
+                    name="paid-service"
+                    value={s.id}
+                    checked={serviceId === s.id}
+                    onChange={() => setServiceId(s.id)}
+                    disabled={running}
+                    className="accent-ink"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[13px] font-semibold">{s.merchant}</span>
+                      <span className="shrink-0 text-[12px] font-semibold tabular-nums">
+                        {formatUsdc(s.price)} USDC
+                      </span>
+                    </span>
+                    <span className="mt-0.5 flex items-center justify-between gap-2 text-[11.5px] text-muted">
+                      <span className="truncate">{s.what}</span>
+                      <span className={`shrink-0 ${on ? "text-ok" : "text-bad"}`}>
+                        {on ? "On this card" : "Not on this card"}
+                      </span>
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        <p className="mt-3 text-[12.5px] leading-snug text-muted">
+          {service && !cardMayPay(card, service)
+            ? `This card may not pay ${service.merchant}. Ask anyway, and the network refuses it.`
+            : "It gets 402 with the price and pays over x402 with this card's key alone."}
         </p>
         {!seed ? (
-          <p className="mt-3 text-[12.5px] text-muted">
+          <p className="mt-2 text-[12.5px] text-muted">
             This browser did not issue this card, so it does not hold its key.
-          </p>
-        ) : !mayPay ? (
-          <p className="mt-3 text-[12.5px] text-muted">
-            This card may not pay {provider?.name ?? "that service"}, so the network will refuse it.
           </p>
         ) : null}
         <div className="mt-3 flex gap-2">
@@ -118,7 +163,7 @@ export function AgentRunner({
         </div>
         {step ? (
           <p aria-live="polite" className="mt-3 text-[12.5px] text-muted">
-            {STEP_TEXT[step.s]}
+            {service ? STEP_TEXT[step.s](service) : null}
             {step.price !== undefined && step.s !== "asking"
               ? ` ${formatUsdc(step.price)} USDC.`
               : ""}
@@ -130,12 +175,12 @@ export function AgentRunner({
         <section className="overflow-hidden rounded-card border border-line bg-pill">
           <h3 className="px-4 pb-1 pt-3.5 text-[12.5px] font-medium text-muted">This run</h3>
           <ul className="divide-y divide-line" aria-label="The agent's requests">
-            {results.map(({ n, answer }) => (
+            {results.map(({ n, service: asked, answer }) => (
               <li key={n} className="px-4 py-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-[13px] font-medium">
                     {answer.kind === "paid"
-                      ? `XLM at ${answer.price} USDC`
+                      ? answer.summary
                       : answer.kind === "refused"
                         ? refusalText({
                             source: "card_policy",
@@ -153,7 +198,9 @@ export function AgentRunner({
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[11.5px] text-muted">
-                  <span>Request {n}</span>
+                  <span>
+                    Request {n} · {asked.merchant}
+                  </span>
                   {answer.kind === "paid" ? (
                     <a
                       href={explorerTx(answer.tx)}

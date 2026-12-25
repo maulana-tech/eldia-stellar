@@ -1,16 +1,13 @@
-// A paid API served by the API itself, the way an AI agent meets one: HTTP 402 Payment Required,
-// x402 version 2, the "exact" scheme on Stellar testnet.
+// Paid APIs served by the API itself, the way an AI agent meets one: HTTP 402 Payment Required,
+// x402 version 2, the "exact" scheme on Stellar testnet. The list, with prices and payees, is
+// `PAID_SERVICES` in `@eldia/stellar`, one per software merchant in the registry.
 //
-// `GET /x402/price` answers 402 with its requirements until it is asked again with a signed
+// `GET /x402/<id>` answers 402 with its requirements until it is asked again with a signed
 // payment in `PAYMENT-SIGNATURE`. The relayer is the facilitator: it checks the payment's shape,
 // sends it the way it sends any card call (so `card_policy` decides on chain whether the card may
-// pay at all), then the transaction is read back and the USDC transfer to the provider found in
-// it before anything is answered. One payment buys one answer, and the answer is real: what 1 XLM
-// fetches in USDC on Soroswap right now.
-//
-// The payee is the registry's software merchant, so an agent card made from the template (one
-// provider, a small daily budget) is the card that may pay it, and any other card is refused by
-// the network, not by this file.
+// pay this service at all, and this much), then the transaction is read back and the USDC transfer
+// to that service found in it before anything is answered. One payment buys one answer, and each
+// answer is read from the chain at that moment.
 
 import {
   checkShape,
@@ -18,63 +15,59 @@ import {
   TESTNET as dep,
   encode,
   formatUsdc,
-  MERCHANTS,
   NETWORK_ID,
+  type PaidService,
   type PaymentPayload,
   type PaymentRequired,
+  paidService,
   type Requirements,
   type Settled,
+  scAddr,
   transferIn,
-  USDC_UNIT,
 } from "@eldia/stellar";
 import { rpc, scValToNative } from "@stellar/stellar-sdk";
-import { quote, server } from "./chain";
+import { quote, read, server } from "./chain";
 import { submitCall } from "./relay";
-
-export const PAID_PRICE = USDC_UNIT / 2n; // 0.50 USDC an answer
-const found = MERCHANTS.find((m) => m.category === "software");
-if (!found) throw new Error("no software merchant in the registry");
-export const PAID_PROVIDER = found;
 
 /** Payments already used, so the same signed transaction buys one answer. In memory. */
 const spent = new Set<string>();
 
-export const paidRequirements = (): Requirements => ({
+export const requirementsFor = (s: PaidService): Requirements => ({
   scheme: "exact",
   network: NETWORK_ID,
-  amount: PAID_PRICE.toString(),
+  amount: s.price.toString(),
   asset: dep.usdc_sac,
-  payTo: PAID_PROVIDER.address,
+  payTo: s.payTo,
   maxTimeoutSeconds: 60,
   extra: { areFeesSponsored: true },
 });
 
-const required = (url: string, error?: string): PaymentRequired => ({
+const required = (s: PaidService, url: string, error?: string): PaymentRequired => ({
   x402Version: 2,
   ...(error ? { error } : {}),
   resource: {
     url,
-    description: `The XLM price in USDC from ${PAID_PROVIDER.name}, ${formatUsdc(PAID_PRICE)} USDC`,
+    description: `${s.what}, from ${s.merchant}, ${formatUsdc(s.price)} USDC`,
     mimeType: "application/json",
   },
-  accepts: [paidRequirements()],
+  accepts: [requirementsFor(s)],
 });
 
 /** A 402: the requirements in the header, as the spec puts them, and in the body for people. */
-const payFirst = (url: string, error?: string) => {
-  const body = required(url, error);
+const payFirst = (s: PaidService, url: string, error?: string) => {
+  const body = required(s, url, error);
   return Response.json(body, { status: 402, headers: { "PAYMENT-REQUIRED": encode(body) } });
 };
 
-/** The USDC that reached the provider in transaction `hash`, read from the RPC. 0 if none. */
-async function paidIn(hash: string): Promise<bigint> {
+/** The USDC that reached `to` in transaction `hash`, read from the RPC. 0 if none. */
+async function paidIn(hash: string, to: string): Promise<bigint> {
   const tx = await server.getTransaction(hash);
   if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS) return 0n;
   let total = 0n;
   for (const ev of tx.events?.contractEventsXdr.flat() ?? []) {
     if (ev.contractId?.toJSON() !== dep.usdc_sac) continue;
-    const [name, , to] = ev.body.v0.topics.map((t) => scValToNative(t));
-    if (name !== "transfer" || to !== PAID_PROVIDER.address) continue;
+    const [name, , dest] = ev.body.v0.topics.map((t) => scValToNative(t));
+    if (name !== "transfer" || dest !== to) continue;
     const value = scValToNative(ev.body.v0.data) as bigint | { amount: bigint };
     total += typeof value === "bigint" ? value : value.amount;
   }
@@ -104,37 +97,69 @@ async function settle(p: PaymentPayload, req: Requirements): Promise<Settled> {
   return fail("refused" in r ? r.refused.code : "failed");
 }
 
-export async function paidPrice(req: Request): Promise<Response> {
-  const url = new URL(req.url);
-  const resource = `${url.origin}${url.pathname}`;
-  const header = req.headers.get("PAYMENT-SIGNATURE");
-  if (!header) return payFirst(resource);
-  const payment = decode<PaymentPayload>(header);
-  if (!payment?.payload?.transaction) {
-    return payFirst(resource, "PAYMENT-SIGNATURE is base64 JSON of a PaymentPayload");
-  }
-  if (spent.has(payment.payload.transaction)) {
-    return payFirst(resource, "that payment was already used");
-  }
-  spent.add(payment.payload.transaction);
-  const settled = await settle(payment, paidRequirements());
-  if (!settled.success) return payFirst(resource, settled.errorReason);
-  // A settlement is the facilitator's word. The chain's is the transfer in the transaction.
-  const paid = await paidIn(settled.transaction).catch(() => 0n);
-  if (paid < PAID_PRICE) {
-    return payFirst(resource, `found ${formatUsdc(paid)} USDC to the provider in it`);
-  }
-  const xlm = 10_000_000n; // 1 XLM, 7 decimals
-  const usdc = await quote(xlm, [dep.xlm_sac, dep.usdc_sac]);
-  return Response.json(
-    {
+const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+
+/** One answer, read now. `summary` is the line an agent's screen shows. */
+async function answer(s: PaidService, payer: string): Promise<Record<string, unknown>> {
+  if (s.id === "price") {
+    const usdc = await quote(10_000_000n, [dep.xlm_sac, dep.usdc_sac]); // 1 XLM
+    return {
+      summary: `XLM at ${formatUsdc(usdc, 4)} USDC`,
       pair: "XLM/USDC",
       price: formatUsdc(usdc, 4),
       units: usdc.toString(),
       source: "Soroswap on Stellar testnet",
-      at: new Date().toISOString(),
-      paidWith: settled.transaction,
-    },
+    };
+  }
+  if (s.id === "ledger") {
+    const l = await server.getLatestLedger();
+    return {
+      summary: `Ledger ${l.sequence.toLocaleString("en-US")}, protocol ${l.protocolVersion}`,
+      sequence: l.sequence,
+      protocolVersion: l.protocolVersion,
+    };
+  }
+  const [balance, rules] = await Promise.all([
+    read(dep.usdc_sac, "balance", [scAddr(payer)]),
+    read(payer, "get_context_rules_count", []).catch(() => null),
+  ]);
+  const units = BigInt(balance as bigint);
+  // Rule 0 is the owner; every other live rule is a card.
+  const cards = rules === null ? null : Math.max(0, Number(rules) - 1);
+  return {
+    summary: `${short(payer)} holds ${formatUsdc(units)} USDC${cards === null ? "" : `, ${cards} ${cards === 1 ? "rule" : "rules"} besides the owner`}`,
+    account: payer,
+    balance: units.toString(),
+    rulesBesidesOwner: cards,
+  };
+}
+
+/** `GET /x402/:id`. */
+export async function paid(req: Request, id: string): Promise<Response> {
+  const s = paidService(id);
+  if (!s) return Response.json({ error: "no such paid API" }, { status: 404 });
+  const url = new URL(req.url);
+  const resource = `${url.origin}${url.pathname}`;
+  const header = req.headers.get("PAYMENT-SIGNATURE");
+  if (!header) return payFirst(s, resource);
+  const payment = decode<PaymentPayload>(header);
+  if (!payment?.payload?.transaction) {
+    return payFirst(s, resource, "PAYMENT-SIGNATURE is base64 JSON of a PaymentPayload");
+  }
+  if (spent.has(payment.payload.transaction)) {
+    return payFirst(s, resource, "that payment was already used");
+  }
+  spent.add(payment.payload.transaction);
+  const settled = await settle(payment, requirementsFor(s));
+  if (!settled.success) return payFirst(s, resource, settled.errorReason);
+  // A settlement is the facilitator's word. The chain's is the transfer in the transaction.
+  const got = await paidIn(settled.transaction, s.payTo).catch(() => 0n);
+  if (got < s.price) {
+    return payFirst(s, resource, `found ${formatUsdc(got)} USDC to ${s.merchant} in it`);
+  }
+  const body = await answer(s, settled.payer ?? "");
+  return Response.json(
+    { service: s.id, ...body, at: new Date().toISOString(), paidWith: settled.transaction },
     { headers: { "PAYMENT-RESPONSE": encode(settled) } },
   );
 }

@@ -9,12 +9,12 @@ import { AgentRunner } from "../AgentRunner";
 
 const ACCOUNT = "CCIXCAXGI7UGKRFCTQ7XNYAUKQZKZLJCP3MPXEQ6ZNYU44SZVVMBXIP2";
 const DATA_API = MERCHANTS.find((m) => m.category === "software")?.address ?? "";
-const askPaid = vi.fn<() => Promise<AgentAnswer>>();
+const askPaid = vi.fn<(card: unknown, service: { id: string }) => Promise<AgentAnswer>>();
 let seed: string | null = "11".repeat(32);
 
 vi.mock("../../../lib/device", () => ({ issuedSeed: () => seed }));
 vi.mock("../../../lib/eldia/agentRun", () => ({
-  askPaid: () => askPaid(),
+  askPaid: (card: unknown, service: { id: string }) => askPaid(card, service),
   cardKey: () => ({ publicKey: new Uint8Array(32), sign: () => new Uint8Array(64) }),
 }));
 
@@ -27,7 +27,7 @@ const card = {
 
 const paid = (price: string): AgentAnswer => ({
   kind: "paid",
-  price,
+  summary: `XLM at ${price} USDC`,
   amount: 5_000_000n,
   tx: "ab".repeat(32),
   payTo: DATA_API,
@@ -85,4 +85,23 @@ test("a browser without the card's key cannot run it", async () => {
     await screen.findByText("This browser did not issue this card, so it does not hold its key."),
   ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Ask once" })).toBeDisabled();
+});
+
+test("the paid APIs are listed with their prices, and one not on the card is asked anyway", async () => {
+  askPaid.mockResolvedValue({ kind: "refused", code: "DestinationNotAllowed", amount: 1_000_000n });
+  renderIt();
+  const user = userEvent.setup();
+  const ledger = await screen.findByRole("radio", { name: /Ledger API/ });
+  expect(screen.getByRole("radio", { name: /Data API/ })).toBeChecked();
+  expect(screen.getByRole("radio", { name: /Data API.*On this card/ })).toBeInTheDocument();
+  expect(
+    screen.getByRole("radio", { name: /Ledger API.*0\.10 USDC.*Not on this card/ }),
+  ).toBeInTheDocument();
+  await user.click(ledger);
+  expect(
+    screen.getByText("This card may not pay Ledger API. Ask anyway, and the network refuses it."),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Ask once" }));
+  expect(await screen.findByText("This card cannot pay here.")).toBeInTheDocument();
+  expect(askPaid.mock.calls[0]?.[1].id).toBe("ledger");
 });

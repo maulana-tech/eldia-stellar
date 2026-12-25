@@ -122,7 +122,7 @@ export function DesktopAgents({
             <div className="flex flex-col items-center py-6 text-center">
               <p className="text-[13.5px]">No agent cards yet.</p>
               <p className="mt-1 text-[13px] text-muted">
-                An AI agent card has a small daily limit and pays one software service.
+                An AI agent card has a small daily limit and pays the software services you choose.
               </p>
               <div className="mt-4">
                 <Button

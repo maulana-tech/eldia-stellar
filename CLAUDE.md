@@ -131,7 +131,7 @@ error names against the Rust and the deployment files.
 - `bun run --cwd apps/api live:anchor`: SEP-45 sign-in to the test anchor, a SEP-24 withdrawal.
 - `bun run --cwd apps/api live:x402`: an agent card pays two 402 APIs over x402 v2, the sample
   provider and the API's own `/x402/price`, four times each, then its budget is refused at
-  settlement.
+  settlement, and a paid API not on the card (`/x402/ledger`) is refused outright.
 - `bun run --cwd apps/api live:cctp`: USDC to Arc testnet through Circle's CCTP, minted there by
   Circle, and 1 USDC burned back and completed by the relayer, read on both chains, refused twice.
 - `bun run --cwd apps/api live:billing`: a subscription card charged by its service, refused a second

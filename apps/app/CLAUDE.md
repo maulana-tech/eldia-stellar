@@ -56,9 +56,11 @@ and the payments beside the form. On a phone they stay one column. `/agents/map`
 pocket an agent card lives in, each agent card, its two latest payments or refusals, and the services
 it may pay, with the selected card in `AgentMapInspector` beside it (`?card=<account>.<rule>`). Its **Run it**
 tab is the agent itself (`AgentRunner`, `lib/eldia/agentRun.ts`): with the card key this browser
-kept when it issued the card, it asks the API's `/x402/price`, pays over x402 with `payWithCard`
+kept when it issued the card, it asks one of the API's paid APIs (`PAID_SERVICES`, each marked on
+this card or not), pays over x402 with `payWithCard`
 from `@eldia/stellar`, and shows each answer or the network's refusal; the card's lines on the
-canvas move (`.map-flow`) while it pays. A browser that did not issue the card has no key and says
+canvas move (`.map-flow`) while it pays. Every paid API is on the canvas once there is an agent
+card; one no card here may pay is dashed and has no line. A browser that did not issue the card has no key and says
 so. The panel's boxes are Swap's tinted ones, and before any agent card it shows the account. A
 refusal notice names a rule and no account, so it is only placed on a main-account card. A phone
 is sent to `/agents`.

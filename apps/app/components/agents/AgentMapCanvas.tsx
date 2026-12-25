@@ -316,7 +316,9 @@ export function AgentMapCanvas({
           {services.map((s, j) => (
             <div
               key={s.address}
-              className="absolute flex items-center gap-2.5 rounded-card border border-line bg-card px-3"
+              className={`absolute flex items-center gap-2.5 rounded-card border bg-card px-3 ${
+                s.open ? "border-line" : "border-dashed border-line-2 opacity-70"
+              }`}
               style={{ left: svcLeft[j], top: SVC_Y, width: SVC_W, height: SVC_H }}
             >
               <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-ink text-[10px] font-semibold text-white">
@@ -325,7 +327,8 @@ export function AgentMapCanvas({
               <span className="min-w-0">
                 <span className="block truncate text-[12.5px] font-semibold">{s.name}</span>
                 <span className="block truncate text-[11px] text-muted">
-                  {usdc(s.paidThisWeek)} USDC this week
+                  {s.open ? `${usdc(s.paidThisWeek)} this week` : "On no card"}
+                  {s.price !== null ? ` · ${usdc(s.price)} each` : ""}
                 </span>
               </span>
             </div>
@@ -339,7 +342,8 @@ export function AgentMapCanvas({
               <span>
                 <span className="block text-[13px]">No agent cards yet.</span>
                 <span className="mt-1 block text-[12px] text-muted">
-                  An AI agent card has a small daily limit and pays one software service.
+                  An AI agent card has a small daily limit and pays the software services you
+                  choose.
                 </span>
               </span>
             </div>

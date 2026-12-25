@@ -10,6 +10,7 @@ import {
   fromHex,
   keyFromSeed,
   NETWORK_ID,
+  type PaidService,
   type PaymentRequired,
   payWithCard,
   type Settled,
@@ -17,11 +18,12 @@ import {
 } from "@eldia/stellar";
 import { ELDIA_API_URL } from "./api";
 
-export const PAID_URL = `${ELDIA_API_URL}/x402/price`;
+/** Where a paid API is served: `PAID_SERVICES` in `@eldia/stellar`, on the API. */
+export const paidUrl = (s: PaidService) => `${ELDIA_API_URL}${s.path}`;
 
 /** What one request came to. */
 export type AgentAnswer =
-  | { kind: "paid"; price: string; amount: bigint; tx: string; payTo: string }
+  | { kind: "paid"; summary: string; amount: bigint; tx: string; payTo: string }
   /** Refused by the network (a card rule's name) or by the API (its reason). */
   | { kind: "refused"; code: string; amount: bigint | null }
   | { kind: "failed"; reason: string };
@@ -34,9 +36,10 @@ export const cardKey = (seedHex: string): Ed25519 => keyFromSeed(fromHex(seedHex
 /** One paid request: ask, be told the price, pay with the card, ask again with the payment. */
 export async function askPaid(
   card: { account: string; ruleId: number; key: Ed25519 },
+  service: PaidService,
   onStep: (s: AgentStep, price?: bigint) => void = () => {},
-  url = PAID_URL,
 ): Promise<AgentAnswer> {
+  const url = paidUrl(service);
   onStep("asking");
   const first = await fetch(url).catch(() => null);
   if (!first) return { kind: "failed", reason: "The paid API did not answer." };
@@ -66,9 +69,15 @@ export async function askPaid(
     return { kind: "refused", code: why ?? "refused", amount };
   }
   const settled = decode<Settled>(answer.headers.get("PAYMENT-RESPONSE"));
-  const body = (await answer.json().catch(() => null)) as { price?: string } | null;
-  if (!answer.ok || !settled?.success || !body?.price) {
+  const body = (await answer.json().catch(() => null)) as { summary?: string } | null;
+  if (!answer.ok || !settled?.success || !body?.summary) {
     return { kind: "failed", reason: `The paid API answered ${answer.status}.` };
   }
-  return { kind: "paid", price: body.price, amount, tx: settled.transaction, payTo: need.payTo };
+  return {
+    kind: "paid",
+    summary: body.summary,
+    amount,
+    tx: settled.transaction,
+    payTo: need.payTo,
+  };
 }

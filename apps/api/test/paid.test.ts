@@ -5,11 +5,20 @@ import {
   encode,
   i128,
   NETWORK,
+  PAID_SERVICES,
   type PaymentRequired,
+  paidService,
   scAddr,
 } from "@eldia/stellar";
 import { Account, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { PAID_PRICE, PAID_PROVIDER, paidPrice, paidRequirements } from "../src/paid";
+import { paid, requirementsFor } from "../src/paid";
+
+const price = paidService("price");
+if (!price) throw new Error("no price service");
+const PAID_PRICE = price.price;
+const PAID_PROVIDER = { address: price.payTo };
+const paidRequirements = () => requirementsFor(price);
+const paidPrice = (req: Request) => paid(req, "price");
 
 const CARD = "CCIXCAXGI7UGKRFCTQ7XNYAUKQZKZLJCP3MPXEQ6ZNYU44SZVVMBXIP2";
 const url = "http://localhost/x402/price";
@@ -43,7 +52,23 @@ const withPayment = (tx: string) =>
     },
   });
 
-describe("the paid API", () => {
+describe("the paid APIs", () => {
+  test("each answers 402 with its own price and payee, and an unknown one is a 404", async () => {
+    expect(new Set(PAID_SERVICES.map((s) => s.payTo)).size).toBe(PAID_SERVICES.length);
+    for (const s of PAID_SERVICES) {
+      const body = await asked(await paid(new Request(`http://localhost${s.path}`), s.id));
+      expect(body?.accepts[0]?.amount).toBe(s.price.toString());
+      expect(body?.accepts[0]?.payTo).toBe(s.payTo);
+    }
+    expect((await paid(new Request("http://localhost/x402/nope"), "nope")).status).toBe(404);
+  });
+
+  test("a payment made out for one API buys nothing from another", async () => {
+    const res = await paid(withPayment(transferTx(PAID_PROVIDER.address, PAID_PRICE)), "ledger");
+    expect(res.status).toBe(402);
+    expect((await asked(res))?.error).toBe("accepted_does_not_match_requirements");
+  });
+
   test("unpaid, it answers 402 with the price in USDC, to the software merchant", async () => {
     const res = await paidPrice(new Request(url));
     expect(res.status).toBe(402);

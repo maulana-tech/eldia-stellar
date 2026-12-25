@@ -43,6 +43,18 @@ export const MERCHANTS: readonly Merchant[] = [
     address: "CDYU5T3PFMQ5XGAM7FWUKGS44Q5G6MMAZ3664FLD4CVKZBTCR5WTL5UV",
   },
   {
+    name: "Ledger API",
+    category: "software",
+    settles: "usdc",
+    address: "CBZDJKZPAKOJGB7S5X5DHDXOAO3XC7J6G4FA6C3Q6CZO37LSCMA3OVFT",
+  },
+  {
+    name: "Account API",
+    category: "software",
+    settles: "usdc",
+    address: "CBB5XNSW2HFLT3IDLY7MUZZLGQEZTDMPEYE5LEUGWCSSY4HOFQFDO2MC",
+  },
+  {
     name: "Kopi Canggu",
     category: "food",
     settles: "xlm",

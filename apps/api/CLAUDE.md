@@ -85,11 +85,15 @@ The app sends a minimum 1% under it, so a price that moved further is refused by
 
 ## A paid API (x402)
 
-`src/paid.ts`: `GET /x402/price` is what the app's agent asks. Unpaid, a 402 with the requirements
-in `PAYMENT-REQUIRED` (0.50 USDC to the registry's software merchant); with a payment in
+`src/paid.ts`: `GET /x402/:id` for each of `PAID_SERVICES` in `@eldia/stellar`, one per software
+merchant in the registry: `price` (Data API, 0.50 USDC, the XLM price from Soroswap), `ledger`
+(Ledger API, 0.10, the latest ledger) and `account` (Account API, 1.00, what the paying account
+holds). This is what the app's agent asks. Unpaid, a 402 with the requirements
+in `PAYMENT-REQUIRED` (that service's price, to that merchant); with a payment in
 `PAYMENT-SIGNATURE`, `checkShape` from `@eldia/stellar`, then `submitCall` like any card call, then
-the transfer to the provider read back from the transaction before the answer, the XLM price
-quoted by Soroswap. A signed payment is used once (in memory). CORS allows the
+the transfer to that merchant read back from the transaction before the answer, read from the
+chain then; each answer has a `summary` line the agent's screen shows. A card may pay only the
+services its rules name, so one agent card is refused at the others with `DestinationNotAllowed`. A signed payment is used once (in memory). CORS allows the
 `payment-signature` header and exposes `payment-required` and `payment-response`, or a browser
 cannot read the 402. A refusal's notice is recorded before the answer (`submitCall` waits for it),
 so the agent's screen finds it the moment it is refused. Verified by `bun run live:x402`.

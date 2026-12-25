@@ -128,6 +128,22 @@ const payOnce = async () => {
   };
 };
 
+// The card may pay Data API only. Another of the API's services is refused by the network, and
+// nothing moves.
+{
+  url = `${API}/x402/ledger`;
+  const before = await usdcOf(account);
+  const other = await payOnce();
+  check(
+    "a service the card may not pay (Ledger API) is refused by the network, and nothing moves",
+    other.status === 402 &&
+      other.error === "DestinationNotAllowed" &&
+      (await usdcOf(account)) === before,
+    other.error ?? String(other.status),
+  );
+  url = `http://localhost:${server.port}/quote?symbol=XLM`;
+}
+
 for (const target of ["the sample provider", "the API's own /x402/price"] as const) {
   if (target !== "the sample provider") url = `${API}/x402/price`;
   console.log(`\n  ${target}`);

@@ -17,7 +17,7 @@ import { dep, env } from "./env";
 import { kycStart, kycStatus } from "./kyc";
 import { noticesFor, subscribe, unsubscribe, vapidPublicKey } from "./notices";
 import { docsHtml, openapi } from "./openapi";
-import { paidPrice } from "./paid";
+import { paid } from "./paid";
 import { openPocket, pocketsOf } from "./pockets";
 import { ownerProof } from "./proof";
 import { cardsOf, historyOf, merchantNames, rulesOf } from "./reads";
@@ -114,8 +114,8 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
     return Response.json({ from, amountIn: amount, amountOut: out.toString(), path });
   },
 
-  /** A paid API over x402: 402 until a card's payment settles, then the XLM price. */
-  "/x402/price": paidPrice,
+  /** Paid APIs over x402 (`PAID_SERVICES`): 402 until a card's payment settles, then the answer. */
+  "/x402/:id": (req) => paid(req, req.params.id ?? ""),
 
   /** Circle's CCTP: the fee to forward a burn, where a burn stands, and receiving one. */
   "/cctp/fee": async (req) => {

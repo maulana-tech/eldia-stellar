@@ -20,6 +20,10 @@ const WANTED: { name: string; category: string; settles: "usdc" | "xlm" }[] = [
   { name: "Toko Elektronik", category: "electro", settles: "usdc" },
   { name: "Toko Kantor", category: "office", settles: "usdc" },
   { name: "Data API", category: "software", settles: "usdc" },
+  // Two more paid APIs, at other prices, so an agent card can be shown paying one and refused at
+  // the others (`apps/api/src/paid.ts`).
+  { name: "Ledger API", category: "software", settles: "usdc" },
+  { name: "Account API", category: "software", settles: "usdc" },
   // Settles in XLM: a card pays it USDC through merchant_pay, converted on Soroswap.
   { name: "Kopi Canggu", category: "food", settles: "xlm" },
 ];

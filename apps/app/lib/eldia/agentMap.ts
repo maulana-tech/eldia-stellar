@@ -1,3 +1,4 @@
+import { PAID_SERVICES } from "@eldia/stellar";
 import { isAgentCard } from "./agents";
 import { type ActivityEntry, type IssuedCard, type Merchant, type Notice, spendable } from "./api";
 import { type CardStatus, cardStatus, latestPayments, paidBy } from "./overview";
@@ -41,7 +42,15 @@ export type MapAgent = {
   services: string[];
 };
 
-export type MapService = { address: string; name: string; paidThisWeek: bigint };
+export type MapService = {
+  address: string;
+  name: string;
+  paidThisWeek: bigint;
+  /** One answer's price, for the paid APIs the relayer serves. */
+  price: bigint | null;
+  /** Whether any agent card here may pay it. A paid API none may pay is still drawn, unlinked. */
+  open: boolean;
+};
 
 export type AgentMap = { sources: MapSource[]; agents: MapAgent[]; services: MapService[] };
 
@@ -114,9 +123,15 @@ export function agentMap(input: {
   ];
 
   const weekAgo = now - 7 * 86_400_000;
-  const services: MapService[] = [...new Set(agents.flatMap((a) => a.services))].map((address) => ({
+  const allowed = new Set(agents.flatMap((a) => a.services));
+  // Every paid API is on the map once there is an agent card, linked or not, so a card that may
+  // pay one of them is seen beside the ones it may not.
+  const catalogue = agents.length ? PAID_SERVICES.map((s) => s.payTo) : [];
+  const services: MapService[] = [...new Set([...allowed, ...catalogue])].map((address) => ({
     address,
     name: nameOf(address),
+    price: PAID_SERVICES.find((s) => s.payTo === address)?.price ?? null,
+    open: allowed.has(address),
     paidThisWeek: entries
       .filter(
         (e) =>
