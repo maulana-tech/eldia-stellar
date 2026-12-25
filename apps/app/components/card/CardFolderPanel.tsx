@@ -18,11 +18,14 @@ export function CardFolderPanel({
   account,
   issued,
   className = "",
+  size = "default",
 }: {
   account: EldiaAccount | null;
   /** A card this account issued. Omitted for the account's own card. */
   issued?: IssuedCard;
   className?: string;
+  /** `large` fills a wider column, aligned left: the desktop Overview. */
+  size?: "default" | "large";
 }) {
   const [detailsVisible, setDetailsVisible] = useState(false);
   const own = issued === undefined;
@@ -44,7 +47,7 @@ export function CardFolderPanel({
   const expiry = secrets?.expiry ?? (own ? account?.card.expiry : null) ?? "••/••";
 
   return (
-    <div className={`flex justify-center ${className}`}>
+    <div className={`flex ${size === "large" ? "justify-start" : "justify-center"} ${className}`}>
       <CardFolder
         title={holder}
         ariaLabel={
@@ -57,7 +60,7 @@ export function CardFolderPanel({
         cvv={cvv}
         detailsVisible={revealed}
         onDetailsVisibleChange={setDetailsVisible}
-        className="w-full max-w-[340px]"
+        className={size === "large" ? "w-full max-w-[480px]" : "w-full max-w-[340px]"}
         card={
           <CardArtwork holder={fullHolder} number={pan} expiry={expiry} detailsVisible={revealed} />
         }

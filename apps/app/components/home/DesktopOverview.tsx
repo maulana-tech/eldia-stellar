@@ -181,29 +181,20 @@ export function DesktopOverview() {
           </>
         ) : null}
 
-        {/* Who the cards paid and the account's own card, side by side above the payments. */}
-        <div className="mt-8 grid items-start gap-4 lg:grid-cols-3">
+        {/* The account's own card on the left, larger, and who the cards paid beside it, above the
+            payments. The card has no panel and no title: the artwork says what it is. */}
+        <div className="mt-8 grid items-start gap-6 lg:grid-cols-5">
+          <section aria-label="Your card" className="min-w-0 lg:col-span-2">
+            <CardFolderPanel account={account} size="large" />
+          </section>
           <Panel
-            className="lg:col-span-2"
+            className="lg:col-span-3"
             eyebrow="Paid most"
             sub="Who the cards paid this week"
             action={<PanelAction href="/reports">Report</PanelAction>}
           >
             <PayeeList payees={payees} />
           </Panel>
-          {/* No panel around it: the card artwork is its own surface, and a box around a card read
-              as a frame. The title sits where a panel's would, so the row still lines up. */}
-          <section className="min-w-0">
-            <div className="px-1 py-3">
-              <h2 className="text-[14px] font-semibold">Your card</h2>
-              <p className="mt-0.5 text-[12px] text-muted">
-                The account&apos;s own card. The eye shows the full number.
-              </p>
-            </div>
-            <div className="pt-1">
-              <CardFolderPanel account={account} />
-            </div>
-          </section>
         </div>
 
         <SectionHead
