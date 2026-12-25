@@ -4,6 +4,7 @@ import {
   credentialAddress,
   FORWARD_HOOK,
   isStellarAddress,
+  isSwapPath,
 } from "@eldia/stellar";
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import { isCardAccount, prepare, RelayError, submit } from "./chain";
@@ -29,15 +30,6 @@ const ACCOUNT_FNS = new Set([
 ]);
 
 export type Call = { contract: string; fn: string; args: xdr.ScVal[] };
-
-/** The two assets an account holds, in either direction, directly. */
-export const SWAP_ASSETS = () => [dep.usdc_sac, dep.xlm_sac] as const;
-
-function isSwapPath(path: unknown): boolean {
-  if (!Array.isArray(path) || path.length !== 2) return false;
-  const [a, b] = SWAP_ASSETS();
-  return (path[0] === a && path[1] === b) || (path[0] === b && path[1] === a);
-}
 
 const bytesOf = (v: unknown) => (v instanceof Uint8Array ? v : null);
 const equal = (a: Uint8Array | null, b: Uint8Array) =>
@@ -95,9 +87,11 @@ export async function checkCall(call: Call): Promise<void> {
   else if (call.contract === dep.recovery_policy && call.fn === "cancel") account = arg(0);
   else if (isCctpCall(call)) account = cctpAccount(call, arg);
   else if (call.contract === dep.soroswap_router && call.fn === "swap_exact_tokens_for_tokens") {
-    // Between the account's two assets only, so the fee payer is not a router for any token.
+    // Only the routes in `@eldia/stellar` (USDC, XLM and EURC, the euro through XLM), so the fee
+    // payer is not a router for any token.
     const path = arg(2);
-    if (!isSwapPath(path)) throw new RelayError("the relayer pays for USDC and XLM swaps only");
+    if (!isSwapPath(path, dep))
+      throw new RelayError("the relayer pays for USDC, XLM and EURC swaps only");
     account = arg(3);
   } else if (ACCOUNT_FNS.has(call.fn)) account = call.contract;
   else throw new RelayError(`the relayer does not pay for ${call.fn} on ${call.contract}`);

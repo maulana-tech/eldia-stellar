@@ -49,16 +49,16 @@ describe("checkCall: swaps", () => {
     args: swapArgs(1n, 1n, path, dep.card_policy, 1n),
   });
   // Refused before anything is read from the network, so these need no RPC.
-  test("only USDC and XLM, one hop, in either direction", async () => {
-    await expect(checkCall(swap([dep.usdc_sac, dep.recovery_policy]))).rejects.toThrow(
-      "USDC and XLM swaps only",
-    );
+  test("only the routes between USDC, XLM and EURC, the euro through XLM", async () => {
+    const refused = "USDC, XLM and EURC swaps only";
+    await expect(checkCall(swap([dep.usdc_sac, dep.recovery_policy]))).rejects.toThrow(refused);
     await expect(checkCall(swap([dep.usdc_sac, dep.recovery_policy, dep.xlm_sac]))).rejects.toThrow(
-      "USDC and XLM swaps only",
+      refused,
     );
-    await expect(checkCall(swap([dep.usdc_sac, dep.usdc_sac]))).rejects.toThrow(
-      "USDC and XLM swaps only",
-    );
+    await expect(checkCall(swap([dep.usdc_sac, dep.usdc_sac]))).rejects.toThrow(refused);
+    // USDC and EURC meet at XLM: the direct pair, priced by someone else, is not a route.
+    await expect(checkCall(swap([dep.usdc_sac, dep.eurc_sac]))).rejects.toThrow(refused);
+    await expect(checkCall(swap([dep.eurc_sac, dep.usdc_sac]))).rejects.toThrow(refused);
   });
   test("no other router function rides on the fee payer", async () => {
     await expect(

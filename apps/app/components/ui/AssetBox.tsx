@@ -16,7 +16,7 @@ export function AssetBox({
   /** Something else beside the figure, in the badge's place: a chain to choose, say. */
   side?: ReactNode;
   /** The asset beside the figure. Omitted for a box that holds no amount, such as a note. */
-  token?: "USDC" | "XLM";
+  token?: "USDC" | "XLM" | "EURC";
   children: ReactNode;
   /** The line under the figure, across the whole box. */
   footer?: ReactNode;

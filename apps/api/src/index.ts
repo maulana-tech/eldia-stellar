@@ -1,4 +1,12 @@
-import { CCTP, formatUsdc, isStellarAddress, MERCHANTS, NETWORK } from "@eldia/stellar";
+import {
+  CCTP,
+  formatUsdc,
+  isStellarAddress,
+  isSwapAsset,
+  MERCHANTS,
+  NETWORK,
+  swapPath,
+} from "@eldia/stellar";
 import { faucet, findPasskeyAccount, openAccount, openPasskeyAccount } from "./accounts";
 import { approval, approvalsFor, approve, decline, startApproval } from "./approvals";
 import { issueCard } from "./card";
@@ -102,16 +110,21 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
   },
 
   /** Finds a passkey's account from its user id (`userHandle`), for a sign-in on a new device. */
-  /** Soroswap's price for selling `amount` base units of `from` (usdc or xlm) for the other. */
+  /**
+   * Soroswap's price for selling `amount` base units of `from` for `to` (usdc, xlm or eurc), along
+   * the route the relayer pays for. Without `to`, USDC and XLM are each other's, and EURC is USDC's.
+   */
   "/swap/quote": async (req) => {
     const q = new URL(req.url).searchParams;
     const from = q.get("from");
+    const to = q.get("to") ?? (from === "usdc" ? "xlm" : "usdc");
     const amount = q.get("amount") ?? "";
-    if (from !== "usdc" && from !== "xlm") return bad("from is usdc or xlm");
+    if (!isSwapAsset(from) || !isSwapAsset(to) || from === to)
+      return bad("from and to are two of usdc, xlm, eurc");
     if (!/^[1-9]\d{0,18}$/.test(amount)) return bad("amount is base units");
-    const path = from === "usdc" ? [dep.usdc_sac, dep.xlm_sac] : [dep.xlm_sac, dep.usdc_sac];
+    const path = swapPath(from, to, dep);
     const out = await quote(BigInt(amount), path);
-    return Response.json({ from, amountIn: amount, amountOut: out.toString(), path });
+    return Response.json({ from, to, amountIn: amount, amountOut: out.toString(), path });
   },
 
   /** Paid APIs over x402 (`PAID_SERVICES`): 402 until a card's payment settles, then the answer. */

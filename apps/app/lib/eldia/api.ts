@@ -1,4 +1,11 @@
-import { cardViewDigest, NETWORK, type SigningKey, TESTNET, toHex } from "@eldia/stellar";
+import {
+  cardViewDigest,
+  NETWORK,
+  type SigningKey,
+  type SwapAsset,
+  TESTNET,
+  toHex,
+} from "@eldia/stellar";
 
 /**
  * The client for `apps/api`, the only backend this app talks to.
@@ -196,11 +203,16 @@ export const findPasskeyAccount = (saltHex: string) =>
 
 export const getAccount = (address: string) => request<EldiaAccount>(`/account/${address}`);
 
-export type Asset = "usdc" | "xlm";
+/** What Swap moves between: `SwapAsset` from `@eldia/stellar`. */
+export type Asset = SwapAsset;
 
 /** Soroswap's price for selling `amount` base units of `from` for the other asset. */
-export const getQuote = (from: Asset, amount: bigint) =>
-  request<{ amountOut: string }>(`/swap/quote?from=${from}&amount=${amount}`);
+/** Soroswap's price for `amount` of `from` in `to`, along the route the relayer pays for. */
+export const getQuote = (
+  from: Asset,
+  amount: bigint,
+  to: Asset = from === "usdc" ? "xlm" : "usdc",
+) => request<{ amountOut: string }>(`/swap/quote?from=${from}&to=${to}&amount=${amount}`);
 
 /** What the owner did to a card, from `card_policy`'s own events. */
 export type CardChange = {

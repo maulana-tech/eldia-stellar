@@ -11,10 +11,12 @@ import {
   type RelayResult,
   relayCall,
   type SigningKey,
+  type SwapAsset,
   scAddr,
   scBool,
   scU32,
   swapArgs,
+  swapPath,
   u64,
 } from "@eldia/stellar";
 import { CONTRACTS, ELDIA_API_URL, getQuote, PASSPHRASE } from "./api";
@@ -60,22 +62,15 @@ export const minimumOut = (quoted: bigint) => (quoted * (10_000n - SLIPPAGE_BPS)
  */
 export const convertCall = (
   account: string,
-  from: "usdc" | "xlm",
+  from: SwapAsset,
+  to: SwapAsset,
   amountIn: bigint,
   minOut: bigint,
   nowSecs: number,
 ): Call => ({
   contract: CONTRACTS.soroswap_router,
   fn: "swap_exact_tokens_for_tokens",
-  args: swapArgs(
-    amountIn,
-    minOut,
-    from === "usdc"
-      ? [CONTRACTS.usdc_sac, CONTRACTS.xlm_sac]
-      : [CONTRACTS.xlm_sac, CONTRACTS.usdc_sac],
-    account,
-    BigInt(nowSecs + 600),
-  ),
+  args: swapArgs(amountIn, minOut, swapPath(from, to, CONTRACTS), account, BigInt(nowSecs + 600)),
 });
 
 /** What a merchant receives: USDC unless the registry says it settles in XLM. */

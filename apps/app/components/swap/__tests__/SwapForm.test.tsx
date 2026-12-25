@@ -14,8 +14,13 @@ vi.mock("../../../hooks/useSignedCall", () => ({
 }));
 vi.mock("../../../hooks/useCardAccount", () => ({
   useCardAccount: () => ({
-    // 11 USDC and 30 XLM, in base units: seven decimals each.
-    account: { address: "CACC", balance: { units: "110000000" }, xlm: { units: "300000000" } },
+    // 11 USDC, 30 XLM and 5 EURC, in base units: seven decimals each.
+    account: {
+      address: "CACC",
+      balance: { units: "110000000" },
+      xlm: { units: "300000000" },
+      eurc: { units: "50000000" },
+    },
   }),
 }));
 vi.mock("../../../lib/eldia/api", async (orig) => ({
@@ -45,7 +50,7 @@ test("on desktop Swap: a typed amount, the quote, the price per unit", async () 
   await user.type(screen.getByLabelText("Amount in USDC"), "2");
   expect(await screen.findByText("4.5000", {}, { timeout: 2000 })).toBeInTheDocument();
   expect(screen.getByText("1 USDC = 2.2500 XLM")).toBeInTheDocument();
-  expect(getQuote).toHaveBeenCalledWith("usdc", 20_000_000n);
+  expect(getQuote).toHaveBeenCalledWith("usdc", 20_000_000n, "xlm");
   expect(screen.getByRole("button", { name: "Swap 2.00 USDC" })).toBeEnabled();
 });
 
@@ -65,4 +70,20 @@ test("more than the account holds is refused before any signing", async () => {
   await user.type(screen.getByLabelText("Amount in USDC"), "12");
   expect(screen.getByText("That is more than the USDC in your account.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Swap 12.00 USDC" })).toBeDisabled();
+});
+
+test("EURC: priced through XLM, and choosing the other side's asset turns the pair round", async () => {
+  const user = userEvent.setup();
+  renderForm();
+  await user.selectOptions(screen.getByLabelText("Swap to"), "eurc");
+  await user.type(screen.getByLabelText("Amount in USDC"), "2");
+  expect(await screen.findByText("4.5000", {}, { timeout: 2000 })).toBeInTheDocument();
+  expect(getQuote).toHaveBeenCalledWith("usdc", 20_000_000n, "eurc");
+  await user.click(screen.getByRole("button", { name: "Details" }));
+  expect(screen.getByText("USDC to XLM to EURC")).toBeInTheDocument();
+
+  await user.selectOptions(screen.getByLabelText("Swap from"), "eurc");
+  expect(screen.getByLabelText("Amount in EURC")).toBeInTheDocument();
+  expect(screen.getByLabelText("Swap to")).toHaveValue("usdc");
+  expect(screen.getByText("5.00 EURC in your account")).toBeInTheDocument();
 });

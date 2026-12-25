@@ -1,10 +1,14 @@
 /* eslint-disable @next/next/no-img-element -- a tiny static icon that must paint the moment it
    appears; next/image defers it, and mishandles a local SVG. */
 
-/** The assets an Eldia account holds: USDC, and XLM after a conversion. */
-export type TokenSym = "USDC" | "XLM";
+/** The assets an Eldia account holds: USDC, and XLM or EURC after a swap. */
+export type TokenSym = "USDC" | "XLM" | "EURC";
 
-const FILE: Record<TokenSym, string> = { USDC: "/tokens/usdc.svg", XLM: "/tokens/xlm.svg" };
+const FILE: Record<TokenSym, string> = {
+  USDC: "/tokens/usdc.svg",
+  XLM: "/tokens/xlm.svg",
+  EURC: "/tokens/eurc.svg",
+};
 
 /** Circular token logo. `object-cover` keeps non-circular source art inside the round badge. */
 export function CoinBadge({
