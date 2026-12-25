@@ -19,6 +19,9 @@ import type { ReactNode } from "react";
  * command on screen two or three times. Get paid and
  * Report are places: a shop keeps the first open on the counter, and the second is a page to read.
  *
+ * It can be folded to a rail of icons (`collapsed`, toggled from the top bar and kept by
+ * `DesktopShell`): the labels stay for screen readers and as a tooltip, the search and the foot go.
+ *
  * Mobile never renders this; it keeps its bottom navigation.
  */
 
@@ -127,11 +130,20 @@ const GROUPS: { heading: string; items: Item[] }[] = [
   },
 ];
 
-export function DesktopSidebar({ search }: { search?: ReactNode }) {
+export function DesktopSidebar({
+  search,
+  collapsed = false,
+}: {
+  search?: ReactNode;
+  /** Icons only, in a narrow rail. */
+  collapsed?: boolean;
+}) {
   const path = usePathname();
   const panel = useSearchParams().get("panel");
   return (
-    <aside className="hidden w-64 shrink-0 lg:block">
+    <aside
+      className={`hidden shrink-0 transition-[width] duration-200 lg:block ${collapsed ? "w-16" : "w-64"}`}
+    >
       <div className="sticky top-0 flex h-svh flex-col overflow-hidden border-r border-line bg-card">
         <Link
           href="/home"
@@ -147,15 +159,26 @@ export function DesktopSidebar({ search }: { search?: ReactNode }) {
             priority
             className="h-[22px] w-[22px]"
           />
-          <span className="text-[16px] font-bold tracking-[-0.02em]">Eldia</span>
+          <span
+            className={`text-[16px] font-bold tracking-[-0.02em] ${collapsed ? "sr-only" : ""}`}
+          >
+            Eldia
+          </span>
         </Link>
-        {search ? <div className="p-3">{search}</div> : <div className="h-3" />}
-        <nav aria-label="Primary" className="flex-1 space-y-4 overflow-y-auto px-3 pb-3">
+        {search && !collapsed ? <div className="p-3">{search}</div> : <div className="h-3" />}
+        <nav
+          aria-label="Primary"
+          className={`flex-1 space-y-4 overflow-y-auto pb-3 ${collapsed ? "px-2" : "px-3"}`}
+        >
           {GROUPS.map((g) => (
             <div key={g.heading}>
-              <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-                {g.heading}
-              </p>
+              {collapsed ? (
+                <p className="sr-only">{g.heading}</p>
+              ) : (
+                <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
+                  {g.heading}
+                </p>
+              )}
               <ul>
                 {g.items.map((item) => {
                   const active = item.match(path, panel);
@@ -164,14 +187,17 @@ export function DesktopSidebar({ search }: { search?: ReactNode }) {
                       <Link
                         href={item.href}
                         aria-current={active ? "page" : undefined}
-                        className={`flex h-9 items-center gap-2.5 rounded-[8px] px-2.5 text-[14px] transition-colors ${
+                        title={collapsed ? item.label : undefined}
+                        className={`flex h-9 items-center gap-2.5 rounded-[8px] text-[14px] transition-colors ${
+                          collapsed ? "justify-center px-0" : "px-2.5"
+                        } ${
                           active
                             ? "bg-pill font-medium text-ink"
                             : "text-muted hover:bg-surface-2 hover:text-ink"
                         }`}
                       >
                         {item.icon}
-                        {item.label}
+                        <span className={collapsed ? "sr-only" : ""}>{item.label}</span>
                       </Link>
                     </li>
                   );
@@ -180,7 +206,9 @@ export function DesktopSidebar({ search }: { search?: ReactNode }) {
             </div>
           ))}
         </nav>
-        <dl className="space-y-1.5 border-t border-line p-4 text-[11px] text-muted">
+        <dl
+          className={`space-y-1.5 border-t border-line p-4 text-[11px] text-muted ${collapsed ? "hidden" : ""}`}
+        >
           <div className="flex justify-between gap-3">
             <dt>network</dt>
             <dd className="text-ink">Stellar testnet</dd>
@@ -203,24 +231,30 @@ export function DesktopTopBar({
   current,
   account,
   chips,
+  leading,
 }: {
   current: string;
   account?: ReactNode;
   chips?: ReactNode;
+  /** Before the breadcrumb: the button that folds the sidebar. */
+  leading?: ReactNode;
 }) {
   return (
     <header className="hidden min-h-12 items-center justify-between gap-2 border-b border-line bg-card px-4 py-2 lg:flex">
-      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[14px]">
-        <span className="text-muted">Eldia</span>
-        {current ? (
-          <>
-            <span aria-hidden className="text-muted">
-              /
-            </span>
-            <span className="truncate font-medium">{current}</span>
-          </>
-        ) : null}
-      </nav>
+      <div className="flex min-w-0 items-center gap-3">
+        {leading}
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[14px]">
+          <span className="text-muted">Eldia</span>
+          {current ? (
+            <>
+              <span aria-hidden className="text-muted">
+                /
+              </span>
+              <span className="truncate font-medium">{current}</span>
+            </>
+          ) : null}
+        </nav>
+      </div>
       <div className="flex items-center gap-1.5">
         {chips}
         {account}

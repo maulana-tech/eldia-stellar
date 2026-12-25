@@ -4,12 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { useCardAccount } from "../../hooks/useCardAccount";
+import { useIsDesktop } from "../../hooks/useIsDesktop";
 import { type ActivityEntry, explorerTx, getActivity, getConfig } from "../../lib/eldia/api";
 import { POLL_ACTIVE } from "../../lib/eldia/polling";
 import { flowSummary } from "../../lib/eldia/spending";
 import { type PayRequest, payLink } from "../../lib/payRequest";
 import { Button, CopyButton, Keypad, StatStrip, TransactionStatus } from "../ui";
+import { AssetBox } from "../ui/AssetBox";
 import { Panel } from "../ui/DesktopSidebar";
+import { cleanAmount } from "../ui/Keypad";
 import { SubHeader } from "../ui/SubHeader";
 
 const input =
@@ -33,6 +36,7 @@ const timeOf = (iso: string) =>
  */
 export function RequestPayment() {
   const { account } = useCardAccount();
+  const isDesktop = useIsDesktop();
   const [amount, setAmount] = useState("0");
   const [note, setNote] = useState("");
   const [request, setRequest] = useState<(PayRequest & { since: number }) | null>(null);
@@ -73,9 +77,48 @@ export function RequestPayment() {
     <div className="flex flex-1 flex-col">
       <SubHeader title="Get paid" onBack={request ? () => setRequest(null) : undefined} />
       <div className="flex flex-1 flex-col lg:grid lg:flex-none lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:items-start lg:gap-6">
-        <div className="flex flex-1 flex-col lg:rounded-[var(--radius-card)] lg:border lg:border-line lg:bg-card lg:p-6">
+        <div
+          className={`flex flex-1 flex-col ${
+            request
+              ? "lg:rounded-[var(--radius-card)] lg:border lg:border-line lg:bg-card lg:p-6"
+              : ""
+          }`}
+        >
           {request ? (
             <Asking request={request} paid={paid} onReset={reset} />
+          ) : isDesktop ? (
+            // Desktop: the same tinted boxes as Swap, so the two forms read as one family.
+            <div className="flex flex-col gap-1.5">
+              <AssetBox
+                label="Amount"
+                token="USDC"
+                footer={
+                  <p className="text-[12.5px] text-muted">Paid to this account, on Stellar.</p>
+                }
+              >
+                <input
+                  aria-label="Amount in USDC"
+                  value={amount === "0" ? "" : amount}
+                  onChange={(e) => setAmount(cleanAmount(e.target.value))}
+                  placeholder="0"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  // biome-ignore lint/a11y/noAutofocus: the amount is the one thing this screen asks for.
+                  autoFocus
+                  className="w-full min-w-0 bg-transparent text-[32px] font-semibold leading-none tracking-[-.02em] tabular-nums text-ink outline-none placeholder:text-faint"
+                />
+              </AssetBox>
+              <AssetBox label="Note">
+                <input
+                  aria-label="Note"
+                  value={note}
+                  maxLength={60}
+                  placeholder="For example a table or an order"
+                  onChange={(e) => setNote(e.target.value)}
+                  className="h-10 w-full min-w-0 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
+                />
+              </AssetBox>
+            </div>
           ) : (
             <>
               <Keypad value={amount} onChange={setAmount} symbol="" unit="USDC" />
@@ -87,7 +130,11 @@ export function RequestPayment() {
                 aria-label="Note"
                 onChange={(e) => setNote(e.target.value)}
               />
-              <div className="mt-auto pt-5">
+            </>
+          )}
+          {request ? null : (
+            <>
+              <div className="mt-auto pt-5 lg:mt-3 lg:pt-0">
                 <Button
                   disabled={!account || entered <= 0n || starting}
                   onClick={async () => {

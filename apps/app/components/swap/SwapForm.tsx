@@ -10,7 +10,8 @@ import { useSignedCall } from "../../hooks/useSignedCall";
 import { quickAmount } from "../../lib/eldia/amount";
 import { type Asset, explorerTx, getQuote } from "../../lib/eldia/api";
 import { convertCall, minimumOut, OWNER_RULE } from "../../lib/eldia/cards";
-import { Button, CoinBadge, Keypad, PendingLabel, Segmented, TransactionStatus } from "../ui";
+import { Button, Keypad, PendingLabel, Segmented, TransactionStatus } from "../ui";
+import { AssetBox } from "../ui/AssetBox";
 import { cleanAmount } from "../ui/Keypad";
 import { SubHeader } from "../ui/SubHeader";
 
@@ -247,7 +248,7 @@ function SwapPanel({
       <div className="flex flex-col">
         <AssetBox
           label="From"
-          asset={from}
+          token={NAME[from] as "USDC" | "XLM"}
           footer={
             <div className="flex items-center justify-between gap-3 text-[12.5px]">
               <span className="text-muted">{heldLabel}</span>
@@ -314,7 +315,7 @@ function SwapPanel({
 
         <AssetBox
           label="To"
-          asset={to}
+          token={NAME[to] as "USDC" | "XLM"}
           footer={
             <div className="text-[12.5px] text-muted">
               {quoted === null
@@ -377,36 +378,6 @@ function SwapPanel({
         </dl>
       ) : null}
     </div>
-  );
-}
-
-function AssetBox({
-  label,
-  asset,
-  children,
-  footer,
-}: {
-  label: string;
-  asset: Asset;
-  children: React.ReactNode;
-  /** The line under the figure, across the whole box. */
-  footer: React.ReactNode;
-}) {
-  return (
-    <section
-      aria-label={label}
-      className="rounded-card border border-line bg-pill px-5 pb-4 pt-3.5 focus-within:border-line-2"
-    >
-      <div className="mb-2.5 text-[12.5px] font-medium text-muted">{label}</div>
-      <div className="flex items-start gap-4">
-        <div className="min-w-0 flex-1">{children}</div>
-        <span className="flex h-10 shrink-0 items-center gap-2 rounded-[8px] border border-line bg-card pl-2 pr-3 text-[14px] font-semibold text-ink">
-          <CoinBadge token={NAME[asset] as "USDC" | "XLM"} size={22} />
-          {NAME[asset]}
-        </span>
-      </div>
-      <div className="mt-3">{footer}</div>
-    </section>
   );
 }
 

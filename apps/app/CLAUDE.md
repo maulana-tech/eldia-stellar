@@ -35,7 +35,8 @@ of them reach a phone. Three radii only (the figure tiles' 28px aside): 8px for 
 that are round in fact: a switch, an avatar, a status dot, a progress bar. The card artwork
 (`CardArtwork`, the card folder) is the one exception and keeps its finish. Desktop is a sidebar of
 places (Overview, Activity, Swap, Cards, Agents, Agent map, Get paid, Report, Trusted contacts) beside the page,
-with a card search on top. Swap is the one action listed there, Lana's choice; the others (Send,
+with a card search on top; it folds to a rail of icons from the top bar's first button
+(`eldia.sidebar.v1`). Swap is the one action listed there, Lana's choice; the others (Send,
 Add money, New card) sit on the page, not in the sidebar. **Every signed-in page is
 inside `DesktopShell`**: the tab pages through `(app)/layout.tsx` and the flow screens through
 `(flow)/layout.tsx`, so opening a screen never drops the sidebar. A flow screen sits in a 460px
@@ -47,7 +48,8 @@ the unit, what is available and 10%/50%/Max), a fluid `Segmented` sizes to its l
 the dashboard's header width, a hero beside a preview, and the tour's three beats as tiles. The
 phone keeps the swiped tour. The desktop Overview is four tiles, a tile per card with its latest payments
 (`OverviewBlocks`), a table of limits, the account's own card on the left, larger and with no panel
-or title (`CardFolderPanel size="large"`), who the cards paid most beside it, then a table of payments; `/cards` on desktop is the same tiles and table. Get paid and
+or title (`CardFolderPanel size="large"`), who the cards paid most beside it, then a table of payments; `/cards` on desktop is the same tiles and table. Get paid's form on desktop is Swap's tinted boxes
+(`AssetBox`), one for the amount and one for the note. Get paid and
 Report are dashboards too (`wideOnDesktop`): the full column, with figures from `flowSummary`
 and the payments beside the form. On a phone they stay one column. `/agents/map` is a canvas
 (`AgentMapCanvas`, pan and zoom, from `agentMap` in `lib/eldia/agentMap.ts`): the account and any
