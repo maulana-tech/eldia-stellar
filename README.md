@@ -10,6 +10,14 @@ refuses the transaction. Not our app, not our server: the account itself.
 Built for **Stellar Hacks: Full Orbit**, on Stellar testnet, with OpenZeppelin's smart account
 (`stellar-accounts` 0.8.0).
 
+- [The problem](#the-problem)
+- [What Eldia does](#what-eldia-does)
+- [The apps](#the-apps)
+- [How it works under the hood](#how-it-works-under-the-hood)
+- [Live on testnet](#live-on-testnet)
+- [How to run](#how-to-run)
+- [What it does not do yet](#what-it-does-not-do-yet)
+
 ## The problem
 
 Sending money to someone usually means giving it away. Once it lands in their account, you have no
@@ -17,7 +25,7 @@ say in what it is spent on, how fast, or whether a lost phone empties it. The to
 that say (corporate cards, prepaid family cards) live inside one bank, cost a fee per card, and stop
 at the border.
 
-The same gap shows up in three places:
+The same gap shows up in four places:
 
 - **A migrant worker** sends money home every month and wants it to go on medicine and food, not on
   whatever the person holding the phone decides that week.
@@ -30,59 +38,210 @@ The same gap shows up in three places:
 
 ## What Eldia does
 
-1. **Open an account.** One USDC account per owner, a smart account on Stellar, owned by a passkey
-   (fingerprint or face) or by the person's own Stellar wallet (Freighter, xBull, Lobstr and
-   others), which signs every payment and change itself. A browser with neither falls back to a key
-   kept in the browser. With a wallet, Add money walks through testnet funds (test XLM, then test
-   USDC bought with it) and moves USDC, XLM or EURC from the wallet into the account.
-2. **Issue a card from a template**: Family, AI agent, Staff, or your own. A card is a key plus a
-   rule set: a limit per week or per day, an optional cap per payment, which shops or kinds of shop,
-   an expiry, and a threshold above which you must approve.
-3. **Hand it over as a link or a QR code.** The holder opens it on their own phone. No account, no
-   sign-up, no app install. The card key stays in the link's fragment, which never reaches a server.
-4. **They pay; the chain checks.** Every payment is checked by `card_policy` inside the account's own
-   authorisation. A payment outside the rules fails before it is ever broadcast, and the app says why
-   in plain words, such as "This card cannot pay here."
-5. **You stay in control.** Freeze a card, change its limits, remove it. Approve or decline the
-   larger payments that wait for you, from your Home screen. Each card's page shows where its money
-   went this week, per payee and per day, which for an agent card is its spending report.
-   Templates: Family, AI agent, Staff, a Trip budget that does not refill and ends, a Subscription
-   capped at one service's price, and Aid for food and medicine.
-6. **Get paid, and swap.** A shop shows a code with the amount; the buyer's phone pays it with a
-   card or an account, and the shop's screen sees it arrive on chain. The owner swaps between
-   USDC and XLM at Soroswap's price, with a minimum the router enforces. A card cannot swap: its
-   policy admits only a USDC payment, and a swap is a call on the router.
-7. **Share a report.** A read-only link to the balance, every card's limits and spending, and the
-   week's payments with their transaction hashes, plus a CSV. For a donor, a manager, an accountant.
-8. **Lose your phone, keep your account.** Name three trusted contacts. Two of them together can
-   move the account to a new device, after a wait you choose, during which Home warns you and you
-   can stop it. They cannot spend anything: `recovery_policy` only lets them replace the owner key.
-9. **Pay a shop in its own money.** A shop can be paid in XLM. The card still pays in USDC, and
-   `merchant_pay` converts on Soroswap inside the same payment, with a minimum, and sends the shop
-   the whole output. The card is charged once, under all its usual rules.
-10. **Give a card its own balance.** A card can live in a pocket: a second account with the same
-    owner, holding only what you moved into it. It spends that and nothing else, whatever its limit,
-    and the money can be moved back at any time.
-11. **Hear about it.** Home lists what the cards did: each payment, each refusal (which only the
-    relayer ever sees, since a refusal is never on chain), each approval waiting. With the switch
-    on, the same arrives on the device as a notification (web push).
-12. **Cash out to a bank.** Sign in to an anchor as the account (SEP-45: the owner key signs the
-    anchor's challenge), give the bank details on the anchor's own screen (SEP-24), and send the USDC
-    it asks for. A contract account cannot add a memo, so the memo travels as the anchor's muxed
-    address. On testnet the anchor is Stellar's test anchor, and the bank is pretend.
-13. **Subscriptions that cannot overcharge.** A Subscription card pays one service, up to its price
-    each period. The service keeps the card's link and charges it (a pull, so nothing of ours holds a
-    key or runs a schedule). A second charge in the same month is refused by the network, and
-    freezing the card ends the plan.
-14. **Standing orders.** The same amount to one person every day, week or month, paid by Eldia
-    while you are away. Each is a card made for that payment alone (that recipient, that amount,
-    once a period), and Eldia keeps its key. The network refuses the key anything else, so the most
-    it can ever pay is the order. Freeze the card to pause it; stop it and the card is removed.
-15. **And the everyday tools**: each card's changes (issued, frozen, limits set), a one-tap raise
-    of its limit, saved payees, an Agents page with what every agent card spent per service and per
-    day, and EURC: swapped to and from USDC, held, and sent.
+### The account
 
-## How it works
+- **Open it with a passkey or your own wallet.** One USDC account per owner, a smart account on
+  Stellar, owned by a passkey (fingerprint or face) or by the person's own Stellar wallet (Freighter,
+  xBull, Lobstr, Hana, Rabet, Albedo and others), which signs every payment and change itself. A
+  browser with neither falls back to a key kept in the browser. The same passkey or wallet finds the
+  same account on any device, with no lookup table.
+- **Add money.** With a wallet, Add money walks through testnet funds (test XLM, then test USDC
+  bought with it) and moves USDC, XLM or EURC from the wallet into the account. Or deposit from a bank
+  through an anchor (SEP-24), or bring USDC from another chain through Circle's CCTP.
+- **Send, swap and cash out.** Send USDC, XLM or EURC to anyone. Swap between USDC, XLM and EURC at
+  Soroswap's price, with a minimum the router enforces. Cash out to a bank through an anchor: sign in
+  as the account (SEP-45), give the bank details on the anchor's own screen (SEP-24), send the USDC
+  it asks for. The memo travels as the anchor's muxed address, since a contract account cannot add
+  one.
+- **Lose your phone, keep your account.** Name three trusted contacts. Two of them together can move
+  the account to a new device, after a wait you choose, during which Home warns you and you can stop
+  it. They cannot spend anything: `recovery_policy` only lets them replace the owner key.
+
+### Cards
+
+- **Issue a card from a template**: Family, AI agent, Staff, a Trip budget that does not refill and
+  ends, a Subscription capped at one service's price, Aid for food and medicine, or your own. A card
+  is a key plus a rule set: a limit per week or per day, an optional cap per payment, which shops or
+  kinds of shop, an expiry, and a threshold above which you must approve.
+- **Hand it over as a link or a QR code.** The holder opens it on their own phone. No account, no
+  sign-up, no app install. The card key stays in the link's fragment, which never reaches a server.
+- **They pay; the chain checks.** Every payment is checked by `card_policy` inside the account's own
+  authorisation. A payment outside the rules fails before it is ever broadcast, and the app says why
+  in plain words, such as "This card cannot pay here."
+- **You stay in control.** Freeze a card, change its limits, raise them in one tap, remove it.
+  Approve or decline the larger payments that wait for you, from your Home screen: the holder's phone
+  and your browser sign the same payment, and the policy checks both signatures. Each card's page
+  shows where its money went this week, per payee and per day, and every change made to it.
+- **Give a card its own balance.** A card can live in a pocket: a second account with the same owner,
+  holding only what you moved into it. It spends that and nothing else, whatever its limit, and the
+  money can be moved back at any time.
+
+### Paying and getting paid
+
+- **Get paid from a code.** A shop shows a code with the amount; the buyer's phone pays it with a card
+  or an account, and the shop's screen sees it arrive on chain.
+- **Pay a shop in its own money.** A shop can be paid in XLM. The card still pays in USDC, and
+  `merchant_pay` converts on Soroswap inside the same payment, with a minimum, and sends the shop the
+  whole output. The card is charged once, under all its usual rules.
+- **Subscriptions that cannot overcharge.** A Subscription card pays one service, up to its price each
+  period. The service keeps the card's link and charges it (a pull, so nothing of ours holds a key or
+  runs a schedule). A second charge in the same month is refused by the network, and freezing the
+  card ends the plan.
+- **Standing orders.** The same amount to one person every day, week or month, paid by Eldia while
+  you are away. Each is a card made for that payment alone (that recipient, that amount, once a
+  period), and Eldia keeps its key. The network refuses the key anything else, so the most it can ever
+  pay is the order. Freeze the card to pause it; stop it and the card is removed.
+- **Saved payees**, so a regular payment is two taps.
+
+### AI agents
+
+- **An agent card** has a budget, a list of the paid services it may use, and a stop button (freeze).
+- **The agent pays per request over x402.** It asks a paid API, gets 402 Payment Required with the
+  price, signs the payment with its card key, and asks again with it. At its budget, or at a service
+  not on its card, the network refuses it.
+- **The Agents page and the Agent map** show what every agent card spent, per service and per day,
+  and let you run an agent from the browser and watch its lines move while it pays.
+
+### Knowing what happened
+
+- **Activity and alerts.** Home lists what the cards did: each payment, each refusal (which only the
+  relayer ever sees, since a refusal is never on chain), each approval waiting. With the switch on,
+  the same arrives on the device as a notification (web push).
+- **Share a report.** A read-only link to the balance, every card's limits and spending, and the
+  week's payments with their transaction hashes, plus a CSV. For a donor, a manager, an accountant.
+  The link carries no key, so nobody can spend with it.
+- **Six languages.** The app and the site speak English, Indonesian, Chinese, Japanese, Korean and
+  French.
+
+## The apps
+
+A Turborepo with Bun workspaces. Every TypeScript piece shares one copy of the contract ids, the
+encodings and the signing client, `packages/stellar`.
+
+|                                          | What it is                                                      | Port |
+| ---------------------------------------- | --------------------------------------------------------------- | ---- |
+| [`apps/app`](apps/app)                   | the cardholder app: owner screens, and the holder's card screen | 3000 |
+| [`apps/api`](apps/api)                   | the relayer (pays fees only) and the read API                   | 3001 |
+| [`apps/landing`](apps/landing)           | the marketing site                                              | 3002 |
+| [`apps/kyc`](apps/kyc)                   | identity check through Didit (optional)                         |      |
+| [`apps/stellar-demo`](apps/stellar-demo) | command-line personas, the sample agent, its paid API, a biller |      |
+| [`packages/stellar`](packages/stellar)   | `@eldia/stellar`, the shared TypeScript                         |      |
+| [`soroban/`](soroban)                    | the contracts, in Rust                                          |      |
+
+### `apps/app`: the cardholder app
+
+Next 16, React 19, Tailwind 4. Mobile first, with a desktop layout (a collapsible sidebar and a
+dashboard Home). The owner's key never leaves the browser: it is a passkey, a connected Stellar
+wallet, or, failing both, a key in local storage. Every payment and change is signed here and only
+then sent to the API.
+
+| Screen                   | What it does                                                                |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `/`                      | open an account: passkey, Stellar wallet, or a key in this browser          |
+| `/home`                  | balance, cards, approvals waiting, alerts, recent payments                  |
+| `/cards`, `/cards/new`   | every card, and a new one from a template                                   |
+| `/cards/[ruleId]`        | one card: limits, freeze, share link and QR, spending per payee and per day |
+| `/account`               | the account on a phone: its address, who owns it, settings, log out         |
+| `/send`, `/swap`         | send USDC, XLM or EURC; swap between them                                   |
+| `/request`               | Get paid: a code with an amount, and the payments as they land              |
+| `/deposit`               | Add money: test funds, from a wallet, from a bank                           |
+| `/withdraw`              | Cash out to a bank through an anchor                                        |
+| `/chains`                | USDC to and from other chains (CCTP)                                        |
+| `/scheduled`             | standing orders                                                             |
+| `/agents`, `/agents/map` | what agent cards spent; run an agent and watch it pay                       |
+| `/contacts`              | trusted contacts for recovery                                               |
+| `/reports`               | make a read-only report link, download the CSV                              |
+| `/transactions`          | every payment, with its transaction                                         |
+| `/settings`              | language, and a way into every page                                         |
+
+Screens opened from a link, with no sign-in:
+
+| Screen     | Who opens it                                                                         |
+| ---------- | ------------------------------------------------------------------------------------ |
+| `/hold`    | whoever was given a card. The link `/hold#<account>.<rule>.<key>.<name>` is the card |
+| `/pay`     | a buyer, from a shop's code                                                          |
+| `/report`  | whoever was sent a report                                                            |
+| `/guard`   | a trusted contact, to agree to moving an account to a new device                     |
+| `/recover` | the owner on a new device                                                            |
+
+Tests: `bun run --cwd apps/app test` (Vitest), `e2e` (Playwright, mocked), `e2e:live` (Playwright
+on testnet). Notes for working on it: [`apps/app/CLAUDE.md`](apps/app/CLAUDE.md).
+
+### `apps/api`: the relayer and the read API
+
+Bun (`Bun.serve`). It pays the network fee for transactions the browser has already signed, and refuses
+anything outside a short allowlist or anything it would have to authorise itself. It reads the chain
+for the app. Users never need XLM. Its OpenAPI is served at `/docs`.
+
+| Routes                                                    | What they do                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------------- |
+| `POST /accounts`, `GET /accounts/passkey/:salt`           | deploy an account at its computed address; find one by passkey      |
+| `POST /tx/prepare`, `POST /tx/submit`                     | simulate a call, refuse it with the policy's reason, or send it     |
+| `GET /account/:address`, `/activity`, `/card`, `/pockets` | balance, cards and their rules, activity, card number, pockets      |
+| `/approvals`, `/approvals/:id/approve`, `/decline`        | a payment waiting for the owner's second signature                  |
+| `/recoveries`, `/recoveries/:id/sign`                     | contacts agreeing to move an account to a new device                |
+| `/account/:address/schedules`, `/schedules/:id/stop`      | standing orders, paid by the API when due                           |
+| `/account/:address/notices`, `/push`                      | alerts, and web push subscriptions                                  |
+| `/account/:address/faucet`, `/wallet/:address/fund`       | test USDC; test XLM and USDC for a connected wallet                 |
+| `GET /swap/quote`, `GET /merchants`                       | a Soroswap quote; the merchant registry                             |
+| `/cctp/fee`, `/cctp/out/:domain/:hash`, `/cctp/receive`   | Circle's fee, a burn's progress, completing a burn into the account |
+| `GET /x402/:id`                                           | the paid APIs an agent card pays for                                |
+| `GET /config`, `/health`, `/docs`, `/openapi.json`        | contract ids and settings for the app; health; API docs             |
+
+What it reads is kept in SQLite (`EVENTS_DB_PATH`), so activity reaches back past the RPC's seven
+days. Notes: [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md).
+
+### `apps/landing`: the marketing site
+
+Next 16, React 18, Tailwind 3. The page opens on a scroll-locked intro, then the card, a typed chat of a card
+being used, the places a card can go (a carousel driven by the scroll), what a card can do, how it
+works on testnet, a globe of payments between cities, and an AI agent paying per request. In six
+languages. `bun run --cwd apps/landing dev`, then open `http://localhost:3002`. Notes:
+[`apps/landing/CLAUDE.md`](apps/landing/CLAUDE.md).
+
+### `apps/kyc`: identity check
+
+A small Bun server around Didit's hosted identity flow, keyed by the account's Stellar address. The
+API reads its decision when `KYC_URL` is set; without it, identity is not checked and the API says so.
+Notes: [`apps/kyc/CLAUDE.md`](apps/kyc/CLAUDE.md).
+
+### `apps/stellar-demo`: the command line
+
+| Script      | What it does                                                                      |
+| ----------- | --------------------------------------------------------------------------------- |
+| `demo`      | four personas on testnet, 18 steps, balances read back (`bun run stellar:demo`)   |
+| `agent`     | an AI agent that holds only its card's key and pays a 402 API until it is refused |
+| `provider`  | a sample paid API the agent can call                                              |
+| `billing`   | a service charging a subscription card once a period                              |
+| `merchants` | seed the merchant registry                                                        |
+| `eurc-pool` | bring the testnet XLM/EURC pool to the euro's price                               |
+
+### `packages/stellar`: the shared TypeScript
+
+`@eldia/stellar`: contract ids, ScVal builders, the auth digest, error names and what each refusal
+means, the deterministic account address, the x402 protocol, and the prepare, sign and submit client.
+The app, the API and the demo scripts all use it. `test/parity.test.ts` pins its ids, merchant list
+and error names against the Rust and the deployment files.
+
+### `soroban/`: the contracts
+
+Rust, Soroban, OpenZeppelin `stellar-accounts` 0.8.0. 65 tests (`bun run stellar:test`).
+
+| Contract            | What it does                                                                 |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `card_account`      | the account, one per owner. The owner is rule 0; each card is a later rule   |
+| `card_policy`       | a card's limits, shops, freeze, expiry and approval threshold                |
+| `recovery_policy`   | trusted contacts: a threshold, a wait the owner can cancel, then the new key |
+| `merchant_registry` | which shop is which, its category, and the asset it is paid in               |
+| `merchant_pay`      | pays a shop in its own asset, converting on Soroswap in the same payment     |
+| `verifier_ed25519`  | checks a card key's or a browser key's signature                             |
+| `verifier_webauthn` | checks the owner's passkey                                                   |
+| `verifier_sep53`    | checks the owner's own Stellar wallet (SEP-53 signed message)                |
+
+Notes: [`soroban/CLAUDE.md`](soroban/CLAUDE.md). Checked facts and decisions:
+[`docs/stellar/HACKATHON.md`](docs/stellar/HACKATHON.md).
+
+## How it works under the hood
 
 ```
 browser (apps/app)                 apps/api                      Stellar testnet
@@ -157,12 +316,15 @@ Transactions from a recorded run (`apps/stellar-demo/last-run.json` has every st
 ## How to run
 
 Needs [Bun](https://bun.sh) 1.3+. Rust and the Stellar CLI only if you want to build or test the
-contracts. No keys are needed: every piece falls back to fresh testnet keys from friendbot.
+contracts. No keys are needed: every piece falls back to fresh testnet keys from friendbot, and says
+so in its log. `.env.example` lists every optional setting.
+
+### Quick start
 
 ```bash
 bun install
 
-# 1. The contracts: 59 tests
+# 1. The contracts: 65 tests
 bun run stellar:test
 
 # 2. Four personas on testnet from the command line, 18 steps, balances read back
@@ -170,12 +332,17 @@ bun run stellar:demo
 
 # 3. The app
 bun run --cwd apps/api dev                                   # API on :3001
-NEXT_PUBLIC_ELDIA_API_URL=http://localhost:3001 bun run --cwd apps/app dev
-# open http://localhost:3000 → Open account → Add money → Get test USDC → New card
+NEXT_PUBLIC_ELDIA_API_URL=http://localhost:3001 bun run --cwd apps/app dev   # app on :3000
+# open http://localhost:3000, then Open account, Add money, Get test USDC, New card
+
+# 4. The site (optional)
+bun run --cwd apps/landing dev                               # site on :3002
 ```
 
-Then, to see a card used from somewhere else, open its link (Cards → the card → Share) in a private
-window or on a phone.
+To see a card used from somewhere else, open its link (Cards, the card, Share) in a private window or
+on a phone.
+
+### The AI agent
 
 The AI agent runs in the app itself: on the desktop **Agent map**, select an agent card and open
 **Run it**. The browser holds that card's key (it issued the card) and nothing else is used: it
@@ -213,7 +380,7 @@ token's `transfer`, and `card_policy` publishes `card_spent` on every payment, w
 knows which card paid. So a card payment settles through Eldia's relayer today, not through a
 reference facilitator.
 
-### USDC to and from other chains
+### USDC to and from other chains (CCTP)
 
 Circle's CCTP (version 2) is live on Stellar testnet as domain 27. The owner sends USDC out from
 **Other chains**: an allowance for Circle's TokenMessengerMinter and a burn with Circle's forwarding
@@ -231,7 +398,7 @@ bun run --cwd apps/api live:cctp
 # arrived pays for it), completed by the relayer, read back, and refused when received twice
 ```
 
-A service billing a subscription card, the same way:
+### A subscription, billed by its service
 
 ```bash
 # issue a "Subscription" card in the app, copy its link
@@ -240,7 +407,10 @@ CARD_LINK='http://localhost:3000/hold#C…' bun run --cwd apps/stellar-demo bill
 # WATCH=1 keeps it running and charges again when the period refills
 ```
 
-Checks:
+### Checks
+
+Every live check sends real transactions on testnet and reads the balances back afterwards: a
+response is not a success until the chain shows the money moved once, by exactly the amount.
 
 ```bash
 bun run test                          # unit tests, every workspace
@@ -260,27 +430,16 @@ bun run --cwd apps/api live:wallet-funds # that wallet gets test XLM and USDC an
 bun run --cwd apps/app e2e:live       # browser story on testnet, owner and holder in two browsers
 ```
 
-`.env.example` lists every optional setting.
-
-## Repository
-
-|                             |                                                                                                                 |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `soroban/`                  | contracts: `card_account`, `card_policy`, `recovery_policy`, `merchant_registry`, verifiers (Rust, Soroban, OZ) |
-| `packages/stellar`          | shared TypeScript: contract ids, encoding, auth digest, signing client                                          |
-| `apps/api`                  | relayer and read API                                                                                            |
-| `apps/app`                  | the app (Next 16)                                                                                               |
-| `apps/kyc`                  | identity check through Didit (optional)                                                                         |
-| `apps/stellar-demo`         | command-line personas, merchant seeding, the agent and its paid 402 API, a subscription biller                  |
-| `docs/stellar/HACKATHON.md` | checked facts, decisions, what is not built yet                                                                 |
-
 ## What it does not do yet
+
+The three that depend on someone outside the project (the EURC pool, the test anchor, the reference
+x402 facilitator) and how each could be solved are in
+[`docs/stellar/BLOCKERS.md`](docs/stellar/BLOCKERS.md).
 
 - **A standing order's card key is on Eldia's server.** That is the one key the server holds that
   can move money. The card's rule limits it to the order (one recipient, the amount once a period),
   so a stolen key pays that person that amount early at most. The order is paid at the start of
   each of the card's periods, counted from when it was set up, not on a chosen day of the month.
-
 - **Without a passkey the owner key is a browser key.** A browser that cannot make a passkey keeps an
   ed25519 key in local storage instead, and clearing site data loses it (trusted contacts are the
   way back).

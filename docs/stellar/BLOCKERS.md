@@ -13,11 +13,11 @@ menolaknya. Ini masalah testnet, bukan kode.
 
 **Pilihan.**
 
-| Pilihan                                                                      | Untung                                            | Rugi                                                              |
-| ---------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------- |
-| (a) Isi pool XLM/EURC lebih dalam dengan klaim faucet Circle (kunci `orbit-eurc`) | Murah, tanpa perubahan kode                       | Faucet dibatasi per periode, jadi butuh beberapa kali klaim        |
-| (b) Buat pool USDC/EURC baru di Soroswap pada harga yang benar               | Swap satu langkah, tidak lewat XLM                | Rute swap dan `live:swap` diubah, modal tetap dari faucet          |
-| (c) Biarkan, dan tulis bahwa di mainnet likuiditasnya nyata                  | Tidak ada pekerjaan                               | Swap besar di demo tetap ditolak                                   |
+| Pilihan                                                                           | Untung                             | Rugi                                                        |
+| --------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------- |
+| (a) Isi pool XLM/EURC lebih dalam dengan klaim faucet Circle (kunci `orbit-eurc`) | Murah, tanpa perubahan kode        | Faucet dibatasi per periode, jadi butuh beberapa kali klaim |
+| (b) Buat pool USDC/EURC baru di Soroswap pada harga yang benar                    | Swap satu langkah, tidak lewat XLM | Rute swap dan `live:swap` diubah, modal tetap dari faucet   |
+| (c) Biarkan, dan tulis bahwa di mainnet likuiditasnya nyata                       | Tidak ada pekerjaan                | Swap besar di demo tetap ditolak                            |
 
 **Rekomendasi.** (a), ditambah kalimat (c) di README. Untuk demo, swap kecil sudah cukup. Pool baru (b)
 hanya mengganti satu pool buatan dengan pool buatan lain.
@@ -45,11 +45,11 @@ dicek.
 
 **Pilihan.**
 
-| Pilihan                                                                                  | Untung                                    | Rugi                                                                                          |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
-| (a) Usulkan perbaikan ke repo facilitator: izinkan event dari policy milik akun pembayar | Perbaikan yang benar, berguna untuk semua smart account | Bergantung pada maintainer                                                                     |
-| (b) Hapus event `card_spent` dari kontrak, baca riwayat kartu dari event `transfer`      | Facilitator referensi langsung menerima   | Kontrak berubah dan di-deploy ulang, cara API membaca aktivitas berubah, catatan kartu mana yang membayar hilang |
-| (c) Tetap pakai relayer Eldia sebagai facilitator, seperti sekarang                      | Sudah jalan dan teruji (`live:x402`)      | Juri bisa bertanya kenapa bukan facilitator referensi                                          |
+| Pilihan                                                                                  | Untung                                                  | Rugi                                                                                                             |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| (a) Usulkan perbaikan ke repo facilitator: izinkan event dari policy milik akun pembayar | Perbaikan yang benar, berguna untuk semua smart account | Bergantung pada maintainer                                                                                       |
+| (b) Hapus event `card_spent` dari kontrak, baca riwayat kartu dari event `transfer`      | Facilitator referensi langsung menerima                 | Kontrak berubah dan di-deploy ulang, cara API membaca aktivitas berubah, catatan kartu mana yang membayar hilang |
+| (c) Tetap pakai relayer Eldia sebagai facilitator, seperti sekarang                      | Sudah jalan dan teruji (`live:x402`)                    | Juri bisa bertanya kenapa bukan facilitator referensi                                                            |
 
 **Rekomendasi.** (c) ditambah (a). Kode tetap seperti sekarang. Protokolnya tetap x402 v2, jadi
 facilitator mana pun bisa dipakai begitu event dari policy diterima. Usulan ke upstream bersifat
