@@ -15,6 +15,7 @@ export function rendersOnDesktop(path: string): boolean {
     path === "/request" ||
     path === "/reports" ||
     path === "/agents" ||
+    path === "/agents/map" ||
     path === "/withdraw" ||
     path === "/cards/new" ||
     path === "/contacts" ||
@@ -34,7 +35,11 @@ export const PANEL_ROUTES: { match: (path: string) => boolean; to: string }[] = 
  */
 export function wideOnDesktop(path: string): boolean {
   return (
-    path === "/request" || path === "/reports" || path === "/agents" || /^\/cards\/\d+$/.test(path)
+    path === "/request" ||
+    path === "/reports" ||
+    path === "/agents" ||
+    path === "/agents/map" ||
+    /^\/cards\/\d+$/.test(path)
   );
 }
 
@@ -51,6 +56,7 @@ export function desktopTitle(path: string): string {
       "/contacts": "Trusted contacts",
       "/reports": "Report",
       "/agents": "Agents",
+      "/agents/map": "Agent map",
       "/withdraw": "Cash out",
     }[path] ?? ""
   );

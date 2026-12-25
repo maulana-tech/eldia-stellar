@@ -83,6 +83,14 @@ const GROUPS: { heading: string; items: Item[] }[] = [
         icon: icon("M8 7V4h8v3M5 7h14v11H5zM9 12h.01M15 12h.01M9 16h6"),
         match: (p) => p === "/agents",
       },
+      {
+        href: "/agents/map",
+        label: "Agent map",
+        icon: icon(
+          "M6 3v6M18 3v6M6 9a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3M12 12v4M9 19a3 3 0 1 0 6 0 3 3 0 0 0-6 0",
+        ),
+        match: (p) => p === "/agents/map",
+      },
     ],
   },
   {

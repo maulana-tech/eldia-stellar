@@ -28,7 +28,7 @@ mini bars' glow are the only gradients and shadows in the app, and none of them 
 (`rounded-card`) for a surface, 16px (`rounded-t-sheet`) for a sheet. `rounded-full` is for shapes
 that are round in fact: a switch, an avatar, a status dot, a progress bar. The card artwork
 (`CardArtwork`, the card folder) is the one exception and keeps its finish. Desktop is a sidebar of
-places (Overview, Activity, Swap, Cards, Agents, Get paid, Report, Trusted contacts) beside the page,
+places (Overview, Activity, Swap, Cards, Agents, Agent map, Get paid, Report, Trusted contacts) beside the page,
 with a card search on top. Swap is the one action listed there, Lana's choice; the others (Send,
 Add money, New card) sit on the page, not in the sidebar. **Every signed-in page is
 inside `DesktopShell`**: the tab pages through `(app)/layout.tsx` and the flow screens through
@@ -43,7 +43,12 @@ phone keeps the swiped tour. The desktop Overview is four tiles, a tile per card
 (`OverviewBlocks`), a table of limits, a table of payments, then alerts, who the cards paid most and
 the account's own card; `/cards` on desktop is the same tiles and table. Get paid and
 Report are dashboards too (`wideOnDesktop`): the full column, with figures from `flowSummary`
-and the payments beside the form. On a phone they stay one column.
+and the payments beside the form. On a phone they stay one column. `/agents/map` is a canvas
+(`AgentMapCanvas`, pan and zoom, from `agentMap` in `lib/eldia/agentMap.ts`): the account and any
+pocket an agent card lives in, each agent card, its two latest payments or refusals, and the services
+it may pay, with the selected card in `AgentMapInspector` beside it (`?card=<account>.<rule>`). A
+refusal notice names a rule and no account, so it is only placed on a main-account card. A phone
+is sent to `/agents`.
 
 Routes:
 
@@ -62,6 +67,7 @@ Routes:
 | `/pay`                                    | **a payment request opened**, outside `AuthGate`: pay with a held card or the account  |
 | `/reports`                                | the owner's report inside the app, with the link to send                               |
 | `/agents`                                 | every agent card's spending, per card, per service and per day                         |
+| `/agents/map`                             | **desktop only**: a canvas of the agent cards, their money, payments and services      |
 | `/withdraw`                               | cash out: SEP-45 sign-in to the anchor, its SEP-24 screen in a popup, then the USDC    |
 | `/report`                                 | **read only**, outside `AuthGate`: `/report#<account>`, CSV. No names, no numbers      |
 

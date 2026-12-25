@@ -2,13 +2,13 @@
 import { formatUsdc } from "@eldia/stellar";
 import { useState } from "react";
 import { useNav } from "../../hooks/useNav";
-import { cardLink, issuedSeed } from "../../lib/device";
 import type { agentReport } from "../../lib/eldia/agents";
 import type { ActivityEntry, IssuedCard } from "../../lib/eldia/api";
 import { paidBy } from "../../lib/eldia/overview";
 import { CardGrid, LimitsTable } from "../home/OverviewBlocks";
 import { Button, PageHeader, StatStrip } from "../ui";
 import { Panel, SectionHead } from "../ui/DesktopSidebar";
+import { AgentCommand } from "./AgentCommand";
 
 type Report = ReturnType<typeof agentReport>;
 
@@ -59,9 +59,19 @@ export function DesktopAgents({
         title="Agents"
         description="Cards that pay software services only. What they spent is read from Stellar, not from the agents."
         action={
-          <Button size="sm" block={false} onClick={() => nav.forward("/cards/new")}>
-            New card
-          </Button>
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              block={false}
+              onClick={() => nav.forward("/agents/map")}
+            >
+              Agent map
+            </Button>
+            <Button size="sm" block={false} onClick={() => nav.forward("/cards/new")}>
+              New card
+            </Button>
+          </>
         }
       />
 
@@ -203,33 +213,7 @@ export function DesktopAgents({
  */
 function RunBox({ account, cards }: { account: string; cards: IssuedCard[] }) {
   const [pick, setPick] = useState(0);
-  const [copied, setCopied] = useState(false);
   const card = cards[pick] ?? cards[0] ?? null;
-  const home = card?.account ?? account;
-  const seed = card ? issuedSeed(home, card.ruleId) : null;
-  const link =
-    card && seed && typeof window !== "undefined"
-      ? cardLink(window.location.origin, {
-          account: home,
-          ruleId: card.ruleId,
-          seed,
-          name: card.name,
-        })
-      : null;
-  const shown = `CARD_LINK='${link ? `${link.split("#")[0]}#…` : "<the agent card's link>"}' bun run --cwd apps/stellar-demo agent`;
-
-  const copy = async () => {
-    if (!link) return;
-    try {
-      await navigator.clipboard.writeText(
-        `CARD_LINK='${link}' bun run --cwd apps/stellar-demo agent`,
-      );
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  };
 
   return (
     <section className="mt-3 rounded-card border border-line bg-card px-5 py-4">
@@ -256,19 +240,7 @@ function RunBox({ account, cards }: { account: string; cards: IssuedCard[] }) {
           </div>
         ) : null}
       </div>
-      <div className="mt-3 flex items-stretch gap-2">
-        <code className="flex min-w-0 flex-1 items-center truncate rounded-[8px] border border-line bg-pill px-3 py-2.5 font-mono text-[12px] text-pill-ink">
-          {shown}
-        </code>
-        <Button size="sm" block={false} onClick={copy} disabled={!link}>
-          {copied ? "Copied" : "Copy"}
-        </Button>
-      </div>
-      <p className="mt-2 text-[12px] text-muted">
-        {card && !link
-          ? "This browser did not issue this card, so it does not hold its link."
-          : "The agent holds this card key only, never the account's. The link is the key: share it only with the agent."}
-      </p>
+      <AgentCommand account={account} card={card} />
     </section>
   );
 }
