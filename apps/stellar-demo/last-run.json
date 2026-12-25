@@ -1,0 +1,154 @@
+{
+  "ran_at": "2026-12-24T11:28:01.204Z",
+  "deployments": {
+    "network": "testnet",
+    "admin": "GDS22OJXRVDVSDREX722LHWC6CTMDEQ3D7MB4HCTCZM3B76V4IOUIK3R",
+    "usdc_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "usdc_sac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "verifier_ed25519": "CDCHSBYJU6CRPUJTIIDBET6QLWIVSJHLKQQ5MCJWZPQGYFO3BWPU2PV7",
+    "verifier_webauthn": "CAHJ7H7LO3JFKSQ2C2Y5C5A6GR2CAXGVGERGVDPYUMPUDI6IZTECX5PW",
+    "merchant_registry": "CAA2VNTUYZTB6OJSHZHYFYI767YNQXI3RK4M77SOKP6UKGQJSIKO5HAS",
+    "card_policy": "CCJUIQHFXA7EFWQO4XQTE6G62QMJGTZOQWSISOJJASCMXDMCQSUF3LHU",
+    "card_policy_previous": "CAUCTYBOXI7CUA23KH7RPIEXLTJW65URTWNHAH6L7O7ZA4CNDUKVKNWR",
+    "merchant_pay": "CDD4O5C42BR4WA3EO6OQHHOTVQZT45PSLF2GPMEE2EFJ4D7YMKT27A4X",
+    "recovery_policy": "CD77TIDPACEVNWXGQAOSHWVWTRPQUBGXYRZ4YNQPVKSZBWJIQ2DIO3KD",
+    "card_account_wasm": "703cd78b761ae61e329fd149327c0ed5f2fbe5659c12624b886acc29a0d00766",
+    "card_account_wasm_previous": "ac39e530ddc238daebc6f18dda27261989553ffb8eb55d1096895b50a1a18282",
+    "merchant_registry_wasm": "1b46b487d45a6fc7f052ce0dcc0d3fc82b204251f0f281fd801760a6000f4e2c",
+    "card_policy_wasm": "89b24f35b44b9b0db98fc0ab6a71ddbe37bfa5a48f4e64a3d66d2dcd7cbf266b",
+    "recovery_policy_wasm": "bdc34cab8a057809e31fc79b89c1a26eaf850ce85275814e32f08223d3a17cb9",
+    "xlm_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "soroswap_router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+    "soroswap_usdc_xlm_pair": "CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS",
+    "merchant_pay_wasm": "737543e87466ce58da37bfb7168c7aa4d2ad2550e1b857218cd40f17d77dfaec",
+    "eurc_sac": "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ"
+  },
+  "steps": [
+    {
+      "persona": "migrant worker",
+      "step": "mother pays the pharmacy (10.00 USDC)",
+      "expected": "ok",
+      "ok": true,
+      "hash": "ecb3f0e3487c685086910cfa15e14354e2b7d8a4018ed71f98365956688f19db"
+    },
+    {
+      "persona": "migrant worker",
+      "step": "mother pays the grocer (15.00 USDC)",
+      "expected": "ok",
+      "ok": true,
+      "hash": "2aebfe25334d2db9b7bee29f5162adf8680e20d37523bc22ed0dfa9e9e3434fb"
+    },
+    {
+      "persona": "migrant worker",
+      "step": "mother tries the electronics shop (10.00 USDC)",
+      "expected": "refused",
+      "ok": false,
+      "reason": "card_policy: DestinationNotAllowed"
+    },
+    {
+      "persona": "migrant worker",
+      "step": "mother's key tries the worker's own rule (10.00 USDC)",
+      "expected": "refused",
+      "ok": false,
+      "reason": "smart account: UnvalidatedContext"
+    },
+    {
+      "persona": "startup with an agent",
+      "step": "agent pays the API provider (2.00 USDC)",
+      "expected": "ok",
+      "ok": true,
+      "hash": "b7f25ae9186220e75692d19321fc6f46c463d09b3af811a1f671dda25fd7abd4"
+    },
+    {
+      "persona": "startup with an agent",
+      "step": "agent tries to spend past its allowance (20.00 USDC)",
+      "expected": "refused",
+      "ok": false,
+      "reason": "card_policy: PeriodLimitExceeded"
+    },
+    {
+      "persona": "startup with an agent",
+      "step": "agent tries to pay someone else (1.00 USDC)",
+      "expected": "refused",
+      "ok": false,
+      "reason": "card_policy: DestinationNotAllowed"
+    },
+    {
+      "persona": "startup with an agent",
+      "step": "owner freezes the card",
+      "expected": "ok",
+      "ok": true,
+      "hash": "4af727fcdaf481d4a3d389ff178e0b7b1c8b48cce05209b8d3fd5af4fd48f5b4"
+    },
+    {
+      "persona": "startup with an agent",
+      "step": "agent pays while frozen (1.00 USDC)",
+      "expected": "refused",
+      "ok": false,
+      "reason": "card_policy: Frozen"
+    },
+    {
+      "persona": "startup with an agent",
+      "step": "owner unfreezes the card",
+      "expected": "ok",
+      "ok": true,
+      "hash": "7f9e23f46c8d20c2747cd7d40cba344c3e7636f0cfba04eec351ea672cbc64f4"
+    },
+    {
+      "persona": "startup with an agent",
+      "step": "agent pays after unfreeze (3.00 USDC)",
+      "expected": "ok",
+      "ok": true,
+      "hash": "970d30ac6b1d29d4bdb009e143c9ad5bc732dc97f0d98ad8dff8a75daff191c3"
+    },
+    {
+      "persona": "company and staff",
+      "step": "staff buys supplies (50.00 USDC)",
+      "expected": "ok",
+      "ok": true,
+      "hash": "59cb121a07dbab6fc48329e7a9bc207815d1dce8640eb67fabfed6ea752616aa"
+    },
+    {
+      "persona": "company and staff",
+      "step": "staff alone tries a larger purchase (80.00 USDC)",
+      "expected": "refused",
+      "ok": false,
+      "reason": "card_policy: ApprovalRequired"
+    },
+    {
+      "persona": "company and staff",
+      "step": "staff and owner sign the larger purchase (80.00 USDC)",
+      "expected": "ok",
+      "ok": true,
+      "hash": "f18e23f1fe34e4c294e8aaac868a47335a0804d8c9f3e68fcf497d95f0952f62"
+    },
+    {
+      "persona": "shop in Bali",
+      "step": "visitor's food-only card pays the shop (30.00 USDC)",
+      "expected": "ok",
+      "ok": true,
+      "hash": "63c4849e8a9748312200b5dce275a0f984bce3fc8acbbf671778396e7e78958e"
+    },
+    {
+      "persona": "shop in Bali",
+      "step": "the same card pays a shop paid in XLM (5.00)",
+      "expected": "ok",
+      "ok": true,
+      "hash": "b1c26b1352757b4f67ac083d2a19f9e3ef5428a3a260f10446a5c08194d3d15a"
+    },
+    {
+      "persona": "shop in Bali",
+      "step": "the shop's till card tries to convert (20.00)",
+      "expected": "refused",
+      "ok": false,
+      "reason": "card_policy: NotAllowed"
+    },
+    {
+      "persona": "shop in Bali",
+      "step": "owner converts 20.00 USDC, at least 43.96 XLM",
+      "expected": "ok",
+      "ok": true,
+      "hash": "0a9e77d2a9daba98bbec1661d6490c0ba07b1efcb4afbd91858274bee07cf674"
+    }
+  ]
+}

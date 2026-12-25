@@ -1,0 +1,171 @@
+@AGENTS.md
+
+# @eldia/app
+
+The cardholder app. Next 16 (App Router, Turbopack) + React 19 + Tailwind 4 (`@theme` in
+`app/globals.css`, no config file). It talks to `apps/api` only; it never reaches the RPC itself.
+
+```bash
+bun run dev        # localhost:3000, needs NEXT_PUBLIC_ELDIA_API_URL
+bun run test       # vitest
+bun run lint       # eslint
+bun run e2e        # playwright, stubbed wallet
+bun run e2e:live   # playwright against testnet: needs the API on :3001 and a production build
+```
+
+## What moved and what stayed
+
+The app was an EVM credit-line client (wagmi, Reown, collateral, Creditcoin). It now runs on Stellar,
+and **the design was kept on purpose**: the same shell, `CardHero`, card folder, bottom sheets,
+drawers, keypad, activity list and desktop layout. New screens are built from those parts rather
+than restyled. When adding a screen, reach for `components/ui` first.
+
+The phone surface is flat on purpose. No shadows, gradients, glass or blur, and no press-to-shrink
+effect: an edge is a `border-line` hairline. **Desktop is a dashboard in its own style**, Lana's
+choice: a cooler palette (the `@media (min-width: 1024px)` block in `globals.css`), a white sidebar
+the full height of the window, a breadcrumb top bar, and `StatStrip` as chamfered tiles (`.slant`)
+with an accent wash and a short glowing bar. Those tiles, the card tiles' lift on hover and the
+mini bars' glow are the only gradients and shadows in the app, and none of them reach a phone. Three radii only: 8px for anything pressed or typed into, 12px
+(`rounded-card`) for a surface, 16px (`rounded-t-sheet`) for a sheet. `rounded-full` is for shapes
+that are round in fact: a switch, an avatar, a status dot, a progress bar. The card artwork
+(`CardArtwork`, the card folder) is the one exception and keeps its finish. Desktop is a sidebar of
+places (Overview, Activity, Cards, Agents, Get paid, Report, Trusted contacts) beside the page, with a
+card search on top; actions
+(Send, Convert, Add money, New card) sit on the page, not in the sidebar. **Every signed-in page is
+inside `DesktopShell`**: the tab pages through `(app)/layout.tsx` and the flow screens through
+`(flow)/layout.tsx`, so opening a screen never drops the sidebar. A flow screen sits in a 460px
+column under the top bar, the account's figures and payments beside it in the wider column, only as tall as its content (so a button pinned with `mt-auto` follows
+the form rather than the bottom of the window), and `SubHeader` becomes a left-aligned title at
+`lg`. Every page's content is centred at 1440px at most, so a wide window adds margin on both sides. **No phone controls on desktop**: `Keypad` renders a typed amount field there (`AmountField`, with
+the unit, what is available and 10%/50%/Max), a fluid `Segmented` sizes to its labels, and a
+`Button` of size `lg` drops to 44px. The desktop Overview is four tiles, a tile per card with its latest payments
+(`OverviewBlocks`), a table of limits, a table of payments, then alerts, who the cards paid most and
+the account's own card; `/cards` on desktop is the same tiles and table. Get paid and
+Report are dashboards too (`wideOnDesktop`): the full column, with figures from `flowSummary`
+and the payments beside the form. On a phone they stay one column.
+
+Routes:
+
+|                                           |                                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------- |
+| `/home`                                   | balance, actions (Send, Add money, New card, More), approvals waiting, the card folder |
+| `/cards`, `/cards/new`, `/cards/[ruleId]` | the owner's cards: list, issue from a template, freeze, share, remove                  |
+| `/send`, `/deposit`, `/transactions`      | pay from the account, receive and faucet, history                                      |
+| `/hold`                                   | **the holder's screen**, outside `AuthGate`: a card opened from its link               |
+| `/account`, `/kyc/return`                 | settings, identity                                                                     |
+| `/contacts`                               | trusted contacts: name three, choose the wait, hand over their links                   |
+| `/guard`                                  | **a trusted contact's screen**, outside `AuthGate`: agree to a recovery                |
+| `/recover`                                | **lost device**, outside `AuthGate`: ask the contacts, wait, sign in                   |
+| `/convert`                                | USDC and XLM through Soroswap, owner only, with a 1% minimum                           |
+| `/request`                                | **get paid**: an amount and a note become a code; watches transfer events for it       |
+| `/pay`                                    | **a payment request opened**, outside `AuthGate`: pay with a held card or the account  |
+| `/reports`                                | the owner's report inside the app, with the link to send                               |
+| `/agents`                                 | every agent card's spending, per card, per service and per day                         |
+| `/withdraw`                               | cash out: SEP-45 sign-in to the anchor, its SEP-24 screen in a popup, then the USDC    |
+| `/report`                                 | **read only**, outside `AuthGate`: `/report#<account>`, CSV. No names, no numbers      |
+
+## Keys live in the browser
+
+- **The owner key** is a passkey (`lib/passkey.ts`, verified by `verifier_webauthn`) where the
+  browser can make one, and otherwise an ed25519 seed in `localStorage` under `eldia.device.v1`
+  (`lib/device.ts`). `loadOwnerKey` returns whichever this device has. `lib/wallet.ts` is still the
+  seam `WalletProvider` uses: `connect` loads or creates the key, asks the API for the account
+  (deterministic, the same key finds the same account), and stores a session. `disconnect` drops the session and keeps the key, so signing out does not lose the
+  account. Clearing site data does.
+- **Card keys** are generated when a card is issued and leave the device only inside a link fragment
+  (`cardLink` / `parseCardLink`). The owner's copy is kept under `eldia.issued.v1` so the share sheet
+  can show the link again; a holder's copy under `eldia.held.v1`.
+- **Every signed call goes through `useSignedCall`** (`idle → signing → confirming → done | failed`),
+  which runs prepare, sign, submit from `@eldia/stellar` and invalidates `["eldia"]` queries on
+  success. A refusal is shown through `refusalText` in `lib/eldia/cards.ts`, which turns a
+  `CardError` name into a sentence. Its wording is Lana's.
+
+## Recovery
+
+A trusted contact's key travels like a card's, in a fragment: `/guard#<account>.<seed>.<name>`
+(`lib/guardian.ts`). It can only agree to a recovery, and only with others. `/recover` makes this
+device's key first (a passkey where possible), so every request names the key that will own the
+account; its progress is kept in `eldia.recovering.v1` because the wait can be days. Home shows
+`RecoveryAlert` while a recovery waits, with Stop, which signs `recovery_policy.cancel` with the
+owner rule.
+
+**After a recovery the address does not follow from the key.** It is the old key's account, so
+`eldia.recovered.v1` holds it and `realConnect` checks it first. Without that, signing back in would
+open a new, empty account for the new key.
+
+## Cards in pockets
+
+A card can live in a pocket (an account of its own, same owner key; see `apps/api/CLAUDE.md`). Rule
+ids repeat across accounts, so **a card is `(account, ruleId)`**: `cardHref` adds `?in=<pocket>`,
+the card page finds the card by both, and every call for it is signed on `card.account` under the
+owner rule. `cardSpending`, `CardHistory` and the agents report filter by account too, and
+`flowSummary` skips `internal` moves into and out of a pocket. `/hold` shows the smaller of the
+limit left and what the card's account holds, which for a pocket card is its own balance.
+`PocketMoney` moves money in and back; `/cards/new` makes the pocket (or reuses an empty one),
+funds it, then issues the card there.
+
+## Paying a shop in another asset
+
+`paymentCall` in `lib/eldia/cards.ts`: a shop whose `settles` is `xlm` gets `merchant_pay.pay` with
+a minimum 1% under the router's quote, any other a plain USDC transfer. The pay form says what the
+shop gets (`ShopGets`). A card's own policy (`card.policy`) is where freeze and limits go.
+
+## Cash out
+
+`components/withdraw/CashOut.tsx` with `anchorToken` / `startWithdrawal` / `withdrawal` from
+`@eldia/stellar`. The anchor is called from the browser (anchors serve CORS), so the token and the
+bank details never reach our API. The anchor asks for an id memo, and a contract account cannot
+attach one, so `payoutAddress` sends to the anchor's muxed `M...` address. Verified end to end on
+the test anchor by `e2e/withdraw.live.spec.ts`; without the muxed address the anchor never matches
+the payment and the test fails.
+
+## Notices
+
+`components/home/Notices.tsx` on Home and the desktop overview: the API's notices, and a switch that
+registers `public/sw.js` and a push subscription (`lib/push.ts`).
+
+## Approvals
+
+A payment over the card's approval threshold is refused for the holder with `ApprovalRequired`. The
+pay form then offers to ask the owner (`requestApproval`), and `/hold` waits on the request. The
+owner's Home shows `components/cards/Approvals.tsx`, which signs the request's digest with the owner
+key. The API combines the two signatures; see `apps/api/CLAUDE.md`.
+
+## Polling, not events
+
+Balances and cards are read from the API on an interval (`lib/eldia/polling.ts`). After a signed call
+succeeds the queries are invalidated, so the screen shows the chain's figure rather than the one we
+expected.
+
+## KYC
+
+Didit's hosted flow is embedded in an iframe (`components/card/KycSheet.tsx`).
+**`allow="camera; microphone"` on that iframe is the whole thing**: without it the page renders and
+then dies at the face check with `NotAllowedError`. The verdict comes by webhook to `apps/kyc`, so the
+sheet polls our backend. Without `KYC_URL` on the API every account reads as `unchecked`.
+
+## Things that bite
+
+**`@eldia/stellar` is TypeScript source**, listed in `transpilePackages` in `next.config.ts`. Remove
+that and the build fails on the first import.
+
+**`.stagger > *` animates direct children to `opacity: 1`**, and an animation beats a utility class.
+A `Toast` placed inside a `.stagger` wrapper is permanently visible with an empty message.
+
+**Read the clock after mount, never during render.** A relative time computed while rendering bakes
+the server's clock into the HTML. `useTransactions` and `useDeviceKey` set state through a frame for
+the same reason.
+
+**`torph` needs `matchMedia` and `getAnimations`**, neither of which jsdom has. `vitest.setup.ts`
+shims both.
+
+**`userEvent.setup()` installs its own clipboard stub**, so a clipboard spy has to be planted after
+it, not before.
+
+**An unread figure is a dash, never a zero.** `0.00 USDC` is a claim about someone's money.
+`StatStrip` and `CardHero` print `—` until the API has answered.
+
+**A frozen card reads 0 available.** That is `card_policy.available`, not a display bug.
+
+**`NEXT_PUBLIC_ELDIA_API_URL` is inlined at build time.** Changing it needs a rebuild, which is why
+`e2e:live` asks for a build made with it set.

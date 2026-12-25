@@ -1,0 +1,23 @@
+{
+  "name": "@eldia/stellar",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Card contracts on Stellar: addresses, argument builders, smart account signing, error names",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "buffer": "^6.0.3"
+  },
+  "devDependencies": {
+    "@eldia/tsconfig": "workspace:*",
+    "typescript": "^5.9.3"
+  }
+}

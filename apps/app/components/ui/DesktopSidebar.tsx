@@ -1,0 +1,316 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
+
+/**
+ * The desktop navigation: a white column the full height of the window with a hairline on its
+ * right, the name in a header of its own, a card search, the places grouped under small capital
+ * headings with the current one on a grey ground, and the network at the foot.
+ *
+ * Activity is a `?panel=` link rather than a route because `/transactions` has no desktop page: the
+ * `(flow)` group sends desktop visitors to the matching drawer, and pointing straight at the
+ * drawer's own URL keeps one source of truth for that state.
+ *
+ * It lists places, not actions. Add money, Send, Convert and New card are buttons on the page they
+ * belong to; repeating them here put the same command on screen two or three times. Get paid and
+ * Report are places: a shop keeps the first open on the counter, and the second is a page to read.
+ *
+ * Mobile never renders this; it keeps its bottom navigation.
+ */
+
+type Item = {
+  href: string;
+  label: string;
+  icon: ReactNode;
+  match: (path: string, panel: string | null) => boolean;
+};
+
+const icon = (d: string) => (
+  <svg
+    aria-hidden
+    viewBox="0 0 24 24"
+    className="size-4 shrink-0"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.7}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d={d} />
+  </svg>
+);
+
+const GROUPS: { heading: string; items: Item[] }[] = [
+  {
+    heading: "Money",
+    items: [
+      {
+        href: "/home",
+        label: "Overview",
+        icon: icon("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"),
+        match: (p, panel) => p === "/home" && panel !== "activity",
+      },
+      {
+        href: "/home?panel=activity",
+        label: "Activity",
+        icon: icon("M4 5h16M4 12h16M4 19h10"),
+        match: (p, panel) => p === "/home" && panel === "activity",
+      },
+    ],
+  },
+  {
+    heading: "Cards",
+    items: [
+      {
+        href: "/cards",
+        label: "Cards",
+        icon: icon("M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18"),
+        match: (p) => p === "/cards" || p.startsWith("/cards/"),
+      },
+      {
+        href: "/agents",
+        label: "Agents",
+        icon: icon("M8 7V4h8v3M5 7h14v11H5zM9 12h.01M15 12h.01M9 16h6"),
+        match: (p) => p === "/agents",
+      },
+    ],
+  },
+  {
+    heading: "Business",
+    items: [
+      {
+        href: "/request",
+        label: "Get paid",
+        icon: icon(
+          "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v.01M14 20h.01M20 20h.01",
+        ),
+        match: (p) => p === "/request",
+      },
+      {
+        href: "/reports",
+        label: "Report",
+        icon: icon("M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"),
+        match: (p) => p === "/reports",
+      },
+    ],
+  },
+  {
+    heading: "Security",
+    items: [
+      {
+        href: "/contacts",
+        label: "Trusted contacts",
+        icon: icon(
+          "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
+        ),
+        match: (p) => p === "/contacts",
+      },
+    ],
+  },
+];
+
+export function DesktopSidebar({ search }: { search?: ReactNode }) {
+  const path = usePathname();
+  const panel = useSearchParams().get("panel");
+  return (
+    <aside className="hidden w-64 shrink-0 lg:block">
+      <div className="sticky top-0 flex h-svh flex-col overflow-hidden border-r border-line bg-card">
+        <Link
+          href="/home"
+          className="flex h-14 shrink-0 items-center justify-center gap-2 border-b border-line px-4"
+        >
+          <Image
+            src="/brand/eldia-mark.svg"
+            alt=""
+            aria-hidden
+            width={22}
+            height={22}
+            unoptimized
+            priority
+            className="h-[22px] w-[22px]"
+          />
+          <span className="text-[16px] font-bold tracking-[-0.02em]">Eldia</span>
+        </Link>
+        {search ? <div className="p-3">{search}</div> : <div className="h-3" />}
+        <nav aria-label="Primary" className="flex-1 space-y-4 overflow-y-auto px-3 pb-3">
+          {GROUPS.map((g) => (
+            <div key={g.heading}>
+              <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
+                {g.heading}
+              </p>
+              <ul>
+                {g.items.map((item) => {
+                  const active = item.match(path, panel);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex h-9 items-center gap-2.5 rounded-[8px] px-2.5 text-[14px] transition-colors ${
+                          active
+                            ? "bg-pill font-medium text-ink"
+                            : "text-muted hover:bg-surface-2 hover:text-ink"
+                        }`}
+                      >
+                        {item.icon}
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <dl className="space-y-1.5 border-t border-line p-4 text-[11px] text-muted">
+          <div className="flex justify-between gap-3">
+            <dt>network</dt>
+            <dd className="text-ink">Stellar testnet</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt>money</dt>
+            <dd className="text-warn">test USDC</dd>
+          </div>
+        </dl>
+      </div>
+    </aside>
+  );
+}
+
+/**
+ * The bar across the top of the column: where you are as a breadcrumb on the left, small facts
+ * and who you are on the right. A hairline under it, the full width of the column.
+ */
+export function DesktopTopBar({
+  current,
+  account,
+  chips,
+}: {
+  current: string;
+  account?: ReactNode;
+  chips?: ReactNode;
+}) {
+  return (
+    <header className="hidden min-h-12 items-center justify-between gap-2 border-b border-line bg-card px-4 py-2 lg:flex">
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[14px]">
+        <span className="text-muted">Eldia</span>
+        {current ? (
+          <>
+            <span aria-hidden className="text-muted">
+              /
+            </span>
+            <span className="truncate font-medium">{current}</span>
+          </>
+        ) : null}
+      </nav>
+      <div className="flex items-center gap-1.5">
+        {chips}
+        {account}
+      </div>
+    </header>
+  );
+}
+
+/** A small outlined fact in the top bar. */
+export function TopChip({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex h-[26px] items-center rounded-[6px] border border-line bg-card px-2 text-[11px] text-muted">
+      {children}
+    </span>
+  );
+}
+
+/**
+ * A titled block on a dashboard: a title, a line saying what it holds, an optional action on the
+ * right, then the content under a hairline.
+ */
+export function Panel({
+  eyebrow,
+  sub,
+  action,
+  children,
+  className = "",
+}: {
+  /** The panel's title. */
+  eyebrow: string;
+  sub?: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={`min-w-0 overflow-hidden rounded-[var(--radius-card)] border border-line bg-card ${className}`}
+    >
+      <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="text-[14px] font-semibold">{eyebrow}</h2>
+          {sub ? <p className="mt-0.5 text-[12px] text-muted">{sub}</p> : null}
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A panel's action: a quiet text link with an arrow, or the same as a button. */
+export function PanelAction({
+  href,
+  onClick,
+  children,
+}: {
+  href?: string;
+  onClick?: () => void;
+  children: ReactNode;
+}) {
+  const cls =
+    "inline-flex items-center gap-1 text-[12px] text-muted transition-colors hover:text-ink";
+  const body = (
+    <>
+      {children}
+      <span aria-hidden>→</span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={cls}>
+      {body}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={cls}>
+      {body}
+    </button>
+  );
+}
+
+/** A section heading between dashboard blocks: a title, a line under it, a link on the right. */
+export function SectionHead({
+  title,
+  sub,
+  href,
+  link,
+  className = "",
+}: {
+  title: string;
+  sub?: string;
+  href?: string;
+  link?: string;
+  className?: string;
+}) {
+  return (
+    <div className={`flex items-end justify-between gap-4 ${className}`}>
+      <div className="min-w-0">
+        <h2 className="text-[18px] font-semibold">{title}</h2>
+        {sub ? <p className="text-[14px] text-muted">{sub}</p> : null}
+      </div>
+      {href && link ? (
+        <Link href={href} className="shrink-0 text-[14px] text-muted hover:text-ink">
+          {link} <span aria-hidden>→</span>
+        </Link>
+      ) : null}
+    </div>
+  );
+}

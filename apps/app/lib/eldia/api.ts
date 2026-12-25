@@ -1,0 +1,355 @@
+import { NETWORK, TESTNET } from "@eldia/stellar";
+
+/**
+ * The client for `apps/api`, the only backend this app talks to.
+ *
+ *   1. Never throws. Callers get a `Result`, so a dead backend degrades a screen instead of
+ *      blanking it, and nobody can forget a `try`.
+ *   2. Env-gated. With `NEXT_PUBLIC_ELDIA_API_URL` unset no request is issued at all, which is what
+ *      keeps vitest and Playwright offline.
+ *   3. Amounts stay strings: USDC base units, 7 decimals. Decode with BigInt, never Number.
+ */
+
+const RAW_BASE_URL = process.env.NEXT_PUBLIC_ELDIA_API_URL ?? "";
+
+/** Origin of `apps/api`, without a trailing slash. `""` when unconfigured. */
+export const ELDIA_API_URL = RAW_BASE_URL.replace(/\/+$/, "");
+export const eldiaApiEnabled = (): boolean => ELDIA_API_URL !== "";
+
+export const CONTRACTS = TESTNET;
+export const PASSPHRASE = NETWORK.passphrase;
+export const explorerTx = (hash: string) => `${NETWORK.explorerTx}${hash}`;
+export const explorerAccount = (address: string) => `${NETWORK.explorerContract}${address}`;
+
+const TIMEOUT_MS = 20_000;
+
+export type Result<T> = { ok: true; value: T } | { ok: false; code: string; message: string };
+
+export type KycState = {
+  status: string;
+  verified: boolean;
+  sessionId: string | null;
+  name: string | null;
+  /** No identity service is configured, so nobody was checked. */
+  unchecked?: boolean;
+};
+
+/** The account's own card. Masked here; the full number only from `getCard`. */
+export type CardState = {
+  issued: boolean;
+  holder: string | null;
+  number: string | null;
+  accountNumber: string | null;
+  expiry: string | null;
+};
+
+/** A card the account issued: one context rule, enforced by `card_policy`. */
+export type IssuedCard = {
+  ruleId: number;
+  /** The card policy its rule names. Missing from an older API: the current policy then. */
+  policy?: string;
+  name: string;
+  frozen: boolean;
+  validUntilLedger: number | null;
+  /** The card key, hex. */
+  cardKey: string;
+  approvers: string[];
+  limits: { perTx: string; period: string; periodSecs: number; approvalAbove: string };
+  merchants: string[];
+  categories: string[];
+  spent: string;
+  available: string;
+  resetsAt: number | null;
+  /** Masked. */
+  number: string;
+  /**
+   * The account the card lives in: the main account, or one of its pockets. Older API builds leave
+   * it out, which means the main account.
+   */
+  account?: string;
+  /** Set for a card with its own balance (a pocket): that balance. */
+  pocket?: { balance: { units: string; usdc: string } } | null;
+};
+
+/**
+ * What a card can spend now: what its limit leaves, or, for a card with its own balance, that
+ * balance if it is less. A pocket card with 48 left on its limit and 3 in its pocket can pay 3.
+ */
+export function spendable(card: Pick<IssuedCard, "available" | "pocket">): bigint {
+  const left = BigInt(card.available);
+  if (!card.pocket) return left;
+  const held = BigInt(card.pocket.balance.units);
+  return held < left ? held : left;
+}
+
+/** Which account a card's rule is in. Two cards can share a rule id if one is in a pocket. */
+export const cardHome = (card: Pick<IssuedCard, "account">, main: string) => card.account ?? main;
+/** The card page for a card, naming its pocket when it has one. */
+export const cardHref = (card: Pick<IssuedCard, "ruleId" | "pocket" | "account">) =>
+  card.pocket && card.account
+    ? `/cards/${card.ruleId}?in=${card.account}`
+    : `/cards/${card.ruleId}`;
+
+export type EldiaAccount = {
+  address: string;
+  /** Accounts of the owner's with a card of their own in each. Older API builds leave it out. */
+  pockets?: { address: string; balance: { units: string; usdc: string }; cards: number }[];
+  kyc: KycState;
+  balance: { units: string; usdc: string };
+  /** XLM from a conversion. Older API builds leave it out. */
+  xlm?: { units: string; xlm: string };
+  eurc?: { units: string; eurc: string };
+  card: CardState;
+  cards: IssuedCard[];
+};
+
+export type ActivityEntry = {
+  id: string;
+  direction: "in" | "out";
+  amount: string;
+  /** Missing from an older API, which meant USDC. Cards only ever spend USDC. */
+  asset?: "USDC" | "EURC";
+  /** A move between the account and one of its pockets: the owner's money either way. */
+  internal?: boolean;
+  counterparty: string;
+  counterpartyName: string | null;
+  txHash: string;
+  ledger: number;
+  at: string;
+  /** `account` is where the card lives, the main account or a pocket. */
+  card: { ruleId: number; name: string | null; account?: string } | null;
+};
+
+export type Merchant = {
+  name: string;
+  category: string;
+  /** What it receives. An `xlm` merchant is paid USDC through `merchant_pay`, converted. */
+  settles: "usdc" | "xlm";
+  address: string;
+};
+
+export type FullCard = {
+  address: string;
+  holder: string | null;
+  number: string;
+  masked: string;
+  accountNumber: string;
+  cvv: string;
+  expiry: string;
+};
+
+async function request<T>(path: string, init?: RequestInit): Promise<Result<T>> {
+  if (!eldiaApiEnabled()) {
+    return { ok: false, code: "disabled", message: "NEXT_PUBLIC_ELDIA_API_URL is not set" };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${ELDIA_API_URL}${path}`, { ...init, signal: controller.signal });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      const message =
+        body && typeof body === "object" && "error" in body
+          ? String((body as { error: unknown }).error)
+          : `HTTP ${res.status}`;
+      return { ok: false, code: "http", message };
+    }
+    if (body === null) return { ok: false, code: "parse", message: "response was not JSON" };
+    return { ok: true, value: body as T };
+  } catch (e) {
+    const aborted = e instanceof DOMException && e.name === "AbortError";
+    return {
+      ok: false,
+      code: aborted ? "timeout" : "unavailable",
+      message: aborted ? "the backend did not answer in time" : "could not reach the backend",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const post = (body: unknown = {}): RequestInit => ({
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+/** Opens the card account owned by `ownerHex`, or finds it: the address is a function of the key. */
+export const openAccount = (ownerHex: string) =>
+  request<{ address: string; created: boolean; hash?: string }>(
+    "/accounts",
+    post({ owner: ownerHex }),
+  );
+
+/** Opens the account owned by a passkey: its public key, and its user id as the deploy salt. */
+export const openPasskeyAccount = (passkeyHex: string, saltHex: string) =>
+  request<{ address: string; created: boolean; hash?: string }>(
+    "/accounts",
+    post({ passkey: passkeyHex, salt: saltHex }),
+  );
+
+/** Where a passkey's account is, from its user id. */
+export const findPasskeyAccount = (saltHex: string) =>
+  request<{ address: string; exists: boolean; publicKey: string | null }>(
+    `/accounts/passkey/${saltHex}`,
+  );
+
+export const getAccount = (address: string) => request<EldiaAccount>(`/account/${address}`);
+
+export type Asset = "usdc" | "xlm";
+
+/** Soroswap's price for selling `amount` base units of `from` for the other asset. */
+export const getQuote = (from: Asset, amount: bigint) =>
+  request<{ amountOut: string }>(`/swap/quote?from=${from}&amount=${amount}`);
+
+/** What the owner did to a card, from `card_policy`'s own events. */
+export type CardChange = {
+  /** The account the card is in: the main account or a pocket. */
+  account?: string;
+  id: string;
+  ruleId: number;
+  kind: "issued" | "frozen" | "unfrozen" | "limits" | "removed";
+  txHash: string;
+  ledger: number;
+  at: string;
+  limits?: { perTx: string; period: string; periodSecs: number; approvalAbove: string };
+};
+
+export const getActivity = (address: string) =>
+  request<{ address: string; items: ActivityEntry[]; changes?: CardChange[] }>(
+    `/account/${address}/activity`,
+  );
+
+export const getMerchants = () => request<{ merchants: Merchant[] }>("/merchants");
+
+/** Opens (or resumes) a Didit session; the verdict arrives later through the webhook. */
+export const startKyc = (address: string) =>
+  request<{ sessionId: string; url: string }>(`/account/${address}/kyc`, post());
+
+/** Testnet USDC from the API's faucet. */
+export const requestFaucet = (address: string) =>
+  request<{ hash: string; amount: string }>(`/account/${address}/faucet`, post());
+
+/**
+ * The full card: unmasked number, CVV, expiry. A second endpoint on purpose, so a screen that
+ * lists cards never holds a number. Call it only when the holder asks to see it.
+ */
+export const getCard = (address: string, ruleId?: number, pocket?: string) =>
+  request<FullCard>(
+    `/account/${address}/card${ruleId === undefined ? "" : `?rule=${ruleId}`}${pocket ? `&in=${pocket}` : ""}`,
+  );
+
+/** Opens the account's next pocket: an account of its own for one card, with the same owner key. */
+export const openPocket = (address: string) =>
+  request<{ address: string; hash: string }>(`/account/${address}/pockets`, post());
+
+/** The ledger the network is on now. Card expiry is kept as a ledger sequence, not a time. */
+export const getConfig = () =>
+  request<{ relayer: string; latestLedger: number; vapidPublicKey?: string }>("/config");
+
+/** Something the owner was told about: a card paid, was refused, or asks for approval. */
+export type Notice = {
+  id: string;
+  at: number;
+  kind: "paid" | "refused" | "approval";
+  ruleId: number;
+  title: string;
+  body: string;
+  txHash: string | null;
+};
+
+export const getNotices = (address: string) =>
+  request<{ address: string; notices: Notice[] }>(`/account/${address}/notices`);
+
+export const savePush = (address: string, subscription: unknown) =>
+  request<{ ok: true }>(`/account/${address}/push`, post(subscription));
+
+export const dropPush = (address: string, endpoint: string) =>
+  request<{ ok: true }>(`/account/${address}/push`, { ...post({ endpoint }), method: "DELETE" });
+
+/** About five seconds a ledger on Stellar. Expiry is shown as a date from this, so roughly. */
+export const LEDGERS_PER_DAY = 17_280;
+
+export type Approval = {
+  id: string;
+  account: string;
+  ruleId: number;
+  to: string;
+  amount: string;
+  createdAt: number;
+  status: "pending" | "sent" | "declined" | "failed";
+  hash: string | null;
+  reason: string | null;
+  /** What the owner's key signs, hex. Only on the owner's list. */
+  digest: string | null;
+};
+
+export const getApprovals = (address: string) =>
+  request<{ approvals: Approval[] }>(`/account/${address}/approvals`);
+export const getApproval = (id: string) => request<Approval>(`/approvals/${id}`);
+export const declineApproval = (id: string) =>
+  request<{ ok: true }>(`/approvals/${id}/decline`, post());
+
+/** A key with the verifier that checks it, hex: an ed25519 key or a passkey. */
+export type KeyHex = { verifier: string; publicKey: string };
+
+/** The account's trusted contacts, as the chain has them. */
+export type RecoverySetup = {
+  ruleId: number;
+  /** Their ed25519 public keys, hex. */
+  guardians: string[];
+  threshold: number;
+  delaySecs: number;
+  /** A move to a new key that was started and is waiting out the delay, or ready to finish. */
+  pending: { newOwner: KeyHex; readyAt: number } | null;
+};
+
+/** A request for the trusted contacts to sign: starting a recovery, or finishing it. */
+export type RecoveryRequest = {
+  id: string;
+  account: string;
+  step: "start" | "finish";
+  newOwner: KeyHex;
+  threshold: number;
+  guardians: string[];
+  /** Public keys, hex, of the contacts who have signed. */
+  signed: string[];
+  status: "pending" | "sent" | "failed";
+  hash: string | null;
+  reason: string | null;
+  createdAt: number;
+  /** What a contact's key signs, hex. Null once the request is no longer waiting. */
+  digest: string | null;
+};
+
+export const getRecovery = (address: string) =>
+  request<{ setup: RecoverySetup | null; requests: RecoveryRequest[] }>(
+    `/account/${address}/recovery`,
+  );
+
+/** Asks the contacts to start, or finish, moving `account` to `newOwner`. A refusal from the chain
+ *  comes back as its code (for instance `TooEarly`), not as an HTTP error. */
+export async function askRecovery(
+  account: string,
+  step: "start" | "finish",
+  newOwner: KeyHex,
+): Promise<Result<{ id: string }>> {
+  const r = await request<{ ok: boolean; id?: string; refused?: { code: string } }>(
+    "/recoveries",
+    post({ account, step, newOwner }),
+  );
+  if (!r.ok) return r;
+  if (r.value.id) return { ok: true, value: { id: r.value.id } };
+  return { ok: false, code: r.value.refused?.code ?? "refused", message: "refused" };
+}
+
+export const getRecoveryRequest = (id: string) => request<RecoveryRequest>(`/recoveries/${id}`);
+
+export const signRecoveryRequest = (id: string, publicKey: string, signature: string) =>
+  request<{
+    ok: boolean;
+    sent?: boolean;
+    hash?: string;
+    signed?: number;
+    refused?: { code: string };
+  }>(`/recoveries/${id}/sign`, post({ publicKey, signature }));

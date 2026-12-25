@@ -1,0 +1,159 @@
+# HACKATHON.md
+
+Stellar Hacks: Full Orbit. The plan, the checked facts and the decisions, in one place. Product
+idea and scope: `IDEA.md` at the repository root. **[VERIFY]** marks anything no doc or
+probe has confirmed yet. Never guess an id, an endpoint or a function name: probe it and write the
+answer here.
+
+## Status (2026-12-23)
+
+- **Contracts done.** Seven contracts (with merchant_pay), 59 tests, deployed to testnet and read back.
+- **CLI demo done.** `bun run stellar:demo` runs four personas on testnet, 18 steps, every one as
+  expected, balances read back after each. Works with no keys (fresh friendbot admin, own registry
+  and policy from the same wasm). Recorded run in `apps/stellar-demo/last-run.json`.
+- **Eldia migrated in place.** The EVM/Creditcoin code (contracts, worker, indexer, attestcoin and
+  core packages) is removed; a backup of the tree before the migration is at
+  `~/Downloads/comacard-main-backup-sebelum-migrasi-stellar-2026-12-23.tar.gz`. `apps/app` keeps its
+  design and now runs on Stellar through `apps/api`, which is the relayer.
+- **Shared TypeScript in `packages/stellar`**: ids, encoding, the auth digest, refusals, the signing
+  client. Parity tests pin it against the Rust and the deployment files.
+- **Staff approval is two devices.** The holder signs with the card key, the owner signs the same
+  digest from Home, the API combines both into one entry. Verified on testnet by
+  `bun run --cwd apps/api live` and in browsers by `bun run --cwd apps/app e2e:live`.
+- **The agent** is `bun run --cwd apps/stellar-demo agent` with a card link: it pays per request and
+  stops when the policy refuses.
+- **Passkey owner done.** The account's owner is a passkey through `verifier_webauthn` where the
+  browser can make one; a second device with the synced passkey finds the same account. In
+  browsers by `e2e/passkey.live.spec.ts` (Chromium virtual authenticator).
+- **Recovery done.** `recovery_policy`: three trusted contacts, two must agree, a wait the owner can
+  cancel, then the new key replaces the owner rule's signers in one call. On testnet by
+  `bun run --cwd apps/api live:recovery`, in browsers by `e2e/recovery.live.spec.ts`.
+- **Convert done.** USDC and XLM through Soroswap's testnet router from the owner's rule; a card is
+  refused (`UnvalidatedContext`), a minimum above the price is refused by the router (`#507`). By
+  `bun run --cwd apps/api live:swap`, the shop persona in the CLI demo, and
+  `e2e/merchant.live.spec.ts`.
+- **Get paid and reports done.** A payment request is `/pay#<to>.<units>.<note>`; the shop's
+  screen detects it from transfer events after the request's ledger. `/report#<account>` is read
+  only, with a CSV.
+- **The agent pays over HTTP 402.** `src/provider.ts` answers with terms and checks the payment's
+  transaction on the RPC; no facilitator.
+- Not built: pay-and-convert in one transaction, fiat ramps (Gaian QRIS needs credentials).
+
+## Deployed (testnet)
+
+Also in `soroban/deployments/testnet.json`, which scripts read.
+
+|                     |                                                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| admin               | `GDS22OJXRVDVSDREX722LHWC6CTMDEQ3D7MB4HCTCZM3B76V4IOUIK3R` (CLI identity `orbit-admin`, in `~/.config/stellar`, never in the repo)            |
+| `verifier_ed25519`  | `CDCHSBYJU6CRPUJTIIDBET6QLWIVSJHLKQQ5MCJWZPQGYFO3BWPU2PV7`                                                                                    |
+| `verifier_webauthn` | `CAHJ7H7LO3JFKSQ2C2Y5C5A6GR2CAXGVGERGVDPYUMPUDI6IZTECX5PW`                                                                                    |
+| `merchant_registry` | `CAA2VNTUYZTB6OJSHZHYFYI767YNQXI3RK4M77SOKP6UKGQJSIKO5HAS`                                                                                    |
+| `card_policy`       | `CAUCTYBOXI7CUA23KH7RPIEXLTJW65URTWNHAH6L7O7ZA4CNDUKVKNWR`                                                                                    |
+| `card_account` wasm | `703cd78b761ae61e329fd149327c0ed5f2fbe5659c12624b886acc29a0d00766` (uploaded; one instance per owner)                                         |
+| USDC                | issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`, SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`, 7 decimals |
+
+Read back after deploy: `card_policy.registry()` returns the registry above,
+`merchant_registry.admin()` returns the admin above, and the uploaded wasm fetched from the network
+hashes to the hash above.
+
+## Facts (checked 2026-12-23)
+
+- **OpenZeppelin `stellar-accounts` 0.8.0** (2026-10-20) is the smart account. It depends on
+  **`soroban-sdk` ^28**, so the whole workspace is pinned to sdk 28 even though 30.1.0 is out.
+  Moving to sdk 30 waits for an OZ release that supports it.
+- OZ model, and how a card maps onto it:
+  - a **context rule** = signers + policies + scope + optional `valid_until` (ledger sequence)
+  - a **card** = one rule scoped `CallContract(token)`, signers `[card key, approvers...]`,
+    policy `card_policy` with `CardParams`
+  - the **owner** = rule 0, scope `Default`, no policies, so all its signers must sign
+  - when a rule has policies, **signer checks are left to the policies**; `card_policy` checks that
+    the card key signed, and that an approver signed above `approval_above`
+  - the caller picks the rule per auth context (`AuthPayload.context_rule_ids`); nothing is
+    auto-discovered
+  - external signers sign `sha256(xdr(AuthDigestPreimage{account, signature_payload, context_rule_ids}))`,
+    not the raw payload
+- **Delegated signers need a hand-built nested auth entry**: simulation does not return it. So card
+  and agent keys are **external ed25519 signers**, not delegated G-addresses.
+- In test builds, OZ's `Signer` has **no `ScVal` conversion inside `Option`** in our own
+  `#[contracttype]`. `CardParams.approvers` is a `Vec<Signer>` for that reason.
+- `#[contractimpl(contracttrait)] impl SmartAccount` needs `Address, BytesN, Val, ContextRule,
+  AuthDigestPreimage` in scope at the call site.
+- Toolchain here: `stellar` CLI 30.0.1 in `~/.local/bin`, rustc 1.99.1, target `wasm32v1-none`.
+  `stellar contract build` builds sdk 28 contracts fine.
+- Wasm sizes: `card_account` 45 472 B, `card_policy` 21 154 B, `verifier_webauthn` 11 760 B,
+  `merchant_registry` 3 405 B, `verifier_ed25519` 1 220 B.
+- **`@stellar/stellar-sdk` 17.5.0** uses new immutable XDR classes: fields are properties
+  (`entry.credentials.type`), not accessor functions. `toXdr()` and `toXDR()` both exist.
+- **Simulation returns `ADDRESS_V2` credentials (CAP-71).** Their payload hashes a
+  `HashIdPreimageSorobanAuthorizationWithAddress`, which binds the address. Do not compute it by
+  hand: `authorizeEntry(entry, async (preimage, payload) => ({ signatureScVal }), validUntil,
+  passphrase, address)` builds the right preimage and hands over its hash. There is also an
+  `ADDRESS_WITH_DELEGATES` credential type (delegated auth); not used yet.
+- **A custom account is simulated twice**: once to get the auth entry, again after signing, so the
+  footprint includes what `__check_auth`, the verifier and the policy read.
+- **A refused card payment's top-level error is always `Error(Auth, InvalidAction)`.** The reason
+  is the first `["error", {contract: N}]` diagnostic event; for the card policy, `N` is a
+  `CardError`. A card key on the owner's rule gives OZ `UnvalidatedContext` (3002).
+- Test USDC: the testnet DEX path XLM to USDC works for a fresh friendbot account (about 2 USDC per
+  XLM on 2026-12-23). Card accounts are contracts and hold USDC with no trustline.
+- Carried over from the team's earlier Stellar project, still to re-check when used: friendbot can
+  fund `C...` addresses; Reflector's FX feed has no IDR; Gaian lists Stellar (`chainId` 148) with an
+  ID payout market.
+
+## Decisions
+
+| #   | Decision                                                                                                           | Why                                                                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Rules are enforced **inside the smart account** through an OZ policy, not on a server                              | The product's claim is that a card cannot break its rules even with its own key. A server check would not prove that.                                                                                          |
+| D2  | Build on **OZ `stellar-accounts`** rather than our own account                                                     | Rules, signers, expiry and the WebAuthn verifier already exist and are written to be audited. Our code is the policy and the registry.                                                                         |
+| D3  | **One shared `card_policy`** for every account, state keyed by `(account, rule_id)`                                | One deploy, and the demo shows many accounts using it                                                                                                                                                          |
+| D4  | Categories come from an **admin-run `merchant_registry`**                                                          | A shop must not be able to declare itself a pharmacy                                                                                                                                                           |
+| D5  | Card and agent keys are **ed25519 external signers**; the owner is a **passkey** through the WebAuthn verifier     | Avoids hand-built nested auth entries for delegated signers                                                                                                                                                    |
+| D6  | Amounts are **i128 base units, 7 decimals**, never floats                                                          | Same as the SAC                                                                                                                                                                                                |
+| D7  | A refused payment must **move nothing**, and a reported success must move the money; tests read both balances back | A receipt is not proof                                                                                                                                                                                         |
+| D8  | Product name and every user-visible word are **Lana's call**                                                       | Team rule                                                                                                                                                                                                      |
+| D9  | **Refused payments are shown from simulation, not broadcast**                                                      | Simulation runs the real `__check_auth` and policy; a failing transaction cannot be simulated for a footprint, so broadcasting it would need a hand-built footprint and would burn fees to show the same thing |
+| D10 | **The demo needs no keys**: it falls back to a friendbot admin and deploys its own registry and policy             | Judges clone and run; registering merchants needs the registry admin                                                                                                                                           |
+| D11 | Merchants in the demo are **card accounts too**                                                                    | Contracts need no USDC trustline, so no classic account setup per merchant                                                                                                                                     |
+
+## Still to verify
+
+- Swap from a `C...` account: **checked 2026-12-24.** Soroswap's testnet router
+  `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD` (from soroswap/core
+  `public/testnet.contracts.json`) has a USDC/XLM pair at about 2.2 XLM per USDC; USDC/EURC quoted
+  1 USDC at 0.002 EURC, so it is not used. The account signs one rule id per auth context: two for
+  a swap.
+- x402: no facilitator used. The provider verifies the transaction on the RPC itself.
+- QR format: our own `/pay#` link, not SEP-7, because SEP-7 assumes a classic account.
+- A browser passkey signature through `verifier_webauthn`: checked by `e2e/passkey.live.spec.ts`.
+- [VERIFY] Gaian sandbox for Stellar.
+- Card events: **checked 2026-12-24.** `card_issued`, `card_frozen`, `card_limits_set`,
+  `card_removed` and `card_spent` were already published by `card_policy`; the card's change
+  history reads them.
+- EURC on Soroswap testnet: **checked 2026-12-24.** 100 XLM quoted 0.000011 EURC. Not used for
+  conversion; EURC is shown and sent when an account holds some (Circle's faucet).
+- A card paying a shop in XLM in one transaction: **built and checked 2026-12-24** with
+  `merchant_pay` (`live:merchant-pay`, the demo's persona 4, `e2e/cardtools.live.spec.ts`). The
+  earlier "two transactions" limit is gone: the swap's output goes to `merchant_pay`, which forwards
+  all of it to the shop.
+- SEP-45 and SEP-24 on `testanchor.stellar.org`: **checked 2026-12-24.** Its stellar.toml lists
+  `WEB_AUTH_FOR_CONTRACTS_ENDPOINT` and `WEB_AUTH_CONTRACT_ID`
+  `CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX`. The challenge leaves the account's
+  signature expiry at 0 for the client to set (the anchor's own entry carries one). The withdrawal
+  asks for an id memo; a contract account pays it to the muxed address, and the anchor reports
+  `completed` (`live:anchor`, `e2e/withdraw.live.spec.ts`).
+- CCTP: **live on Stellar testnet as domain 27** (Circle's TokenMessengerMinter, MessageTransmitter,
+  CctpForwarder). Not built: testing it needs an EVM testnet wallet holding USDC.
+- Recurring payments: **not built, Lana's decision.** Pushing a payment on a schedule means the
+  server holds a card key, which breaks "nothing we run can spend". The alternative is a pull: the
+  payee holds a card with a period limit, which the Subscription template already is.
+
+## Work order
+
+1. ~~Contracts and tests~~ (done)
+2. ~~Deploy and read back~~ (done)
+3. ~~`apps/stellar-demo`: three personas from the CLI~~ (done)
+4. `apps/api`, `apps/web` (passkey owner), `apps/agent` (x402)
+5. Differentiators, then bonus
+6. README "How to run", clean clone, run as a judge would

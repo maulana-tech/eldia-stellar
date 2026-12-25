@@ -1,0 +1,429 @@
+import { formatUsdc, isStellarAddress, MERCHANTS, NETWORK } from "@eldia/stellar";
+import { faucet, findPasskeyAccount, openAccount, openPasskeyAccount } from "./accounts";
+import { approval, approvalsFor, approve, decline, startApproval } from "./approvals";
+import { issueCard } from "./card";
+import {
+  balanceOf,
+  eurcBalanceOf,
+  isCardAccount,
+  quote,
+  RelayError,
+  relayerKey,
+  server as rpcServer,
+  xlmBalanceOf,
+} from "./chain";
+import { dep, env } from "./env";
+import { kycStart, kycStatus } from "./kyc";
+import { noticesFor, subscribe, unsubscribe, vapidPublicKey } from "./notices";
+import { docsHtml, openapi } from "./openapi";
+import { openPocket, pocketsOf } from "./pockets";
+import { cardsOf, historyOf, merchantNames, rulesOf } from "./reads";
+import { recoveryFor, request, signRequest, startRequest } from "./recovery";
+import { jsonable, prepareCall, submitCall } from "./relay";
+import { activity } from "./shape";
+
+/** The app runs on another origin, so every answer carries CORS headers. */
+const allowed = env.corsOrigin.split(",").map((o) => o.trim());
+function cors(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin") ?? "";
+  const allow = allowed.includes("*") ? "*" : allowed.includes(origin) ? origin : "";
+  return {
+    "access-control-allow-origin": allow,
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-headers": "content-type",
+    vary: "origin",
+  };
+}
+
+type Req = Request & { params: Record<string, string> };
+type Handler = (req: Req) => Response | Promise<Response>;
+
+const bad = (error: string, status = 400) => Response.json({ error }, { status });
+
+/** Card accounts only. Anything else is a 404, not an empty account: there is nothing to show. */
+async function accountParam(req: Req): Promise<string | Response> {
+  const address = req.params.address ?? "";
+  if (!isStellarAddress(address)) return bad("not a Stellar address");
+  if (!(await isCardAccount(address))) return bad("no card account at this address", 404);
+  return address;
+}
+
+const now = () => Math.floor(Date.now() / 1000);
+
+const routes: Record<string, Handler | Record<string, Handler>> = {
+  "/health": () => Response.json({ ok: true }),
+  "/openapi.json": () => Response.json(openapi),
+  "/docs": () =>
+    new Response(docsHtml("/openapi.json"), { headers: { "content-type": "text/html" } }),
+
+  /** What the app needs to build calls: the contracts, and who pays the fees. */
+  "/config": async () =>
+    Response.json({
+      network: dep.network,
+      passphrase: NETWORK.passphrase,
+      contracts: dep,
+      relayer: (await relayerKey()).publicKey(),
+      // For card expiry, which the account keeps as a ledger sequence rather than a time.
+      latestLedger: (await rpcServer.getLatestLedger()).sequence,
+      // For a browser that asks to be told about its cards.
+      vapidPublicKey,
+    }),
+
+  "/merchants": () => Response.json({ merchants: MERCHANTS }),
+
+  "/accounts": {
+    /** Opens (or finds) the card account owned by a device key. */
+    POST: async (req) => {
+      const body = (await req.json().catch(() => ({}))) as {
+        owner?: unknown;
+        passkey?: unknown;
+        salt?: unknown;
+      };
+      if (body.passkey !== undefined) {
+        if (typeof body.passkey !== "string" || !/^04[0-9a-f]{128}$/.test(body.passkey)) {
+          return bad("passkey is a 65-byte uncompressed P-256 public key, hex");
+        }
+        if (typeof body.salt !== "string" || !/^[0-9a-f]{64}$/.test(body.salt)) {
+          return bad("salt is the passkey's 32-byte user id, hex");
+        }
+        return Response.json(await openPasskeyAccount(body.passkey, body.salt));
+      }
+      if (typeof body.owner !== "string" || !/^[0-9a-f]{64}$/.test(body.owner)) {
+        return bad("owner is a 32-byte ed25519 public key, hex");
+      }
+      return Response.json(await openAccount(body.owner));
+    },
+  },
+
+  /** Finds a passkey's account from its user id (`userHandle`), for a sign-in on a new device. */
+  /** Soroswap's price for selling `amount` base units of `from` (usdc or xlm) for the other. */
+  "/swap/quote": async (req) => {
+    const q = new URL(req.url).searchParams;
+    const from = q.get("from");
+    const amount = q.get("amount") ?? "";
+    if (from !== "usdc" && from !== "xlm") return bad("from is usdc or xlm");
+    if (!/^[1-9]\d{0,18}$/.test(amount)) return bad("amount is base units");
+    const path = from === "usdc" ? [dep.usdc_sac, dep.xlm_sac] : [dep.xlm_sac, dep.usdc_sac];
+    const out = await quote(BigInt(amount), path);
+    return Response.json({ from, amountIn: amount, amountOut: out.toString(), path });
+  },
+
+  "/accounts/passkey/:salt": async (req) => {
+    const salt = req.params.salt ?? "";
+    if (!/^[0-9a-f]{64}$/.test(salt)) return bad("salt is 32 bytes, hex");
+    return Response.json(await findPasskeyAccount(salt));
+  },
+
+  "/account/:address": async (req) => {
+    const address = await accountParam(req);
+    if (typeof address !== "string") return address;
+    const [kyc, balance, xlm, eurc, rules, pocketList] = await Promise.all([
+      kycStatus(address),
+      balanceOf(address),
+      xlmBalanceOf(address).catch(() => 0n),
+      eurcBalanceOf(address).catch(() => 0n),
+      rulesOf(address),
+      pocketsOf(address),
+    ]);
+    const cards = await cardsOf(address, rules);
+    // Each pocket: its own balance and the card that lives there.
+    const pockets = await Promise.all(
+      pocketList.map(async (p) => {
+        const [units, prules] = await Promise.all([balanceOf(p), rulesOf(p)]);
+        const pcards = await cardsOf(p, prules);
+        return {
+          address: p,
+          balance: { units: units.toString(), usdc: formatUsdc(units) },
+          cards: pcards,
+        };
+      }),
+    );
+    const at = now();
+    const main = kyc.verified ? issueCard(address, kyc.updatedAt ?? at, env.cardSecret) : null;
+    return Response.json({
+      address,
+      kyc,
+      balance: { units: balance.toString(), usdc: formatUsdc(balance) },
+      // XLM, held from a swap. Cards spend USDC only; this is the owner's.
+      xlm: { units: xlm.toString(), xlm: formatUsdc(xlm) },
+      // EURC, Circle's euro, sent here from anywhere. The owner can send it on; cards spend USDC.
+      eurc: { units: eurc.toString(), eurc: formatUsdc(eurc) },
+      // The account's own card. Full number and CVV only through /card, on purpose.
+      card: {
+        issued: main !== null,
+        holder: kyc.name,
+        number: main?.masked ?? null,
+        accountNumber: main?.accountNumber ?? null,
+        expiry: main?.expiry ?? null,
+      },
+      // Every card the owner holds, the account's own and those in pockets, each naming the
+      // account it lives in. A pocket card's `pocket` is its own balance.
+      cards: [
+        ...cards.map((c) => ({ ...c, account: address, pocket: null })),
+        ...pockets.flatMap((p) =>
+          p.cards.map((c) => ({ ...c, account: p.address, pocket: { balance: p.balance } })),
+        ),
+      ].map((c) => ({
+        ...c,
+        number: issueCard(`${c.account}#${c.ruleId}`, at, env.cardSecret).masked,
+      })),
+      pockets: pockets.map((p) => ({
+        address: p.address,
+        balance: p.balance,
+        cards: p.cards.length,
+      })),
+    });
+  },
+
+  /** Makes the account's next pocket: a balance of its own for one card, owned by the same key. */
+  "/account/:address/pockets": {
+    POST: async (req) => {
+      const address = await accountParam(req);
+      if (typeof address !== "string") return address;
+      try {
+        return Response.json(await openPocket(address));
+      } catch (e) {
+        return bad((e as Error).message);
+      }
+    },
+  },
+
+  /** The unmasked card. `?rule=N` for a card the account issued, otherwise its own. */
+  "/account/:address/card": async (req) => {
+    const address = await accountParam(req);
+    if (typeof address !== "string") return address;
+    const kyc = await kycStatus(address);
+    if (!kyc.verified) return bad("no card: identity not verified", 404);
+    const q = new URL(req.url).searchParams;
+    const rule = q.get("rule");
+    if (rule !== null && !/^\d+$/.test(rule)) return bad("rule is a number");
+    // `in` names one of this account's pockets, for a card that lives there.
+    const pocket = q.get("in");
+    if (pocket !== null && !(await pocketsOf(address)).includes(pocket)) {
+      return bad("in is one of this account's pockets");
+    }
+    const holder = pocket ?? address;
+    const seed = rule === null ? address : `${holder}#${rule}`;
+    return Response.json({
+      address,
+      holder: kyc.name,
+      ...issueCard(seed, kyc.updatedAt ?? now(), env.cardSecret),
+    });
+  },
+
+  "/account/:address/activity": async (req) => {
+    const address = await accountParam(req);
+    if (typeof address !== "string") return address;
+    const [relayer, pockets] = await Promise.all([relayerKey(), pocketsOf(address)]);
+    // The account and its pockets, read alike, then put together as one history.
+    const reads = await Promise.all(
+      [address, ...pockets].map(async (a) => {
+        const [history, rules] = await Promise.all([historyOf(a), rulesOf(a)]);
+        return { a, history, rules };
+      }),
+    );
+    // A pocket is named after its card, so a move into it reads "Bali's own balance".
+    const pocketNames = new Map(
+      reads
+        .filter((r) => r.a !== address)
+        .map((r) => [r.a, `${r.rules.find((x) => x.id > 0)?.name ?? "A card"}'s own balance`]),
+    );
+    // Besides shops: the faucet's sender, and the pool a conversion pays into and out of.
+    const labels = new Map([
+      ...merchantNames,
+      ...pocketNames,
+      [relayer.publicKey(), "Test USDC faucet"],
+      [dep.soroswap_usdc_xlm_pair, "Soroswap, converted"],
+    ]);
+    const own = new Set([address, ...pockets]);
+    const items = reads
+      .flatMap(({ a, history, rules }) =>
+        activity(
+          a,
+          history.transfers,
+          history.spends,
+          new Map(rules.map((r) => [r.id, r.name])),
+          labels,
+          history.routed,
+        )
+          // A move between the account and its pockets is shown once, from the account's side,
+          // and marked, so no total counts it as money in or out.
+          .filter((i) => a === address || !own.has(i.counterparty))
+          .map((i) => ({ ...i, internal: own.has(i.counterparty) })),
+      )
+      .sort((x, y) => y.ledger - x.ledger || (x.id < y.id ? 1 : -1));
+    const changes = reads
+      .flatMap(({ a, history }) => history.changes.map((c) => ({ ...c, account: a })))
+      .sort((x, y) => y.ledger - x.ledger || (x.id < y.id ? 1 : -1));
+    return Response.json({
+      address,
+      items,
+      /** What the owner did to each card, newest first. Each names the account its card is in. */
+      changes,
+    });
+  },
+
+  "/account/:address/kyc": {
+    POST: async (req) => {
+      const address = await accountParam(req);
+      if (typeof address !== "string") return address;
+      return Response.json(await kycStart(address));
+    },
+  },
+
+  "/account/:address/faucet": {
+    POST: async (req) => {
+      const address = await accountParam(req);
+      if (typeof address !== "string") return address;
+      try {
+        return Response.json(await faucet(address));
+      } catch (err) {
+        return bad((err as Error).message, 429);
+      }
+    },
+  },
+
+  /** Payments from a card that wait for the owner's approval. */
+  "/approvals": {
+    POST: async (req) => Response.json(await startApproval(await req.json().catch(() => null))),
+  },
+  "/approvals/:id": (req) => {
+    const a = approval(req.params.id ?? "");
+    return a ? Response.json(a) : bad("no such request", 404);
+  },
+  "/approvals/:id/approve": {
+    POST: async (req) => {
+      const r = (await approve(req.params.id ?? "", await req.json().catch(() => null))) as {
+        ok: boolean;
+      };
+      return Response.json(r, { status: r.ok ? 200 : 422 });
+    },
+  },
+  "/approvals/:id/decline": { POST: (req) => Response.json(decline(req.params.id ?? "")) },
+  "/account/:address/approvals": async (req) => {
+    const address = await accountParam(req);
+    if (typeof address !== "string") return address;
+    // A pocket's card asks under the pocket's address; the owner sees them all in one list.
+    const all = await Promise.all(
+      [address, ...(await pocketsOf(address))].map((a) => approvalsFor(a)),
+    );
+    return Response.json({ approvals: all.flat() });
+  },
+
+  /** Moving an account to a new key, signed by the people the owner trusts. */
+  "/recoveries": {
+    POST: async (req) => {
+      const r = (await startRequest(await req.json().catch(() => null))) as { ok: boolean };
+      return Response.json(r, { status: r.ok ? 200 : 422 });
+    },
+  },
+  "/recoveries/:id": async (req) => {
+    const r = await request(req.params.id ?? "");
+    return r ? Response.json(r) : bad("no such request", 404);
+  },
+  "/recoveries/:id/sign": {
+    POST: async (req) => {
+      const r = (await signRequest(req.params.id ?? "", await req.json().catch(() => null))) as {
+        ok: boolean;
+      };
+      return Response.json(r, { status: r.ok ? 200 : 422 });
+    },
+  },
+  "/account/:address/recovery": async (req) => {
+    const address = await accountParam(req);
+    if (typeof address !== "string") return address;
+    return Response.json(jsonable(await recoveryFor(address)));
+  },
+
+  "/tx/prepare": {
+    POST: async (req) => {
+      const r = await prepareCall(await req.json().catch(() => null));
+      return Response.json(r, { status: r.ok ? 200 : 422 });
+    },
+  },
+
+  /** A refused call is a 422 with the reason, and was never broadcast. */
+  /** What the owner was told about: card payments, refusals, approvals waiting. Newest first. */
+  "/account/:address/notices": async (req) => {
+    const address = await accountParam(req);
+    if (typeof address !== "string") return address;
+    const all = [address, ...(await pocketsOf(address))].flatMap((a) => noticesFor(a));
+    return Response.json({ address, notices: all.sort((x, y) => y.at - x.at) });
+  },
+
+  /** A browser's push subscription for this account's notices. DELETE with `{endpoint}` stops it. */
+  "/account/:address/push": {
+    POST: async (req) => {
+      const address = await accountParam(req);
+      if (typeof address !== "string") return address;
+      try {
+        subscribe(address, await req.json().catch(() => null));
+      } catch (e) {
+        return bad((e as Error).message);
+      }
+      return Response.json({ ok: true });
+    },
+    DELETE: async (req) => {
+      const address = await accountParam(req);
+      if (typeof address !== "string") return address;
+      const b = (await req.json().catch(() => null)) as { endpoint?: unknown } | null;
+      if (typeof b?.endpoint !== "string") return bad("endpoint is required");
+      unsubscribe(address, b.endpoint);
+      return Response.json({ ok: true });
+    },
+  },
+
+  "/tx/submit": {
+    POST: async (req) => {
+      const r = await submitCall(await req.json().catch(() => null));
+      return Response.json(jsonable(r), { status: r.ok ? 200 : 422 });
+    },
+  },
+};
+
+const wrap =
+  (h: Handler): Handler =>
+  async (req) => {
+    let res: Response;
+    try {
+      res = await h(req);
+    } catch (err) {
+      // A RelayError is the request's fault; anything else is ours or upstream.
+      if (err instanceof RelayError) res = bad(err.message);
+      else {
+        console.error(err);
+        res = bad("upstream unavailable", 502);
+      }
+    }
+    for (const [k, v] of Object.entries(cors(req))) res.headers.set(k, v);
+    return res;
+  };
+const preflight: Handler = (req) => {
+  const res = new Response(null, { status: 204 });
+  for (const [k, v] of Object.entries(cors(req))) res.headers.set(k, v);
+  return res;
+};
+
+const served = Object.fromEntries(
+  Object.entries(routes).map(([path, route]) => {
+    const byMethod = typeof route === "function" ? { GET: route } : route;
+    return [
+      path,
+      {
+        OPTIONS: preflight,
+        ...Object.fromEntries(Object.entries(byMethod).map(([m, h]) => [m, wrap(h)])),
+      },
+    ];
+  }),
+);
+
+const server = Bun.serve({
+  port: env.port,
+  // biome-ignore lint/suspicious/noExplicitAny: Bun's route table typing does not accept a computed map
+  routes: served as any,
+  fetch: (req) => wrap(() => new Response("not found", { status: 404 }))(req as Req),
+});
+
+void relayerKey().then((kp) =>
+  console.log(`eldia api on :${server.port}, relayer ${kp.publicKey()}`),
+);

@@ -1,0 +1,32 @@
+[workspace]
+resolver = "2"
+members = [
+  "merchant_registry",
+  "merchant_pay",
+  "card_policy",
+  "recovery_policy",
+  "card_account",
+  "verifier_ed25519",
+  "verifier_webauthn",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+# Pinned to the major that OpenZeppelin stellar-accounts 0.8.0 depends on (^28).
+soroban-sdk = "28"
+stellar-accounts = "=0.8.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

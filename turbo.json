@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "tui",
+  "envMode": "loose",
+  "globalDependencies": [".env"],
+  "globalEnv": [
+    "NODE_ENV",
+    "SEPOLIA_RPC_URL",
+    "MAINNET_RPC_URL",
+    "CREDITCOIN_RPC_URL",
+    "PROOF_BUILDER_URL",
+    "DIDIT_API_KEY",
+    "DIDIT_WORKFLOW_ID",
+    "DIDIT_WEBHOOK_SECRET",
+    "KYC_CALLBACK_URL",
+    "KYC_DB_PATH",
+    "INDEXER_URL",
+    "KYC_URL",
+    "ASC_CREDIT_LINE_ADDRESS",
+    "STAKING_ADAPTER_ADDRESS"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**", "bindings/dist/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "clean": {
+      "cache": false
+    }
+  }
+}

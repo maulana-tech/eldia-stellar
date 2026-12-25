@@ -1,0 +1,24 @@
+{
+  "name": "@eldia/stellar-demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Command-line demo of the Soroban card contracts on Stellar testnet",
+  "scripts": {
+    "demo": "bun src/demo.ts",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf .turbo",
+    "merchants": "bun src/merchants.ts",
+    "agent": "bun src/agent.ts",
+    "provider": "bun src/provider.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@eldia/stellar": "workspace:*"
+  },
+  "devDependencies": {
+    "@eldia/tsconfig": "workspace:*",
+    "typescript": "^5.9.3"
+  }
+}

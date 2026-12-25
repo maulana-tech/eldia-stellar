@@ -1,0 +1,22 @@
+name: soroban
+
+on:
+  push:
+    paths: [ "soroban/**", ".github/workflows/soroban.yml" ]
+  pull_request:
+    paths: [ "soroban/**", ".github/workflows/soroban.yml" ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: soroban
+      - name: Test
+        run: cargo test --manifest-path soroban/Cargo.toml

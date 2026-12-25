@@ -1,0 +1,457 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #111316;
+  --color-ink-2: #2b3033;
+  --color-muted: #808080;
+  --color-faint: #a6a6a6;
+  --color-bg: #f2f2f2;
+  --color-card: #f8f8f8;
+  --color-pill: #f0f0f0;
+  --color-pill-ink: #505050;
+  --color-line: #e6e6e6;
+  --color-line-2: #dedede;
+  --color-pos: #16a34a;
+  --color-neg: #c0453b;
+  --color-warn: #b45309;
+  --color-warn-soft: #fbf1e2;
+  /* The dashboard's accents, from the desktop layout: a figure's colour, a status pill's ground. */
+  --color-accent: #2f6bff;
+  --color-accent-soft: #e8efff;
+  --color-violet: #8b5cf6;
+  --color-ok: #0a7d3e;
+  --color-ok-soft: #e3f5ea;
+  --color-bad: #c8102e;
+  --color-bad-soft: #fde4e7;
+  --color-surface-2: #fafafa;
+
+  /* Three radii and no others: 8 for anything pressed or typed into, 12 for a surface, 16 for a
+     sheet's top edge. Full rounding is kept for shapes that are round in fact: a switch, an avatar,
+     a status dot, a progress bar. */
+  --radius-card: 12px;
+  --radius-sheet: 16px;
+  --radius-field: 8px;
+
+  --font-sans:
+    var(--font-switzer), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Aliases for the vendored beUI card-folder (components/motion/), which is written against
+     shadcn's token names. They are pure aliases onto the palette above: every existing utility
+     keeps the value it already had, and `bg-background` / `text-foreground` / `ring-ring` simply
+     start resolving instead of dropping out. Do not give these independent values. */
+  --color-background: var(--color-card);
+  --color-foreground: var(--color-ink);
+  --color-muted-foreground: var(--color-muted);
+  --color-ring: var(--color-ink);
+}
+
+/* The same two tokens as bare custom properties. The card-folder's stitched-purse SVG fills and
+   strokes with `var(--background)` / `var(--foreground)` directly. @theme only generates
+   utilities; it does not publish these names to plain CSS. */
+:root {
+  --background: var(--color-card);
+  --foreground: var(--color-ink);
+}
+
+html,
+body {
+  height: 100%;
+}
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Tailwind v4 dropped the UA `cursor: pointer` on buttons, so restore it for every interactive
+   element, and give keyboard users a visible focus ring (tab navigation was invisible before). */
+@layer base {
+  button:not(:disabled),
+  a,
+  label[for],
+  summary,
+  [role="button"],
+  [role="menuitem"],
+  [role="tab"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  /* The outline follows each element's own border-radius, so a control keeps its shape while
+     focused. Do NOT set border-radius here (that would override the element's own). */
+  button:focus-visible,
+  a:focus-visible,
+  [role="button"]:focus-visible,
+  [role="menuitem"]:focus-visible,
+  [role="tab"]:focus-visible,
+  [tabindex]:focus-visible,
+  input:not([data-amount-input]):focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  input[data-amount-input]:focus,
+  input[data-amount-input]:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}
+
+/* ── Loading skeleton: a grey block that breathes slowly ──────────────────────
+   In @layer components so Tailwind's radius utilities (rounded-full/-xl/…) win:
+   callers set the shape, this only owns the tone and the pulse. Stilled under
+   prefers-reduced-motion. */
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@layer components {
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--color-line);
+  }
+  .skeleton {
+    animation: skeleton-pulse 1.6s ease-in-out infinite;
+  }
+
+  .transfer-status-screen {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .transfer-status-header {
+    margin-bottom: 1rem;
+  }
+  .transfer-status-hero {
+    margin-top: 2rem;
+  }
+  .transfer-status-icon-outer {
+    width: 158px;
+    height: 158px;
+  }
+  .transfer-status-icon-mid {
+    width: 124px;
+    height: 124px;
+  }
+  .transfer-status-icon-core {
+    width: 86px;
+    height: 86px;
+  }
+  .transfer-status-title {
+    margin-top: 1.5rem;
+  }
+  .transfer-status-details {
+    margin-top: 2.75rem;
+    padding-bottom: 112px;
+  }
+  .transfer-status-row {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+  .transfer-status-separator {
+    margin-top: 0.75rem;
+    padding-top: 1.25rem;
+  }
+  .transfer-status-cta {
+    position: sticky;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 2;
+    margin-top: auto;
+  }
+}
+
+@media (max-height: 760px) {
+  @layer components {
+    .transfer-status-header {
+      margin-bottom: 0.5rem;
+    }
+    .transfer-status-hero {
+      margin-top: 0.75rem;
+    }
+    .transfer-status-icon-outer {
+      width: 126px;
+      height: 126px;
+    }
+    .transfer-status-icon-mid {
+      width: 98px;
+      height: 98px;
+    }
+    .transfer-status-icon-core {
+      width: 68px;
+      height: 68px;
+    }
+    .transfer-status-icon-core svg {
+      width: 34px;
+      height: 34px;
+    }
+    .transfer-status-title {
+      margin-top: 1rem;
+      font-size: 20px;
+    }
+    .transfer-status-details {
+      margin-top: 1.5rem;
+      font-size: 14px;
+      padding-bottom: 102px;
+    }
+    .transfer-status-row {
+      padding-top: 0.65rem;
+      padding-bottom: 0.65rem;
+    }
+    .transfer-status-separator {
+      margin-top: 0.35rem;
+      padding-top: 0.85rem;
+    }
+    .transfer-status-cta {
+      margin-top: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* ── Thin motion: all calm, all stilled under reduced-motion ──
+   `.stagger > *` rise+fade the direct children on mount with a small cascade (the
+   portaled overlays live outside this wrapper, so U14 is untouched). `.fade-in`
+   crossfades loaded content in over its skeleton. `.chart-line` draws the value
+   line via stroke-dashoffset (needs pathLength="1"). `.grow-bar` grows a bar from
+   its base. Delays are set inline per element where a cascade is wanted. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes chart-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes grow-bar {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes send-plane {
+  0%,
+  100% {
+    transform: translate(-1px, 1px);
+    opacity: 0.68;
+  }
+  50% {
+    transform: translate(2px, -2px);
+    opacity: 1;
+  }
+}
+
+.stagger > * {
+  animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.stagger > *:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.stagger > *:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.stagger > *:nth-child(4) {
+  animation-delay: 0.15s;
+}
+.fade-in {
+  animation: fade-in 0.3s ease both;
+}
+.chart-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: chart-draw 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.grow-bar {
+  transform-origin: bottom;
+  animation: grow-bar 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger > *,
+  .fade-in,
+  .grow-bar,
+  .animate-\[send-plane_1\.15s_ease-in-out_infinite\] {
+    animation: none;
+  }
+  .chart-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ── Page enter transition ───────────────────────────────────────────────────
+   Sub-screens (the (flow) route group) mount inside a template that carries the
+   .page-enter class, so navigating into them slides the new page in from the
+   right (native-app feel). Reusable: any route with its own template can apply
+   .page-enter. Reduced-motion disables it. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes page-enter-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+/* No fill-mode: the transform must NOT persist after the animation, or the
+   wrapper would become the containing block for `fixed` children (e.g. the
+   consent BottomSheet), reintroducing the closed-sheet-visible bug. */
+.page-enter {
+  animation: page-enter 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.page-enter-prev {
+  animation-name: page-enter-prev;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
+}
+
+/* The tick in SuccessCheck draws itself once. `pathLength` is not set, so the dash values are in
+   user units and sized against these two paths specifically: the r=9 ring is ~57 long and the tick
+   ~11. Both are generous, because a dash array longer than the path simply starts fully hidden,
+   while one that is short leaves a visible stub before the animation runs. */
+@keyframes success-draw {
+  from {
+    stroke-dashoffset: var(--draw-length);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.success-check-ring {
+  --draw-length: 60;
+  stroke-dasharray: var(--draw-length);
+  animation: success-draw 0.34s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+.success-check-tick {
+  --draw-length: 14;
+  stroke-dasharray: var(--draw-length);
+  /* Starts as the ring closes, so the mark completes rather than the two drawing over each other. */
+  animation: success-draw 0.22s cubic-bezier(0.33, 1, 0.68, 1) 0.2s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .success-check-ring,
+  .success-check-tick {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ── Desktop palette ─────────────────────────────────────────────────────────────
+   At desktop width the app is a dashboard: white panels on a cool grey ground, with finer lines
+   and a cooler grey for secondary text. The phone keeps the palette above, untouched. These
+   override the @theme variables Tailwind publishes on :root, so every utility follows. */
+@media (min-width: 1024px) {
+  :root {
+    --color-bg: #f6f6f7;
+    --color-card: #ffffff;
+    --color-pill: #f1f1f3;
+    --color-line: #e7e7ea;
+    --color-line-2: #c9c9cf;
+    --color-muted: #6b6b73;
+    --color-ink: #111113;
+  }
+}
+
+/* ── Chamfered figure tile (desktop) ─────────────────────────────────────────────
+   Two corners cut at 18px, a hairline that takes the tile's accent at the cut corners, a faint wash
+   of the accent from the top left, a short accent bar on top and the tile's number on the right.
+   `--tile` is the accent, set per tile. On a phone the same markup is a plain cell of the strip, so
+   there is one copy of each figure in the page. */
+@media (min-width: 1024px) {
+  .slant {
+    --cut: 18px;
+    --chamfer: polygon(
+      var(--cut) 0,
+      100% 0,
+      100% calc(100% - var(--cut)),
+      calc(100% - var(--cut)) 100%,
+      0 100%,
+      0 var(--cut)
+    );
+    padding: 1px;
+    clip-path: var(--chamfer);
+    background: linear-gradient(
+      135deg,
+      var(--tile),
+      var(--color-line) 40%,
+      var(--color-line) 70%,
+      var(--tile)
+    );
+    transition: transform 0.15s ease;
+  }
+  .slant:hover {
+    transform: translateY(-2px);
+  }
+  .slant-in {
+    position: relative;
+    height: 100%;
+    clip-path: var(--chamfer);
+    background-color: var(--color-card);
+    background-image: radial-gradient(
+      120% 80% at 0% 0%,
+      color-mix(in srgb, var(--tile) 12%, transparent),
+      transparent 60%
+    );
+  }
+  .slant-bar {
+    position: absolute;
+    top: 0;
+    left: calc(var(--cut) + 6px);
+    height: 2px;
+    width: 56px;
+    background: var(--tile);
+    box-shadow: 0 0 12px var(--tile);
+    transition: width 0.2s ease;
+  }
+  .slant:hover .slant-bar {
+    width: 96px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slant,
+  .slant-bar {
+    transition: none;
+  }
+}

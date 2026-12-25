@@ -1,0 +1,50 @@
+/**
+ * The shared testnet contracts, as `soroban/deploy.sh` recorded them.
+ *
+ * A copy, not an import of `soroban/deployments/testnet.json`, because the app's bundler will not
+ * reach outside its own workspace for a JSON file. `test/parity.test.ts` reads that file and
+ * fails if the two ever disagree, so a redeploy that forgets this file breaks a test rather than
+ * a payment.
+ */
+export const TESTNET = {
+  network: "testnet",
+  admin: "GDS22OJXRVDVSDREX722LHWC6CTMDEQ3D7MB4HCTCZM3B76V4IOUIK3R",
+  usdc_issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  usdc_sac: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  verifier_ed25519: "CDCHSBYJU6CRPUJTIIDBET6QLWIVSJHLKQQ5MCJWZPQGYFO3BWPU2PV7",
+  verifier_webauthn: "CAHJ7H7LO3JFKSQ2C2Y5C5A6GR2CAXGVGERGVDPYUMPUDI6IZTECX5PW",
+  merchant_registry: "CAA2VNTUYZTB6OJSHZHYFYI767YNQXI3RK4M77SOKP6UKGQJSIKO5HAS",
+  card_policy: "CCJUIQHFXA7EFWQO4XQTE6G62QMJGTZOQWSISOJJASCMXDMCQSUF3LHU",
+  /**
+   * The policy before `merchant_pay`. Cards issued under it keep it: a rule names its policy, so
+   * the API reads each card from the policy on its own rule.
+   */
+  card_policy_previous: "CAUCTYBOXI7CUA23KH7RPIEXLTJW65URTWNHAH6L7O7ZA4CNDUKVKNWR",
+  /** Pays a merchant in the asset it settles in, converting USDC on Soroswap in the same call. */
+  merchant_pay: "CDD4O5C42BR4WA3EO6OQHHOTVQZT45PSLF2GPMEE2EFJ4D7YMKT27A4X",
+  recovery_policy: "CD77TIDPACEVNWXGQAOSHWVWTRPQUBGXYRZ4YNQPVKSZBWJIQ2DIO3KD",
+  card_account_wasm: "703cd78b761ae61e329fd149327c0ed5f2fbe5659c12624b886acc29a0d00766",
+  /** Accounts opened before recovery existed run this. They still pay and hold cards. */
+  card_account_wasm_previous: "ac39e530ddc238daebc6f18dda27261989553ffb8eb55d1096895b50a1a18282",
+  merchant_registry_wasm: "1b46b487d45a6fc7f052ce0dcc0d3fc82b204251f0f281fd801760a6000f4e2c",
+  card_policy_wasm: "89b24f35b44b9b0db98fc0ab6a71ddbe37bfa5a48f4e64a3d66d2dcd7cbf266b",
+  merchant_pay_wasm: "737543e87466ce58da37bfb7168c7aa4d2ad2550e1b857218cd40f17d77dfaec",
+  recovery_policy_wasm: "bdc34cab8a057809e31fc79b89c1a26eaf850ce85275814e32f08223d3a17cb9",
+  /** Not ours: the native asset's contract, and Soroswap's router (its testnet.contracts.json). */
+  xlm_sac: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  /** Circle's testnet EURC (issuer GB3Q6QDZ…ZTVO). The owner can hold and send it; cards spend USDC. */
+  eurc_sac: "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+  soroswap_router: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+  /** The router's USDC/XLM pair (factory `get_pair`): where a conversion's USDC goes. */
+  soroswap_usdc_xlm_pair: "CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS",
+} as const;
+
+export type Deployments = { [K in keyof typeof TESTNET]: string };
+
+export const NETWORK = {
+  passphrase: "Test SDF Network ; September 2015",
+  rpcUrl: "https://soroban-testnet.stellar.org",
+  horizonUrl: "https://horizon-testnet.stellar.org",
+  explorerTx: "https://stellar.expert/explorer/testnet/tx/",
+  explorerContract: "https://stellar.expert/explorer/testnet/contract/",
+} as const;

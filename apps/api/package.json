@@ -1,0 +1,30 @@
+{
+  "name": "@eldia/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HTTP API for the card app: Stellar reads, KYC, and a fee-paying relayer",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "build": "bun build src/index.ts --target=bun --outdir=dist",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo",
+    "live": "bun test/live.ts",
+    "live:recovery": "bun test/recovery.live.ts",
+    "live:swap": "bun test/swap.live.ts",
+    "live:merchant-pay": "bun test/merchantpay.live.ts",
+    "live:pockets": "bun test/pockets.live.ts",
+    "live:anchor": "bun test/anchor.live.ts"
+  },
+  "devDependencies": {
+    "@eldia/tsconfig": "workspace:*",
+    "@types/web-push": "^3.6.4",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@eldia/stellar": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "web-push": "3"
+  }
+}

@@ -1,0 +1,137 @@
+# @eldia/api
+
+Bun server. The relayer and the read surface for `apps/app`, against Stellar testnet.
+
+```bash
+bun run dev     # :3001
+bun run test    # unit tests, no network
+bun run live    # the whole story on testnet against a running server (about a minute)
+```
+
+`/docs` renders the OpenAPI from `src/openapi.ts`.
+
+## It pays fees, it never signs for anyone
+
+The relayer key (`RELAYER_SECRET`, or a fresh friendbot key when unset) is the transaction source and
+pays the fee. It cannot move anyone's money: every call it sends carries auth entries signed by an
+owner key or a card key in the browser, and the smart account checks those.
+
+`src/relay.ts` is what keeps it that way, and each check is there because the alternative is the
+relayer authorising something itself:
+
+- **Any auth entry with source-account credentials is refused.** That credential type means "the
+  transaction source authorises this", and the source is the relayer.
+- **Calls outside an allowlist are refused**: a USDC or EURC `transfer` whose sender is a card
+  account, `merchant_pay.pay` from a card account, either card policy's `set_frozen` /
+  `set_limits` for a card account, and the account's own rule management
+  (`add_context_rule`, `remove_context_rule`, `update_context_rule_name`,
+  `update_context_rule_valid_until`), and recovery (`start_recovery`, `recover` on the account,
+  `cancel` on `recovery_policy`), and Soroswap's `swap_exact_tokens_for_tokens` with a one-hop
+  USDC/XLM path whose `to` is a card account. "A card account" means its wasm hash is one of ours
+  (`isCardAccount`: the current one or `card_account_wasm_previous`, since accounts keep the code
+  they were deployed with), so the relayer will not pay to move funds for an arbitrary contract.
+- **Fees are capped** at 5,000,000 stroops per call.
+- **Sends are serialized** through one queue: the relayer has one sequence number.
+
+## The signed-call flow
+
+```
+POST /tx/prepare   simulate in record mode, return the auth entries to sign and latestLedger
+   (browser signs the entries with authorizeEntry, digest per AuthDigestPreimage)
+POST /tx/submit    simulate in enforcing mode with the signed entries, then send and poll
+```
+
+A refusal at submit is a **422 `{refused:{source, code, detail}}`**, read from the first
+`["error", {contract: N}]` diagnostic event, and is never broadcast. A 400 is a request the relayer
+will not send; a 502 is the network.
+
+## Approvals: two signatures from two devices
+
+A card with `approval_above` refuses a larger payment unless an approver also signed. The holder and
+the owner are on different devices, so `src/approvals.ts` assembles the payment in halves:
+
+1. The holder prepares the call, signs the digest with the card key, and posts the entry, its expiry
+   and that signature to `POST /approvals`. The server verifies the signature against the digest
+   before keeping it.
+2. The owner's Home lists `GET /account/:address/approvals`, each with the digest to sign.
+3. `POST /approvals/:id/approve` with the owner's signature: verified, combined with the card's into
+   one entry, sent. The policy checks both on chain.
+
+The server keeps signatures, never keys, and cannot finish a payment alone. Requests are **in memory
+only**: a restart drops them and the holder asks again. The expiry is about a day of ledgers.
+
+## Recovery: a threshold of trusted contacts, on different devices
+
+`src/recovery.ts` is approvals with more than two signers. The new device posts
+`POST /recoveries {account, step, newOwner}`; the server checks the account's recovery rule and, to
+finish, that a recovery was started for that same key, prepares `start_recovery` or `recover`, and
+keeps the entry. Each contact's screen lists `GET /account/:address/recovery` with the digest, and
+`POST /recoveries/:id/sign` accepts only keys on the recovery rule, verified here. When enough have
+signed, all signatures go into one entry and it is sent. Threshold, wait and key match are
+`recovery_policy`'s to enforce on chain; a request that breaks them is refused there with a
+`recovery_policy` code (`TooEarly`, `NotEnoughGuardians`, `WrongOwner`, `NoRecovery`).
+
+In memory, like approvals. A restart drops waiting requests; a recovery already started on chain
+keeps its wait, and the new device asks again. Verified on testnet by `bun run live:recovery`.
+
+## Conversion
+
+`GET /swap/quote?from=usdc|xlm&amount=<units>` is the router's `router_get_amounts_out`, simulated.
+The app sends a minimum 1% under it, so a price that moved further is refused by the router
+(`#507`), never broadcast. `GET /account/:address` includes `xlm` beside `balance`. Verified by
+`bun run live:swap`.
+
+## Reads
+
+- **`GET /account/:address`** composes balance (USDC SAC), the account's rules read through
+  `get_context_rule` (ids 0 to count + 8, because removed rules leave gaps), each card's
+  `available` and `spent` from `card_policy`, KYC status, and masked card numbers.
+- **`GET /account/:address/card?rule=N`** is the only route with a full number and CVV, and that
+  split is a boundary: do not add the full number to the composed response. Neither route
+  authenticates beyond CORS today.
+- **Activity** joins two event streams on transaction hash: USDC `transfer` events for money in and
+  out, and `card_spent` from `card_policy` to say which card paid. RPC keeps 7 days of events and
+  `getEvents` scans about 10,000 ledgers per request however wide the range, so `src/reads.ts` scans
+  parallel spans with an explicit `endLedger` and caches per account. A loop that stops at the first
+  empty page returns nothing, which is how activity once came back blank.
+  It also reads `merchant_paid` from `merchant_pay`, so a converted payment names the shop rather
+  than `merchant_pay`, and the card policies' change events (`card_issued`, `card_frozen`,
+  `card_limits_set`, `card_removed`) as `changes`, newest first. Cards are read from both
+  `card_policy` and `card_policy_previous`.
+
+## Pockets: a card with its own balance
+
+`src/pockets.ts`. A pocket is a second `card_account` with the same owner signer as the account's
+rule 0, deployed by the relayer with salt `sha256("eldia-pocket" || account || n)`, n from 1 to 8,
+so an account's pockets are found by computing addresses, with nothing stored. `POST
+/account/:address/pockets` makes the next one. `GET /account/:address` lists `pockets` and merges
+their cards into `cards`, each with `account` (where its rule lives) and `pocket: {balance}`. Rule
+ids repeat across accounts, so a card is `(account, ruleId)`, never a rule id alone.
+`/activity`, `/approvals` and `/notices` merge the pockets in too; a move between the account and
+its pocket is shown once, `internal: true`. `/card?rule=N&in=<pocket>` for a pocket card's number.
+Verified by `bun run live:pockets`. Recovery does not reach a pocket: it keeps its own key.
+
+## Notices
+
+`src/notices.ts`, in memory like approvals. The relayer records a card's payment (sent or refused,
+from `submitCall`) and each approval request, for the account's owner. A refusal exists only here:
+it is decided in simulation and never broadcast. `GET /account/:address/notices`; `POST` and
+`DELETE /account/:address/push` keep a browser's web push subscription, and each notice is pushed
+to every one. VAPID keys come from `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`, or are made at start
+(and subscriptions then reset with the server). `/config` gives the public key. Wording lives in
+that file and is Lana's.
+
+## Accounts
+
+`POST /accounts {owner}` deploys a `card_account` with the relayer as deployer and
+`sha256(owner)` as salt, then checks the deployed address equals `contractAddressFor` of the same
+inputs. Calling it again with the same key returns the same address without deploying.
+
+`POST /account/:address/faucet` sends test USDC (path payment from XLM into the relayer, then a
+transfer), once per account per ten minutes, and reads the balance back before answering.
+
+## Cards
+
+The card number is derived, not stored: `HMAC(CARD_SECRET, account#rule)` gives a Luhn-valid PAN on
+BIN `9924`. Rotating `CARD_SECRET` reissues every number. Without `CARD_SECRET` the server uses a
+fixed dev value and says so; in production it refuses to start.

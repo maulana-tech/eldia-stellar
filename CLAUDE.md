@@ -1,0 +1,144 @@
+# Eldia
+
+A USDC account on Stellar that hands out cards. Each card is a set of rules the network itself
+enforces: who may spend, how much, where, and until when. Give one to family abroad, to an AI agent,
+or to staff whose larger payments need your approval. A card that breaks its rules is refused by the
+chain, not by our server, so nothing we run can let it overspend.
+
+Built for Stellar Hacks: Full Orbit. Scope and personas: `IDEA.md`. Checked facts, ids and decisions:
+`docs/stellar/HACKATHON.md`.
+
+Turborepo + Bun workspaces. **Biome** is the linter at the root (`bun run lint`), not ESLint
+(`apps/app` keeps its own ESLint, see its notes). The husky pre-commit hook runs
+`biome check --staged --write`: it only touches staged files.
+
+## Writing rules, and they are not suggestions
+
+**Never use an em dash.** Not in UI copy, not in code comments, not in commit messages, not in these
+docs, not in a reply to anyone on this project. Use a comma, a colon, a full stop, or parentheses
+instead. Recast the sentence if none of those fit.
+
+The one exception is the `—` that stands in for a figure nobody has read yet, in `StatStrip` and
+`CardHero`. That is a typographic glyph rather than punctuation, and a hyphen there reads as a minus
+sign sitting next to a number.
+
+- **Lana picks the words.** Any user-visible wording change, a button label, a heading, a refusal
+  message, is her call and not the implementer's. Bring two or three concrete options with a
+  recommendation and the reason behind it, then wait.
+- **No buzzwords.** This is a banking product, so it reads like one. "Smart account", "context
+  rule", "policy", "signer" are the contract's vocabulary and stay in the code. A cardholder sees
+  "card", "limit", "only at", "needs your approval".
+
+## The shape of the system
+
+```
+browser (apps/app)                 apps/api                      Stellar testnet
+──────────────────                 ────────                      ───────────────
+owner key  (localStorage)          relayer: pays fees only       card_account   one per owner (OZ smart account)
+card keys  (in a link #fragment)   /tx/prepare  /tx/submit        ├─ rule 0      the owner, any call
+signs auth entries ───────────────▶ simulate, refuse, send ──────▶├─ rule N      a card: USDC only, card_policy
+                                   /approvals  (two signatures)   ├─ rule R      trusted contacts, recovery_policy
+                                   /recoveries (contacts sign)    card_policy    limits, merchants, freeze
+                                   reads: rules, balance, events  merchant_registry  who is a pharmacy, a shop
+apps/kyc → Didit                   card numbers (HMAC)            USDC SAC       the money
+```
+
+- **`soroban/`** holds the contracts (Rust, OpenZeppelin `stellar-accounts` 0.8.0). See its
+  `CLAUDE.md`.
+- **`packages/stellar`** (`@eldia/stellar`) is the one TypeScript copy of everything both sides need:
+  contract ids, ScVal builders, the auth digest, error names, the deterministic account address, and
+  the prepare/sign/submit client. The app, the API and the demo scripts all use it.
+- **`apps/api`** is the relayer and the read surface. It never holds a key that can move money.
+- **`apps/app`** is the cardholder app (owner screens, and `/hold` for whoever was given a card).
+- **`apps/kyc`** is unchanged in shape: Didit, keyed now by a Stellar address.
+- **`apps/stellar-demo`** runs four personas from the command line, plus `agent` and the paid
+  402 API it calls (`provider`).
+
+## Ids and wallets
+
+- **An account is a contract address (`C...`)**, deployed by the relayer with salt
+  `sha256(owner public key)`. The same owner key always finds the same account, so "log in on a new
+  browser with the same key" needs no lookup table. `contractAddressFor` computes it; the API checks
+  the deployed address equals the computed one.
+- **The owner is rule 0** (scope Default, no policies). **A card is a later rule** with `card_policy`
+  and `CardParams`. New cards are scope Default and the policy admits only a USDC transfer or
+  `merchant_pay.pay`; older cards are scoped to the USDC contract and keep `card_policy_previous`.
+- **A pocket is a second account** with the same owner key, salt `sha256("eldia-pocket" || account
+  || n)`, holding a card that spends only its balance. A card is therefore `(account, ruleId)`. Rule ids can have gaps after a removal:
+  `get_context_rules_count` counts live rules, not the highest id.
+- **The owner is a passkey** through `verifier_webauthn` where the browser can make one (its user id
+  is the deploy salt, so a synced passkey finds the account on a new device). A browser without
+  passkeys falls back to an ed25519 seed in `localStorage` (`eldia.device.v1`), and clearing site
+  data loses that one. Say "passkey" only about the first case.
+- **Recovery is a later rule** scoped to the account's own calls, signed by trusted contacts,
+  enforced by `recovery_policy`: a threshold, a wait the owner can cancel, then `recover` makes the
+  new key the owner rule's only signer. A recovered account's address comes from the old key, so the
+  device remembers it (`eldia.recovered.v1`).
+- **A card key travels in a URL fragment**: `/hold#<account>.<rule>.<seedhex>.<name>`. A fragment is
+  never sent to a server, which is the point. Anyone with the link can spend within the card's rules,
+  so it is a bearer card, and the owner can freeze or remove it at any time.
+
+## Things that will cost you an afternoon
+
+**A refused payment says `Error(Auth, InvalidAction)` and nothing else.** The real reason is the
+first diagnostic event `["error", {contract: N}]`, which `refusal()` in `@eldia/stellar` reads and
+maps to a `CardError` name. The API returns it as a 422 `{refused:{source, code, detail}}` and never
+broadcasts the transaction.
+
+**Signers sign a digest, not the host payload**: `sha256(xdr(AuthDigestPreimage{account,
+signature_payload, context_rule_ids}))`. Testnet simulation returns `ADDRESS_V2` credentials, whose
+payload binds the address, so let `authorizeEntry` build the payload rather than hashing by hand.
+
+**`card_policy.available` returns 0 for a frozen card.** It is not a bug when a frozen card with
+money left shows nothing available.
+
+**RPC keeps events for 7 days, and `getEvents` scans about 10,000 ledgers per request** however
+large the range. `apps/api/src/reads.ts` scans parallel spans with an explicit `endLedger`. Activity
+older than a week is not shown, and that is a property of the RPC, not a bug in the screen.
+
+**A signature carries one rule id per auth context.** A payment is one context. A Soroswap swap is
+two: the router call and the USDC transfer it makes from the account. `contextCount` in
+`@eldia/stellar` counts them from the entry; a fixed `[ruleId]` fails a swap with
+`ContextRuleIdsLengthMismatch`.
+
+**Every amount on the wire is a decimal string of base units** (USDC has 7 decimals). Decode with
+`BigInt`, never `Number`.
+
+**A response is not a success.** A sent transaction is only done when the RPC reports it applied, and
+the tests then read the balance back. `apps/api/test/live.ts` checks that a balance moved exactly
+once, by exactly the amount, after every payment.
+
+**`apps/app/.env` is a symlink to the root `.env`**, tracked in git on purpose. Replacing it with a
+real file means committing environment contents.
+
+## The bug shape to watch for
+
+The EVM version of this project lost a day to plurals treated as singulars: a check against "which
+one of several" with a test suite holding one of them. It applies here as directly: several cards on
+one account, several approvers on a card, several merchants. Where two lists must agree, a test reads
+both: `packages/stellar/test/parity.test.ts` pins the TypeScript contract ids, merchant list and
+error names against the Rust and the deployment files.
+
+## Verified end to end
+
+- `bun run stellar:test`: 59 contract tests.
+- `bun run stellar:demo`: four personas on testnet, 18 steps, balances read back.
+- `bun run --cwd apps/api live`: the HTTP story on testnet, including a two-device approval.
+- `bun run --cwd apps/api live:recovery`: recovery on testnet, through the wait to the old key refused.
+- `bun run --cwd apps/api live:swap`: Soroswap from the account, owner converts and back, card refused.
+- `bun run --cwd apps/api live:merchant-pay`: a card pays a shop in XLM in one payment, charged once.
+- `bun run --cwd apps/api live:pockets`: a card with its own balance spends only that.
+- `bun run --cwd apps/api live:anchor`: SEP-45 sign-in to the test anchor, a SEP-24 withdrawal.
+- `bun run --cwd apps/app e2e:live`: the browser stories on testnet: cards, approval, passkey,
+  recovery stopped by the owner, a shop paid from its code that then converts, a trip card whose
+  lowered limit the chain enforces, a shop paid in XLM, agent cards, a card with its own balance,
+  alerts for a payment and a refusal, and a cash-out the test anchor pays.
+
+## Per-directory notes
+
+|                      |                                                              |
+| -------------------- | ------------------------------------------------------------ |
+| `soroban/CLAUDE.md`  | sdk pin, how a card maps onto OZ, refusals                   |
+| `apps/api/CLAUDE.md` | the relayer allowlist, approvals, event scanning             |
+| `apps/app/CLAUDE.md` | keys in the browser, the holder screen, what the design kept |
+| `apps/kyc/CLAUDE.md` | why a newer session must not outrank an approval             |
