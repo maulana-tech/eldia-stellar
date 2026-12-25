@@ -7,11 +7,12 @@ import { useWallet } from "../../hooks/useWallet";
 import { explorerTx, requestFaucet } from "../../lib/eldia/api";
 import { loadStellarWallet, type StellarWallet } from "../../lib/stellarWallet";
 import { Button, CopyButton, TransactionStatus } from "../ui";
+import { BankDeposit } from "./BankDeposit";
 import { WalletMoney } from "./WalletMoney";
 
 /**
  * Adding money: the account's address, to receive USDC on Stellar from anywhere, and on testnet a
- * faucet that sends some. An account owned by a Stellar wallet also gets `WalletMoney`: filling
+ * faucet that sends some, and a deposit from a bank through an anchor (`BankDeposit`). An account owned by a Stellar wallet also gets `WalletMoney`: filling
  * that wallet on testnet, and moving from it into the account.
  *
  * The address is a contract (C...), and that is worth saying. A wallet or exchange that only
@@ -70,6 +71,8 @@ export function ReceivePanel() {
           send to one yet.
         </p>
       </div>
+
+      <BankDeposit />
 
       <div className="mt-5">
         <h2 className="mx-1 mb-2 text-sm font-medium text-muted lg:mx-0 lg:text-[14px] lg:font-semibold lg:text-ink">

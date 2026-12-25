@@ -2,13 +2,14 @@
 import { formatUsdc } from "@eldia/stellar";
 import { useState } from "react";
 import { useNav } from "../../hooks/useNav";
-import type { agentReport } from "../../lib/eldia/agents";
+import type { AgentDaily, agentReport } from "../../lib/eldia/agents";
 import type { ActivityEntry, IssuedCard } from "../../lib/eldia/api";
 import { paidBy } from "../../lib/eldia/overview";
 import { CardGrid, LimitsTable } from "../home/OverviewBlocks";
 import { Button, PageHeader, StatStrip } from "../ui";
 import { Panel, SectionHead } from "../ui/DesktopSidebar";
 import { AgentCommand } from "./AgentCommand";
+import { AgentDailyChart, type Span } from "./AgentDailyChart";
 
 type Report = ReturnType<typeof agentReport>;
 
@@ -33,6 +34,9 @@ function shares(values: bigint[]): number[] {
  */
 export function DesktopAgents({
   report,
+  daily,
+  span,
+  onSpan,
   account,
   cards,
   entries,
@@ -40,6 +44,10 @@ export function DesktopAgents({
   loading,
 }: {
   report: Report | null;
+  /** What each agent card spent per day over `span`. */
+  daily: AgentDaily | null;
+  span: Span;
+  onSpan: (s: Span) => void;
   /** The main account: a card without its own `account` lives there. */
   account: string;
   cards: IssuedCard[];
@@ -102,6 +110,12 @@ export function DesktopAgents({
           },
         ]}
       />
+
+      {cards.length > 0 || loading ? (
+        <div className="mt-3">
+          <AgentDailyChart data={daily} span={span} onSpan={onSpan} />
+        </div>
+      ) : null}
 
       <RunBox account={account} cards={cards} />
 

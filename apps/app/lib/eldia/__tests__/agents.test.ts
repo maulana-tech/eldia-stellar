@@ -1,6 +1,6 @@
 import { MERCHANTS } from "@eldia/stellar";
 import { describe, expect, test } from "vitest";
-import { agentReport, isAgentCard } from "../agents";
+import { agentDaily, agentReport, isAgentCard } from "../agents";
 import type { ActivityEntry, IssuedCard, Merchant } from "../api";
 
 const merchants = [...MERCHANTS] as Merchant[];
@@ -84,5 +84,58 @@ describe("the agents report", () => {
     const apiDays = r.services[0]?.byDay.map((d) => d.total) ?? [];
     expect(apiDays.slice(-2)).toEqual([5_000_000n, 7_000_000n]);
     expect(r.days).toHaveLength(7);
+  });
+});
+
+describe("what agents spent per day", () => {
+  // Two agents with the same rule id, one in the main account and one in a pocket: a series
+  // matched on the rule id alone would count each card's payments twice.
+  const MAIN = "CMAIN";
+  const POCKET = "CPOCKET";
+  const cards = [
+    card(1, {
+      account: MAIN,
+      merchants: [api],
+      limits: { perTx: "0", period: "20000000", periodSecs: 86_400, approvalAbove: "0" },
+    }),
+    card(1, {
+      account: POCKET,
+      name: "Pocket agent",
+      categories: ["software"],
+      limits: { perTx: "0", period: "50000000", periodSecs: 86_400, approvalAbove: "0" },
+    }),
+    card(2, { account: MAIN, categories: ["health"] }),
+  ];
+  const at = (account: string, ruleId: number, amount: string, when: string) => ({
+    ...pay(ruleId, api, amount, when),
+    card: { ruleId, name: null, account },
+  });
+  const entries = [
+    at(MAIN, 1, "5000000", "2026-12-24T09:00:00.000Z"),
+    at(MAIN, 1, "1000000", "2026-12-22T09:00:00.000Z"),
+    at(POCKET, 1, "3000000", "2026-12-24T10:00:00.000Z"),
+    // Outside the seven days, and a person's card: neither is on the chart.
+    at(POCKET, 1, "9000000", "2026-12-10T09:00:00.000Z"),
+    at(MAIN, 2, "7000000", "2026-12-24T09:00:00.000Z"),
+  ];
+
+  test("one series per agent card, its account and rule together", () => {
+    const d = agentDaily(cards, merchants, entries, NOW, 7);
+    expect(d.days).toHaveLength(7);
+    expect(d.days[6]).toBe("2026-12-24");
+    expect(d.series.map((s) => [s.key, s.total])).toEqual([
+      ["CMAIN.1", 6_000_000n],
+      ["CPOCKET.1", 3_000_000n],
+    ]);
+    expect(d.totals[6]).toBe(8_000_000n);
+    expect(d.totals[4]).toBe(1_000_000n);
+    expect(d.peak).toBe(8_000_000n);
+    expect(d.dailyLimit).toBe(70_000_000n);
+  });
+
+  test("a longer span reaches the older payment", () => {
+    const d = agentDaily(cards, merchants, entries, NOW, 30);
+    expect(d.days).toHaveLength(30);
+    expect(d.series[1].total).toBe(12_000_000n);
   });
 });

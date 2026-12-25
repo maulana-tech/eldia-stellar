@@ -2,9 +2,11 @@ import { xdr } from "@stellar/stellar-sdk";
 import { type AccountSigning, credentialAddress, signEntries } from "./auth";
 
 /**
- * Cash out through an anchor: SEP-45 to sign in as the card account (a contract, which SEP-10
- * cannot do), then SEP-24 for the anchor's own withdrawal screen. The anchor ends up asking for
- * USDC sent to its account with a memo; that last step is an ordinary payment from the account.
+ * Cash out and pay in through an anchor: SEP-45 to sign in as the card account (a contract, which
+ * SEP-10 cannot do), then SEP-24 for the anchor's own screen. For a withdrawal the anchor ends up
+ * asking for USDC sent to its account with a memo; that last step is an ordinary payment from the
+ * account. For a deposit the anchor sends the USDC to the account itself: the test anchor
+ * delivers to a contract address with no memo (checked on testnet 2026-12-25).
  *
  * Everything here runs where the owner key is: the browser, or a test. Anchors serve these
  * endpoints with CORS, so nothing goes through our API, and the token never reaches our server.
@@ -107,29 +109,74 @@ export type AnchorTransaction = {
   withdraw_anchor_account?: string;
   withdraw_memo?: string;
   withdraw_memo_type?: string;
+  /** A deposit's destination, as the anchor recorded it. */
+  to?: string;
+  /** The anchor's Stellar transaction, once it has sent a deposit. */
+  stellar_transaction_id?: string;
   more_info_url?: string;
   message?: string;
 };
 
+async function startInteractive(
+  kind: "withdraw" | "deposit",
+  anchor: AnchorInfo,
+  token: string,
+  account: string,
+  asset: { code: string; issuer: string },
+  fetcher: typeof fetch,
+): Promise<{ id: string; url: string }> {
+  const r = await json<{ id: string; url: string; type: string }>(
+    await fetcher(`${anchor.transferServer}/transactions/${kind}/interactive`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ asset_code: asset.code, asset_issuer: asset.issuer, account }),
+    }),
+  );
+  if (!r.id || !r.url?.startsWith("https://")) {
+    throw new Error("the anchor did not give a screen to open");
+  }
+  return { id: r.id, url: r.url };
+}
+
 /** Starts a withdrawal: the anchor's screen to open, and the transaction to watch. */
-export async function startWithdrawal(
+export function startWithdrawal(
   anchor: AnchorInfo,
   token: string,
   account: string,
   asset: { code: string; issuer: string },
   fetcher: typeof fetch = fetch,
 ): Promise<{ id: string; url: string }> {
-  const r = await json<{ id: string; url: string; type: string }>(
-    await fetcher(`${anchor.transferServer}/transactions/withdraw/interactive`, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-      body: JSON.stringify({ asset_code: asset.code, asset_issuer: asset.issuer, account }),
-    }),
-  );
-  return { id: r.id, url: r.url };
+  return startInteractive("withdraw", anchor, token, account, asset, fetcher);
 }
 
-export async function withdrawal(
+/**
+ * Starts a deposit from a bank into `account`: the anchor's screen to open (where the person says
+ * how much and pays the anchor), and the transaction to watch. The anchor then sends `asset` to the
+ * account, so nothing is signed here beyond the sign-in.
+ */
+export function startDeposit(
+  anchor: AnchorInfo,
+  token: string,
+  account: string,
+  asset: { code: string; issuer: string },
+  fetcher: typeof fetch = fetch,
+): Promise<{ id: string; url: string }> {
+  return startInteractive("deposit", anchor, token, account, asset, fetcher);
+}
+
+/** Statuses after which an anchor transaction will not move again. */
+export const ANCHOR_FINAL = [
+  "completed",
+  "error",
+  "expired",
+  "refunded",
+  "no_market",
+  "too_small",
+  "too_large",
+] as const;
+
+/** Where a withdrawal or a deposit stands, read from the anchor. */
+export async function anchorTransaction(
   anchor: AnchorInfo,
   token: string,
   id: string,
@@ -142,3 +189,6 @@ export async function withdrawal(
   );
   return r.transaction;
 }
+
+/** A withdrawal's state. The same read as `anchorTransaction`, kept for the cash-out screen. */
+export const withdrawal = anchorTransaction;

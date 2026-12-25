@@ -74,7 +74,11 @@ The same gap shows up in three places:
     each period. The service keeps the card's link and charges it (a pull, so nothing of ours holds a
     key or runs a schedule). A second charge in the same month is refused by the network, and
     freezing the card ends the plan.
-14. **And the everyday tools**: each card's changes (issued, frozen, limits set), a one-tap raise
+14. **Standing orders.** The same amount to one person every day, week or month, paid by Eldia
+    while you are away. Each is a card made for that payment alone (that recipient, that amount,
+    once a period), and Eldia keeps its key. The network refuses the key anything else, so the most
+    it can ever pay is the order. Freeze the card to pause it; stop it and the card is removed.
+15. **And the everyday tools**: each card's changes (issued, frozen, limits set), a one-tap raise
     of its limit, saved payees, an Agents page with what every agent card spent per service and per
     day, and EURC: swapped to and from USDC, held, and sent.
 
@@ -246,7 +250,9 @@ bun run --cwd apps/api live:swap      # Soroswap: owner converts and back, card 
 bun run --cwd apps/api live:merchant-pay  # a card pays a shop in XLM, charged once, refusals, approval
 bun run --cwd apps/api live:pockets   # a card with its own balance spends only that
 bun run --cwd apps/api live:anchor    # SEP-45 sign-in to the test anchor and a SEP-24 withdrawal
+bun run --cwd apps/api live:deposit   # a SEP-24 deposit from the test anchor's bank, balance read back
 bun run --cwd apps/api live:billing   # a subscription: charged, refused twice a period, charged again
+bun run --cwd apps/api live:schedules # a standing order: paid now and next period by the API, refused elsewhere
 bun run --cwd apps/api live:x402      # an agent card pays over x402 v2 until its budget is refused
 bun run --cwd apps/api live:cctp      # USDC to Arc through Circle's CCTP and back, read on both chains
 bun run --cwd apps/api live:wallet    # an account owned by a Stellar wallet: pays, issues, others refused
@@ -270,6 +276,11 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
 
 ## What it does not do yet
 
+- **A standing order's card key is on Eldia's server.** That is the one key the server holds that
+  can move money. The card's rule limits it to the order (one recipient, the amount once a period),
+  so a stolen key pays that person that amount early at most. The order is paid at the start of
+  each of the card's periods, counted from when it was set up, not on a chosen day of the month.
+
 - **Without a passkey the owner key is a browser key.** A browser that cannot make a passkey keeps an
   ed25519 key in local storage instead, and clearing site data loses it (trusted contacts are the
   way back).
@@ -289,9 +300,9 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
   allows the token's `transfer` and nothing else.
 - **Bringing USDC in from another chain needs an EVM wallet in the browser** (MetaMask or any that
   injects `window.ethereum`) holding USDC there, or a burn made elsewhere with the values shown.
-- **Bank withdrawal is through the test anchor only**, whose bank is pretend. QRIS payout and a
-  deposit from a bank are not built. A withdrawal whose anchor asks for a text or hash memo cannot
-  be paid from a contract account, and the screen says so.
+- **Bank withdrawal and bank deposit are through the test anchor only**, whose bank is pretend.
+  QRIS is not built: it needs Gaian sandbox credentials we do not have. A withdrawal whose anchor
+  asks for a text or hash memo cannot be paid from a contract account, and the screen says so.
 - **Notices and push subscriptions are kept in memory** on the API, like approvals. Without VAPID
   keys in the environment, a restart makes new ones and devices subscribe again.
 - **Testnet only.** The USDC is Circle's testnet USDC.

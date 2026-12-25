@@ -3,6 +3,7 @@ import { formatUsdc } from "@eldia/stellar";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AgentDailyChart, type Span, spanDays } from "../../../components/agents/AgentDailyChart";
 import { AgentRunner } from "../../../components/agents/AgentRunner";
 import { DesktopAgents } from "../../../components/agents/DesktopAgents";
 import { Button, StatStrip } from "../../../components/ui";
@@ -12,7 +13,7 @@ import { useCardAccount } from "../../../hooks/useCardAccount";
 import { useIsDesktop } from "../../../hooks/useIsDesktop";
 import { useMerchants } from "../../../hooks/useMerchants";
 import { useNav } from "../../../hooks/useNav";
-import { agentReport, isAgentCard } from "../../../lib/eldia/agents";
+import { agentDaily, agentReport, isAgentCard } from "../../../lib/eldia/agents";
 import { eldiaApiEnabled, getActivity } from "../../../lib/eldia/api";
 import { POLL_IDLE } from "../../../lib/eldia/polling";
 
@@ -49,6 +50,11 @@ export default function AgentsPage() {
     account && activity.data && now !== null
       ? agentReport(account.cards, merchants, activity.data, now)
       : null;
+  const [span, setSpan] = useState<Span>("7 days");
+  const daily =
+    account && activity.data && now !== null
+      ? agentDaily(account.cards, merchants, activity.data, now, spanDays(span))
+      : null;
   const isDesktop = useIsDesktop();
   const agentCards = (account?.cards ?? []).filter((c) => isAgentCard(c, merchants));
   const [runOn, setRunOn] = useState<string | null>(null);
@@ -60,6 +66,9 @@ export default function AgentsPage() {
     return (
       <DesktopAgents
         report={r}
+        daily={daily}
+        span={span}
+        onSpan={setSpan}
         account={account?.address ?? ""}
         cards={agentCards}
         entries={activity.data ?? []}
@@ -90,6 +99,12 @@ export default function AgentsPage() {
           },
         ]}
       />
+
+      {r === null || r.agents.length > 0 ? (
+        <div className="mt-6">
+          <AgentDailyChart data={daily} span={span} onSpan={setSpan} />
+        </div>
+      ) : null}
 
       {r && r.agents.length === 0 ? (
         <div className="mt-6 rounded-card border border-line bg-card px-5 py-5 lg:flex lg:flex-col lg:items-center lg:py-12 lg:text-center">

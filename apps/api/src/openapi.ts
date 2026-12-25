@@ -126,6 +126,35 @@ export const openapi = {
         responses: { "200": json("Sent"), "429": { description: "too soon" } },
       },
     },
+    "/account/{address}/schedules": {
+      get: {
+        summary: "Standing orders, each with its latest attempts and how many were paid",
+        parameters: [address],
+        responses: { "200": json("Schedules") },
+      },
+      post: {
+        summary: "Start a standing order with a card made for it, and pay the first one",
+        description:
+          "Body {account, ruleId, seed, to, amount, periodSecs}, signed by the owner over standingOrderDigest in x-eldia-at, x-eldia-key, x-eldia-signature. The card's rule must say exactly the order (that recipient alone, the amount per payment and per period, that period, no approvers, no expiry) or it is a 400.",
+        parameters: [address],
+        responses: {
+          "200": json("The order and its first attempt"),
+          "400": { description: "the card is not exactly the order" },
+          "403": { description: "not the owner's signature" },
+          "409": { description: "that card already carries an order" },
+        },
+      },
+    },
+    "/account/{address}/schedules/{id}/stop": {
+      post: {
+        summary: "Stop a standing order and forget its key, signed by the owner",
+        parameters: [
+          address,
+          { name: "id", in: "path", required: true, schema: { type: "string" } },
+        ],
+        responses: { "200": json("The ended order"), "404": { description: "no such order" } },
+      },
+    },
     "/approvals": {
       post: {
         summary: "A card payment over its threshold, signed by the card, waiting for the owner",

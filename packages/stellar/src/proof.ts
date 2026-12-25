@@ -31,3 +31,38 @@ export const cardViewDigest = (v: CardView): Uint8Array =>
       ),
     ),
   );
+
+/**
+ * A standing order: the owner asks Eldia to pay `amount` from a card to `to` once every
+ * `periodSecs`, or stops one. The card's own rule says the same thing on chain (that one recipient,
+ * that amount, that period), so this signature is consent, not the limit: the limit is the rule.
+ */
+export type StandingOrder =
+  | {
+      action: "start";
+      /** The main account. */
+      address: string;
+      /** Where the card's rule lives: the main account or one of its pockets. */
+      account: string;
+      rule: number;
+      /** The card key's public half, hex. */
+      cardKey: string;
+      to: string;
+      /** Base units. */
+      amount: bigint;
+      periodSecs: number;
+      at: number;
+    }
+  | { action: "stop"; address: string; id: string; at: number };
+
+export const standingOrderDigest = (o: StandingOrder): Uint8Array =>
+  new Uint8Array(
+    hash(
+      Buffer.from(
+        o.action === "start"
+          ? `eldia:standing-order:v1:start:${o.address}:${o.account}:${o.rule}:${o.cardKey}:${o.to}:${o.amount}:${o.periodSecs}:${o.at}`
+          : `eldia:standing-order:v1:stop:${o.address}:${o.id}:${o.at}`,
+        "utf8",
+      ),
+    ),
+  );

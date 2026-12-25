@@ -73,6 +73,14 @@ export const GROUPS: { heading: string; items: Item[] }[] = [
         match: (p) => p === "/swap",
       },
       {
+        href: "/scheduled",
+        label: "Scheduled",
+        icon: icon(
+          "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 13v3l2 1",
+        ),
+        match: (p) => p === "/scheduled",
+      },
+      {
         href: "/chains",
         label: "Other chains",
         icon: icon("M4 12h16M14 6l6 6-6 6M10 6l-6 6 6 6"),

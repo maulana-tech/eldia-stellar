@@ -5,6 +5,7 @@ import {
   isSwapAsset,
   MERCHANTS,
   NETWORK,
+  standingOrderDigest,
   swapPath,
 } from "@eldia/stellar";
 import { StrKey } from "@stellar/stellar-sdk";
@@ -34,10 +35,20 @@ import { noticesFor, subscribe, unsubscribe, vapidPublicKey } from "./notices";
 import { docsHtml, openapi } from "./openapi";
 import { paid } from "./paid";
 import { openPocket, pocketsOf } from "./pockets";
-import { ownerProof } from "./proof";
+import { ownerProof, ownerSigned } from "./proof";
 import { cardsOf, historyOf, merchantNames, rulesOf, startIndexer } from "./reads";
 import { recoveryFor, request, signRequest, startRequest } from "./recovery";
 import { jsonable, prepareCall, submitCall } from "./relay";
+import {
+  orderMismatch,
+  parseOrder,
+  readCard,
+  runOnce,
+  type Schedule,
+  schedules,
+  seal,
+  startScheduler,
+} from "./schedules";
 import { activity } from "./shape";
 import { fundWallet, prepareFor, submitWalletTx, walletState } from "./walletFunds";
 
@@ -71,6 +82,8 @@ async function accountParam(req: Req): Promise<string | Response> {
 }
 
 const now = () => Math.floor(Date.now() / 1000);
+
+const scheduleJson = (s: Schedule) => ({ ...s, amount: s.amount.toString() });
 
 const routes: Record<string, Handler | Record<string, Handler>> = {
   "/health": () => Response.json({ ok: true }),
@@ -246,6 +259,87 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
       } catch (e) {
         return bad((e as Error).message);
       }
+    },
+  },
+
+  /**
+   * Standing orders: a fixed amount to one recipient every period, paid by Eldia with a card whose
+   * rule is exactly that order. Listing is public like the account's cards; starting and stopping
+   * need the owner's signature. See `src/schedules.ts`.
+   */
+  "/account/:address/schedules": {
+    GET: async (req) => {
+      const address = await accountParam(req);
+      if (typeof address !== "string") return address;
+      return Response.json({
+        address,
+        schedules: schedules.forAddress(address).map((s) => ({
+          ...scheduleJson(s),
+          runs: schedules.runs(s.id),
+          paidCount: schedules.paid(s.id),
+        })),
+      });
+    },
+    POST: async (req) => {
+      const address = await accountParam(req);
+      if (typeof address !== "string") return address;
+      const parsed = parseOrder(await req.json().catch(() => null), address);
+      if (typeof parsed === "string") return bad(parsed);
+      const { account, ruleId, seed, order } = parsed;
+      if (account !== address && !(await pocketsOf(address)).includes(account)) {
+        return bad("account is this account or one of its pockets");
+      }
+      const proof = await ownerSigned(
+        req,
+        address,
+        (at) =>
+          standingOrderDigest({ action: "start", address, account, rule: ruleId, ...order, at }),
+        Date.now(),
+        "start a standing order",
+      );
+      if (!proof.ok) return bad(proof.error, proof.status);
+      const card = await readCard(account, ruleId);
+      const mismatch = orderMismatch(card, order);
+      if (mismatch) return bad(mismatch);
+      if (schedules.activeFor(account, ruleId).length > 0)
+        return bad("that card already has one", 409);
+      const s = {
+        id: crypto.randomUUID(),
+        address,
+        account,
+        ruleId,
+        name: card?.name ?? "Standing order",
+        ...order,
+        nextAt: Date.now(),
+        status: "active" as const,
+        createdAt: Date.now(),
+      };
+      schedules.insert(s, await seal(seed));
+      // The first payment now, so the owner sees it go through (or why not) before leaving.
+      const first = await runOnce(s, schedules.get(s.id)?.sealed ?? null);
+      const saved = schedules.get(s.id)?.schedule ?? s;
+      return Response.json({ schedule: scheduleJson(saved), first });
+    },
+  },
+
+  "/account/:address/schedules/:id/stop": {
+    POST: async (req) => {
+      const address = await accountParam(req);
+      if (typeof address !== "string") return address;
+      const id = req.params.id ?? "";
+      const found = schedules.get(id);
+      if (!found || found.schedule.address !== address) return bad("no such standing order", 404);
+      const proof = await ownerSigned(
+        req,
+        address,
+        (at) => standingOrderDigest({ action: "stop", address, id, at }),
+        Date.now(),
+        "stop a standing order",
+      );
+      if (!proof.ok) return bad(proof.error, proof.status);
+      // The key is wiped here. Removing the card in the app is what makes it worthless on chain.
+      schedules.end(id);
+      return Response.json({ schedule: scheduleJson({ ...found.schedule, status: "ended" }) });
     },
   },
 
@@ -530,6 +624,7 @@ const server = Bun.serve({
 
 // Activity outlives the RPC's seven days: every account read so far is read again regularly.
 startIndexer();
+startScheduler();
 
 void relayerKey().then((kp) =>
   console.log(`eldia api on :${server.port}, relayer ${kp.publicKey()}`),

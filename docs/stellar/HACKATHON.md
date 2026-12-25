@@ -165,6 +165,14 @@ hashes to the hash above.
   signature expiry at 0 for the client to set (the anchor's own entry carries one). The withdrawal
   asks for an id memo; a contract account pays it to the muxed address, and the anchor reports
   `completed` (`live:anchor`, `e2e/withdraw.live.spec.ts`).
+- SEP-24 deposit from `testanchor.stellar.org` to a `C...` account: **checked 2026-12-25.** Its
+  `/sep24/info` has USDC deposit enabled, 1 to 10. `POST /transactions/deposit/interactive` with the
+  account's `C...` address as `account` is accepted (no memo, no muxed address), and the
+  transaction's `to` is that address. Its screen (`anchor-ref-ui-testanchor.stellar.org`) is two
+  calls to `anchor-reference-server-testanchor.stellar.org`: `POST /start` trades the screen's
+  token for a session, `POST /submit` sends amount, name, surname and email. 2 USD in, a 0.20 fee,
+  `amount_out` 1.8, `completed` about ten seconds later, and the account's balance moved once by
+  exactly 18000000 base units (`live:deposit`, `e2e/deposit.live.spec.ts`).
 - CCTP: **built and checked 2026-12-25.** Stellar testnet is domain 27; Circle's TokenMessengerMinter
   `CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP`, MessageTransmitter
   `CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY`, CctpForwarder
@@ -174,9 +182,13 @@ hashes to the hash above.
   about 0.05 USDC), so no EVM wallet is needed to send out. Arc testnet's gas is USDC, which made
   the way back testable without a faucet: `live:cctp` sends 2 USDC to Arc, then burns 1 back.
   Arc attested at the finalized threshold (2000) although 1000 was asked, about half an hour.
-- Recurring payments: **not built, Lana's decision.** Pushing a payment on a schedule means the
-  server holds a card key, which breaks "nothing we run can spend". The alternative is a pull: the
-  payee holds a card with a period limit, which the Subscription template already is.
+- Recurring payments: **built 2026-12-25 as standing orders**, after first being left out because
+  a pushed payment needs a key on the server. The key the API holds is a card's whose rule is the
+  order (that recipient alone, the amount as both its per-payment and period limit, the order's
+  period, no approvers, no expiry), checked against the chain before the key is kept, so "nothing
+  we run can overspend" still holds: the most it can pay is the order. Keys are sealed with
+  AES-GCM under `SCHEDULE_SECRET` in SQLite (`SCHEDULES_DB_PATH`). `live:schedules` checks it on
+  testnet. The pull (a Subscription card the payee holds) stays for services that bill.
 
 ## Work order
 

@@ -46,10 +46,29 @@ test("the agents screen adds up every agent card, and only agent cards", async (
   await payApi(writer, "1");
 
   await page.goto("/agents");
-  await expect(page.getByText("Researcher")).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByText("Writer")).toBeVisible();
+  // Each agent's row in the table; the chart's split below names them too.
+  await expect(page.getByRole("link", { name: /^Researcher/ })).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByRole("link", { name: /^Writer/ })).toBeVisible();
   await expect(page.getByText("Ibu")).toHaveCount(0);
   // The service row adds both agents up: 2 + 1.
   const row = page.getByRole("row", { name: /Data API/ });
   await expect(row.getByRole("cell").last()).toHaveText("3.00", { timeout: 90_000 });
+
+  // The chart's column for today is both agents stacked, 2 + 1, and the split names each.
+  const today = new Date().toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+  await expect(page.getByRole("button", { name: `${today}: 3.00 USDC` })).toBeVisible();
+  await expect(page.getByText("Daily limits together", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "30 days" }).click();
+  await expect(page.getByRole("button", { name: `${today}: 3.00 USDC` })).toBeVisible();
+  await page.screenshot({ path: "test-results/agents-daily-phone.png", fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload();
+  await expect(page.getByRole("button", { name: `${today}: 3.00 USDC` })).toBeVisible({
+    timeout: 90_000,
+  });
+  await page.screenshot({ path: "test-results/agents-daily-desktop.png", fullPage: true });
 });

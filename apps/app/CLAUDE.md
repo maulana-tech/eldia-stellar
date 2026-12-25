@@ -34,7 +34,7 @@ of them reach a phone. Three radii only (the figure tiles' 28px aside): 8px for 
 (`rounded-card`) for a surface, 16px (`rounded-t-sheet`) for a sheet. `rounded-full` is for shapes
 that are round in fact: a switch, an avatar, a status dot, a progress bar. The card artwork
 (`CardArtwork`, the card folder) is the one exception and keeps its finish. Desktop is a sidebar of
-places (Overview, Activity, Swap, Other chains, Cards, Agents, Agent map, Get paid, Report, Trusted contacts, Settings) beside the page,
+places (Overview, Activity, Swap, Scheduled, Other chains, Cards, Agents, Agent map, Get paid, Report, Trusted contacts, Settings) beside the page,
 with a card search on top; it folds to a rail of icons from the top bar's first button
 (`eldia.sidebar.v1`). Swap and Other chains are the actions listed there, Lana's choice; the others (Send,
 Add money, New card) sit on the page, not in the sidebar. **Every signed-in page is
@@ -68,26 +68,27 @@ is sent to `/agents`.
 
 Routes:
 
-|                                           |                                                                                        |
-| ----------------------------------------- | -------------------------------------------------------------------------------------- |
-| `/home`                                   | balance, actions (Send, Add money, New card, More), approvals waiting, the card folder |
-| `/cards`, `/cards/new`, `/cards/[ruleId]` | the owner's cards: list, issue from a template, freeze, share, remove                  |
-| `/send`, `/deposit`, `/transactions`      | pay from the account, receive and faucet, history                                      |
-| `/hold`                                   | **the holder's screen**, outside `AuthGate`: a card opened from its link               |
-| `/account`, `/kyc/return`                 | settings, identity                                                                     |
-| `/contacts`                               | trusted contacts: name three, choose the wait, hand over their links                   |
-| `/guard`                                  | **a trusted contact's screen**, outside `AuthGate`: agree to a recovery                |
-| `/recover`                                | **lost device**, outside `AuthGate`: ask the contacts, wait, sign in                   |
-| `/swap`                                   | USDC, XLM and EURC through Soroswap (EURC through XLM), owner only, 1% minimum         |
-| `/request`                                | **get paid**: an amount and a note become a code; watches transfer events for it       |
-| `/pay`                                    | **a payment request opened**, outside `AuthGate`: pay with a held card or the account  |
-| `/reports`                                | the owner's report inside the app, with the link to send                               |
-| `/agents`                                 | every agent card's spending, per card, per service and per day; on a phone, run one    |
-| `/agents/map`                             | **desktop only**: a canvas of the agent cards, their money, payments and services      |
-| `/withdraw`                               | cash out: SEP-45 sign-in to the anchor, its SEP-24 screen in a popup, then the USDC    |
-| `/chains`                                 | USDC to and from other chains through Circle's CCTP: send out, and bring a burn in     |
-| `/settings`                               | the language: English, Chinese, Indonesian, Japanese, Korean, French                   |
-| `/report`                                 | **read only**, outside `AuthGate`: `/report#<account>`, CSV. No names, no numbers      |
+|                                           |                                                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `/home`                                   | balance, actions (Send, Add money, New card, More), approvals waiting, the card folder   |
+| `/cards`, `/cards/new`, `/cards/[ruleId]` | the owner's cards: list, issue from a template, freeze, share, remove                    |
+| `/send`, `/deposit`, `/transactions`      | pay from the account, receive, faucet and from a bank, history                           |
+| `/hold`                                   | **the holder's screen**, outside `AuthGate`: a card opened from its link                 |
+| `/account`, `/kyc/return`                 | settings, identity                                                                       |
+| `/contacts`                               | trusted contacts: name three, choose the wait, hand over their links                     |
+| `/guard`                                  | **a trusted contact's screen**, outside `AuthGate`: agree to a recovery                  |
+| `/recover`                                | **lost device**, outside `AuthGate`: ask the contacts, wait, sign in                     |
+| `/swap`                                   | USDC, XLM and EURC through Soroswap (EURC through XLM), owner only, 1% minimum           |
+| `/request`                                | **get paid**: an amount and a note become a code; watches transfer events for it         |
+| `/scheduled`                              | standing orders: the same amount to one person every day, week or month, paid by the API |
+| `/pay`                                    | **a payment request opened**, outside `AuthGate`: pay with a held card or the account    |
+| `/reports`                                | the owner's report inside the app, with the link to send                                 |
+| `/agents`                                 | every agent card's spending, per card, per service and per day; on a phone, run one      |
+| `/agents/map`                             | **desktop only**: a canvas of the agent cards, their money, payments and services        |
+| `/withdraw`                               | cash out: SEP-45 sign-in to the anchor, its SEP-24 screen in a popup, then the USDC      |
+| `/chains`                                 | USDC to and from other chains through Circle's CCTP: send out, and bring a burn in       |
+| `/settings`                               | the language: English, Chinese, Indonesian, Japanese, Korean, French                     |
+| `/report`                                 | **read only**, outside `AuthGate`: `/report#<account>`, CSV. No names, no numbers        |
 
 ## Bringing USDC in from another chain
 
@@ -190,6 +191,38 @@ bank details never reach our API. The anchor asks for an id memo, and a contract
 attach one, so `payoutAddress` sends to the anchor's muxed `M...` address. Verified end to end on
 the test anchor by `e2e/withdraw.live.spec.ts`; without the muxed address the anchor never matches
 the payment and the test fails.
+
+## Bank deposit
+
+`components/deposit/BankDeposit.tsx`, "From a bank" on Add money, with `anchorToken` /
+`startDeposit` / `anchorTransaction` from `@eldia/stellar`. Called from the browser like cash out,
+so the bank details never reach our API. The person says how much on the anchor's screen, and the
+anchor sends USDC to the account's `C...` address itself (no memo: the test anchor delivers to a
+contract). Nothing is signed beyond the sign-in. The balance at the start is read fresh from the
+API, and the deposit is shown as arrived only once the balance read back has grown by the anchor's
+`amount_out` (`depositArrived` in `lib/eldia/deposit.ts`). While it is under way it is kept in
+`eldia.bank-in.v1` (the anchor's token, the transaction, that starting balance, for this account
+only), so leaving the screen does not lose it. On desktop the box is Swap's tinted `AssetBox`, on a
+phone a flat `Card`. Verified on the test anchor by `e2e/deposit.live.spec.ts` and
+`bun run --cwd apps/api live:deposit`.
+
+## Standing orders
+
+`components/scheduled/ScheduledPayments.tsx` at `/scheduled` (Scheduled in the sidebar, Scheduled
+payments in More on a phone). Start makes a card with `standingOrderRules` (`lib/eldia/schedules.ts`:
+that recipient alone, the amount per payment and per period, no approvers) and hands its seed to the
+API with `startSchedule`, signed over `standingOrderDigest`, so the owner confirms twice. The API pays
+the first one at once. If the API turns it away, the card made for it is removed again. Stop removes
+the card on chain first, then `stopSchedule`: once the card is gone the key the API kept signs for
+nothing, whatever the server does. A standing order's card also shows in `/cards`; freezing it there
+pauses the order. The form is Swap's tinted boxes on both sizes, the orders beside it on desktop.
+
+## Daily agent spending
+
+`/agents` has `AgentDailyChart`: what each agent card spent per UTC day, stacked by card, over 7 or
+30 days, from `agentDaily` in `lib/eldia/agents.ts` (account and rule id together, so a pocket card
+and a main-account card with the same rule id stay apart). When cards refill daily, a dashed line sits
+at their limits added together, which no day can go above. Hover or focus a column for its split.
 
 ## Notices
 

@@ -48,7 +48,9 @@ apps/kyc → Didit                   card numbers (HMAC)            USDC SAC    
 - **`packages/stellar`** (`@eldia/stellar`) is the one TypeScript copy of everything both sides need:
   contract ids, ScVal builders, the auth digest, error names, the deterministic account address, and
   the prepare/sign/submit client. The app, the API and the demo scripts all use it.
-- **`apps/api`** is the relayer and the read surface. It never holds a key that can move money.
+- **`apps/api`** is the relayer and the read surface. The one key it holds that can move money is
+  a standing order's card key, and that card's rule is the order itself: one recipient, the amount
+  once a period, nothing else. Everything else it sends was signed in a browser.
 - **`apps/app`** is the cardholder app (owner screens, and `/hold` for whoever was given a card).
 - **`apps/kyc`** is unchanged in shape: Didit, keyed now by a Stellar address.
 - **`apps/stellar-demo`** runs four personas from the command line, plus `agent` and the paid
@@ -143,6 +145,9 @@ error names against the Rust and the deployment files.
 - `bun run --cwd apps/api live:merchant-pay`: a card pays a shop in XLM in one payment, charged once.
 - `bun run --cwd apps/api live:pockets`: a card with its own balance spends only that.
 - `bun run --cwd apps/api live:anchor`: SEP-45 sign-in to the test anchor, a SEP-24 withdrawal.
+- `bun run --cwd apps/api live:deposit`: a SEP-24 deposit from the test anchor's pretend bank to
+  the contract account, its screen filled in by the script, the balance moved once by exactly
+  `amount_out`.
 - `bun run --cwd apps/api live:x402`: an agent card pays two 402 APIs over x402 v2, the sample
   provider and the API's own `/x402/price`, four times each, then its budget is refused at
   settlement, and a paid API not on the card (`/x402/ledger`) is refused outright.
@@ -153,12 +158,15 @@ error names against the Rust and the deployment files.
   right key without SEP-53 are refused, balance read back.
 - `bun run --cwd apps/api live:wallet-funds`: a fresh wallet gets test XLM and buys test USDC, moves
   1.00 USDC and 2 XLM into its account (both sides read back), and four other transactions refused.
+- `bun run --cwd apps/api live:schedules`: a standing order paid by the API, at once and again
+  when the period refills, its key refused anywhere else and twice a period, a looser card and a
+  stranger's signature turned away, not paid while frozen, nothing more once stopped.
 - `bun run --cwd apps/api live:billing`: a subscription card charged by its service, refused a second
   time in the period, charged again after it, refused when frozen.
 - `bun run --cwd apps/app e2e:live`: the browser stories on testnet: cards, approval, passkey,
   recovery stopped by the owner, a shop paid from its code that then converts, a trip card whose
   lowered limit the chain enforces, a shop paid in XLM, agent cards, a card with its own balance,
-  alerts for a payment and a refusal, and a cash-out the test anchor pays.
+  alerts for a payment and a refusal, a cash-out the test anchor pays, and a deposit it sends.
 
 ## Per-directory notes
 

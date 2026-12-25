@@ -185,7 +185,16 @@ export function CashOut() {
   );
 }
 
-function Line({ on, label, children }: { on: boolean; label: string; children?: React.ReactNode }) {
+/** One step of an anchor flow: a dot that fills once it is done, its name, and a line under it. */
+export function Line({
+  on,
+  label,
+  children,
+}: {
+  on: boolean;
+  label: string;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="flex gap-3 border-t border-line py-3 first:border-t-0">
       <span

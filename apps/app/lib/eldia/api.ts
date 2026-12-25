@@ -1,8 +1,10 @@
 import {
   cardViewDigest,
+  keyFromSeed,
   NETWORK,
   type SigningKey,
   type SwapAsset,
+  standingOrderDigest,
   TESTNET,
   toHex,
 } from "@eldia/stellar";
@@ -279,6 +281,115 @@ export async function getCard(
       "x-eldia-key": toHex(owner.publicKey),
       "x-eldia-signature": toHex(signature),
     },
+  });
+}
+
+export type ScheduleRun = {
+  at: number;
+  ok: boolean;
+  txHash: string | null;
+  /** A refusal's `CardError` name, or why it was not sent. */
+  code: string | null;
+};
+
+/** A standing order: the API pays `amount` to `to` once a period, with a card made for it. */
+export type Schedule = {
+  id: string;
+  address: string;
+  account: string;
+  ruleId: number;
+  name: string;
+  to: string;
+  /** Base units. */
+  amount: string;
+  periodSecs: number;
+  nextAt: number;
+  status: "active" | "ended";
+  createdAt: number;
+  runs?: ScheduleRun[];
+  /** How many payments went through, all of them. */
+  paidCount?: number;
+};
+
+export const getSchedules = (address: string) =>
+  request<{ address: string; schedules: Schedule[] }>(`/account/${address}/schedules`);
+
+/** The owner's signature over a digest, in the three headers `ownerSigned` reads on the API. */
+async function signedBy(owner: SigningKey, digestAt: (at: number) => Uint8Array) {
+  const at = Date.now();
+  const signature = await owner.sign(digestAt(at));
+  return {
+    "x-eldia-at": String(at),
+    "x-eldia-key": toHex(owner.publicKey),
+    "x-eldia-signature": toHex(signature),
+  };
+}
+
+/**
+ * Hands the API a card made for one standing order, with its key. The API checks the card's rule
+ * says exactly this order before keeping it, and pays the first one at once.
+ */
+export async function startSchedule(
+  address: string,
+  o: {
+    account: string;
+    ruleId: number;
+    seed: Uint8Array;
+    to: string;
+    amount: bigint;
+    periodSecs: number;
+  },
+  owner: SigningKey,
+): Promise<Result<{ schedule: Schedule; first: ScheduleRun }>> {
+  let headers: Record<string, string>;
+  try {
+    headers = await signedBy(owner, (at) =>
+      standingOrderDigest({
+        action: "start",
+        address,
+        account: o.account,
+        rule: o.ruleId,
+        cardKey: toHex(keyFromSeed(o.seed).publicKey),
+        to: o.to,
+        amount: o.amount,
+        periodSecs: o.periodSecs,
+        at,
+      }),
+    );
+  } catch {
+    return { ok: false, code: "http", message: "Nothing was set up: you did not confirm it." };
+  }
+  const init = post({
+    account: o.account,
+    ruleId: o.ruleId,
+    seed: toHex(o.seed),
+    to: o.to,
+    amount: o.amount.toString(),
+    periodSecs: o.periodSecs,
+  });
+  return request(`/account/${address}/schedules`, {
+    ...init,
+    headers: { ...(init.headers as Record<string, string>), ...headers },
+  });
+}
+
+export async function stopSchedule(
+  address: string,
+  id: string,
+  owner: SigningKey,
+): Promise<Result<{ schedule: Schedule }>> {
+  let headers: Record<string, string>;
+  try {
+    headers = await signedBy(owner, (at) =>
+      standingOrderDigest({ action: "stop", address, id, at }),
+    );
+  } catch {
+    return { ok: false, code: "http", message: "It keeps paying: you did not confirm it." };
+  }
+  const init = post();
+  return request(`/account/${address}/schedules/${id}/stop`, {
+    ...init,
+    headers: { ...(init.headers as Record<string, string>), ...headers },
   });
 }
 

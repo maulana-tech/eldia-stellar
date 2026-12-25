@@ -14,7 +14,8 @@ bun run live    # the whole story on testnet against a running server (about a m
 
 The relayer key (`RELAYER_SECRET`, or a fresh friendbot key when unset) is the transaction source and
 pays the fee. It cannot move anyone's money: every call it sends carries auth entries signed by an
-owner key or a card key in the browser, and the smart account checks those.
+owner key or a card key in the browser, and the smart account checks those. The one exception is a
+standing order, whose card key the API keeps; that card's rule is the order, below.
 
 `src/relay.ts` is what keeps it that way, and each check is there because the alternative is the
 relayer authorising something itself:
@@ -185,6 +186,32 @@ taken and reads that Eldia, not the network, refused it.
 
 `POST /account/:address/faucet` sends test USDC (path payment from XLM into the relayer, then a
 transfer), once per account per ten minutes, and reads the balance back before answering.
+
+## Standing orders: the one key the API keeps
+
+`src/schedules.ts`. A pushed payment needs a key on the server, so the key is a card's whose rule
+says exactly the order: `orderMismatch` checks, against the chain, that the card pays that one
+recipient and no category, has the amount as both `per_tx_limit` and `period_limit`, the order's
+`period_secs`, no approvers and no expiry, and that the key the seed makes is the card's signer.
+Only then is the seed kept, sealed with AES-GCM under `SCHEDULE_SECRET` (required in production) in
+SQLite (`SCHEDULES_DB_PATH`, memory under `bun test`). So the most this server can ever pay with
+it is the order, early at worst.
+
+`POST /account/:address/schedules {account, ruleId, seed, to, amount, periodSecs}` needs the
+owner's signature over `standingOrderDigest` (`ownerSigned` in `src/proof.ts`, the card-view proof
+generalised), pays the first one at once and returns it. `GET` lists orders with their latest runs
+and `paidCount`. `POST /account/:address/schedules/:id/stop`, signed the same way, ends one and
+wipes its seed; the app removes the card on chain first, which is what makes the key worthless.
+
+`startScheduler` looks every `SCHEDULE_TICK_MS` (30 s) for due orders and pays each through the
+relayer's own `/tx/prepare` and `/tx/submit` (`relayCall` to itself), so an order passes the same
+allowlist as any card payment, and its notice is recorded the same way. `runOnce` reads the card
+first: gone ends the order, frozen waits 15 minutes without asking. After a payment the next attempt
+is the card's `resetsAt` read back, plus 15 s, so the schedule follows the chain's window, which is
+aligned to when the card was issued. `PeriodLimitExceeded` waits for that refill too; any other
+refusal (not enough money is `#10`) waits an hour; no answer, a minute (safe: a second payment in
+the same period is refused by the card). Verified by
+`bun run live:schedules`.
 
 ## Cards
 

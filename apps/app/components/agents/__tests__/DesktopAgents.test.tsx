@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { rememberIssued } from "../../../lib/device";
-import { agentReport } from "../../../lib/eldia/agents";
+import { agentDaily, agentReport } from "../../../lib/eldia/agents";
 import type { ActivityEntry, IssuedCard, Merchant } from "../../../lib/eldia/api";
 import { DesktopAgents } from "../DesktopAgents";
 
@@ -55,6 +55,9 @@ function renderIt() {
     <QueryClientProvider client={new QueryClient()}>
       <DesktopAgents
         report={r}
+        daily={agentDaily(cards, merchants, entries, now, 7)}
+        span="7 days"
+        onSpan={() => {}}
         account={ACC}
         cards={cards}
         entries={entries}

@@ -95,6 +95,14 @@ export function MoreSheet({
           onClick={() => go("/request")}
         />
         <Row
+          icon={icon(
+            "M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 13v3l2 1",
+          )}
+          title="Scheduled payments"
+          description="The same amount to one person, every week or month"
+          onClick={() => go("/scheduled")}
+        />
+        <Row
           icon={icon("M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4")}
           title="Swap"
           description="Between USDC and XLM, at Soroswap's price"

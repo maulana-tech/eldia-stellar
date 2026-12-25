@@ -87,3 +87,65 @@ export function agentReport(
     today: rows.reduce((s, r) => s + r.today, 0n),
   };
 }
+
+const DAY_MS = 86_400_000;
+const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+export type AgentDaySeries = {
+  /** `<account>.<ruleId>`: rule ids repeat across pockets. */
+  key: string;
+  name: string;
+  byDay: DayTotal[];
+  total: bigint;
+};
+
+export type AgentDaily = {
+  /** UTC days, oldest first, today last, empty days kept. */
+  days: string[];
+  series: AgentDaySeries[];
+  /** All agents together, per day. */
+  totals: bigint[];
+  /** The largest day, for the chart's scale. */
+  peak: bigint;
+  /** Agent cards whose budget refills every day, their limits added: what the agents could spend in one day. */
+  dailyLimit: bigint | null;
+};
+
+/**
+ * What every agent card spent per UTC day over the last `span` days, one series per card, from the
+ * transfer events the card policy attributed to it. A card's payments are matched by account and
+ * rule id together, so a pocket card and a main-account card with the same rule id stay apart.
+ */
+export function agentDaily(
+  cards: readonly IssuedCard[],
+  merchants: readonly Merchant[],
+  entries: readonly ActivityEntry[],
+  now: number,
+  span: number,
+): AgentDaily {
+  const days: string[] = [];
+  for (let i = span - 1; i >= 0; i--) days.push(dayOf(now - i * DAY_MS));
+  const index = new Map(days.map((d, i) => [d, i]));
+  const agents = cards.filter((c) => isAgentCard(c, merchants));
+  const series = agents.map((c) => {
+    const byDay = days.map((day) => ({ day, total: 0n }));
+    let total = 0n;
+    for (const e of entries) {
+      if (e.direction !== "out" || !e.card || e.card.ruleId !== c.ruleId) continue;
+      if (c.account && e.card.account && e.card.account !== c.account) continue;
+      const i = index.get(dayOf(Date.parse(e.at)));
+      if (i === undefined) continue;
+      const amount = BigInt(e.amount);
+      byDay[i].total += amount;
+      total += amount;
+    }
+    return { key: `${c.account ?? ""}.${c.ruleId}`, name: c.name, byDay, total };
+  });
+  const totals = days.map((_, i) => series.reduce((s, a) => s + a.byDay[i].total, 0n));
+  // biome-ignore lint/complexity/useMathMinMax: bigints, which Math.max does not take.
+  const peak = totals.reduce((m, v) => (v > m ? v : m), 0n);
+  const daily = agents.filter((c) => c.limits.periodSecs === 86_400);
+  const dailyLimit =
+    daily.length === 0 ? null : daily.reduce((s, c) => s + BigInt(c.limits.period), 0n);
+  return { days, series, totals, peak, dailyLimit };
+}
