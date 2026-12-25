@@ -252,4 +252,4 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
   keys in the environment, a restart makes new ones and devices subscribe again.
 - **EURC has been read on testnet but not yet sent from a real balance**: the account shows and
   sends it when it holds some (Circle's faucet gives testnet EURC).
-- **Testnet only.** The USDC is a test asset issued for this project.
+- **Testnet only.** The USDC is Circle's testnet USDC.

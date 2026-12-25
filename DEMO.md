@@ -92,7 +92,7 @@ Open one of the transactions on stellar.expert from the activity list.
 
 - **Passkey only where the browser has one.** Without one, the owner key is kept in the browser.
 - **Not "nobody can ever spend it"**: a card link is a bearer card within its rules until frozen.
-- **Not mainnet, not real USDC.** The USDC is a test asset issued for this project.
+- **Not mainnet, not real USDC.** The USDC is Circle's testnet USDC.
 - **Not a real bank.** Cash out runs through Stellar's test anchor; its bank is pretend. QRIS
   payout and deposits from a bank are not built.
 - **Not any asset.** A shop is paid in USDC or XLM.
