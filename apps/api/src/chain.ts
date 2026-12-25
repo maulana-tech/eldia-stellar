@@ -178,7 +178,7 @@ export async function submit(
 }
 
 /** A receipt is not a success: wait for the ledger and read its status. */
-async function settle(hash: string): Promise<Sent> {
+export async function settle(hash: string): Promise<Sent> {
   const done = await server.pollTransaction(hash, { attempts: 30 });
   if (done.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
     return {

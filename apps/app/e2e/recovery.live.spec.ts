@@ -15,7 +15,7 @@ test("two contacts start a recovery from their links, and the owner stops it fro
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("button", { name: "Open account" }).click();
+  await page.getByRole("button", { name: "Open account" }).first().click();
   await page.waitForURL(/\/home$/);
 
   // Trusted contacts, from More.

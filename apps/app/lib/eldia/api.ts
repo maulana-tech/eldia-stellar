@@ -433,3 +433,32 @@ export const signRecoveryRequest = (
     refused?: { code: string };
     pockets?: { account: string; sent: boolean; hash: string | null }[];
   }>(`/recoveries/${id}/sign`, post({ publicKey, signature, pockets }));
+
+/** What a person's own Stellar wallet holds. `usdc`/`eurc` are null without a trustline. */
+export type WalletHoldings = {
+  address: string;
+  exists: boolean;
+  xlm: string;
+  usdc: string | null;
+  eurc: string | null;
+};
+export type WalletAsset = "usdc" | "eurc" | "xlm";
+
+export const getWalletHoldings = (wallet: string) => request<WalletHoldings>(`/wallet/${wallet}`);
+
+/** Test XLM for the wallet from friendbot, for its fees and reserve. */
+export const fundWallet = (wallet: string) =>
+  request<WalletHoldings>(`/wallet/${wallet}/fund`, post());
+
+/** A transaction for the wallet itself to sign: test USDC bought with its XLM, or a move in. */
+export const prepareWalletTx = (
+  wallet: string,
+  body: { kind: "buy" } | { kind: "deposit"; asset: WalletAsset; account: string; amount: string },
+) => request<{ xdr: string }>(`/wallet/${wallet}/prepare`, post(body));
+
+/** Sends what the wallet signed, once the API has checked it is one it builds. */
+export const submitWalletTx = (xdr: string) =>
+  request<{ ok: true; kind: "trust" | "buy" | "deposit"; hash: string }>(
+    "/wallet/submit",
+    post({ xdr }),
+  );

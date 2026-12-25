@@ -9,7 +9,7 @@ test("a card with its own balance spends only that", async ({ browser, page }) =
   test.setTimeout(240_000);
   await page.goto("/");
   await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("button", { name: "Open account" }).click();
+  await page.getByRole("button", { name: "Open account" }).first().click();
   await page.waitForURL(/\/home$/);
   const home = page.getByTestId("home-mobile");
   await home.getByRole("button", { name: "Add money" }).click();

@@ -34,7 +34,7 @@ test("a passkey opens the account, approves a staff payment, and signs in on a s
 
   await page.goto("/");
   await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("button", { name: "Open account" }).click();
+  await page.getByRole("button", { name: "Open account" }).first().click();
   await page.waitForURL(/\/home$/);
   // The account is owned by the passkey, not a browser key.
   expect(await page.evaluate(() => localStorage.getItem("eldia.passkey.v1"))).toBeTruthy();

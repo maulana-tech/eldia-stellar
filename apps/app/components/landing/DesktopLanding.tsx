@@ -12,6 +12,58 @@ export type Beat = { title: string; body: string };
 
 const ACCENTS = ["#2f6bff", "#8b5cf6", "#0a7d3e"];
 
+/** What the account does besides cards, each one working on testnet today. Draft copy. */
+const FEATURES = [
+  {
+    title: "Your own Stellar wallet",
+    body: "Open the account with Freighter, xBull or Lobstr. The wallet signs every payment, and Eldia never holds its key",
+  },
+  {
+    title: "Swap",
+    body: "USDC, XLM and EURC, from the account, at the price the network quotes",
+  },
+  {
+    title: "Agents that pay per call",
+    body: "An agent card pays for paid APIs one request at a time, only the ones you name, within its budget",
+  },
+  {
+    title: "Cards with their own money",
+    body: "Put an amount on a card, and it can never spend more than that, whatever its limit says",
+  },
+  {
+    title: "Other chains",
+    body: "USDC to and from Ethereum, Base and Arc, through Circle",
+  },
+  {
+    title: "Trusted contacts",
+    body: "Lose your device and the people you chose bring the account back, after a wait you can stop",
+  },
+  {
+    title: "Get paid",
+    body: "An amount and a note become a code anyone can pay, with a card or an account",
+  },
+  {
+    title: "Cash out",
+    body: "USDC to a bank account through a Stellar anchor, without your bank details reaching us",
+  },
+];
+
+/** How to try it on testnet, start to finish. Draft copy. */
+const START = [
+  {
+    title: "Open an account",
+    body: "With a passkey on this device, or with your own Stellar wallet set to testnet",
+  },
+  {
+    title: "Add test money",
+    body: "Add money gets you test USDC in one tap. With a wallet, it also gets the wallet test XLM and USDC, then moves them in",
+  },
+  {
+    title: "Issue a card",
+    body: "Pick Family, AI agent or Staff, set its limit, and send its link. Every payment it makes is checked on the network",
+  },
+];
+
 /** Three cards from one account, each with the rule that bounds it. Illustration, not data. */
 const SAMPLE_CARDS = [
   { name: "Ibu", rule: "Health and food, 50 a week", left: "38.00", share: 0.24 },
@@ -117,6 +169,54 @@ export function DesktopLanding({
               </div>
             </article>
           ))}
+        </section>
+
+        <section aria-labelledby="features" className="mt-16">
+          <h2 id="features" className="text-[22px] font-semibold tracking-[-.02em] text-ink">
+            What else it does
+          </h2>
+          <div className="mt-5 grid grid-cols-4 gap-3">
+            {FEATURES.map((f) => (
+              <article key={f.title} className="rounded-card border border-line bg-card p-5">
+                <h3 className="text-[15px] font-semibold leading-snug text-ink">{f.title}</h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{f.body}.</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="start"
+          className="mt-16 grid grid-cols-[minmax(0,320px)_minmax(0,1fr)] gap-10 rounded-card border border-line bg-card p-8"
+        >
+          <div>
+            <h2 id="start" className="text-[22px] font-semibold tracking-[-.02em] text-ink">
+              Start on testnet
+            </h2>
+            <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
+              Everything here runs on Stellar testnet. The money is test money, free, and the rules
+              are checked the same way they would be with real USDC.
+            </p>
+            <div className="mt-5 flex gap-2">
+              <Button size="sm" block={false} onClick={() => onConnect()}>
+                Open account
+              </Button>
+              <Button size="sm" block={false} variant="outline" onClick={() => setChoosing(true)}>
+                Use my Stellar wallet
+              </Button>
+            </div>
+          </div>
+          <ol className="grid grid-cols-3 gap-3">
+            {START.map((step, i) => (
+              <li key={step.title} className="rounded-card bg-pill p-5">
+                <span className="grid size-7 place-items-center rounded-full bg-ink text-[12px] font-semibold text-white tabular-nums">
+                  {i + 1}
+                </span>
+                <h3 className="mt-4 text-[15px] font-semibold text-ink">{step.title}</h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{step.body}.</p>
+              </li>
+            ))}
+          </ol>
         </section>
       </main>
       <Toast open={!!error} message={error ?? ""} />

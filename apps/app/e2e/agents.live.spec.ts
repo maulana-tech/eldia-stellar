@@ -11,7 +11,7 @@ test("the agents screen adds up every agent card, and only agent cards", async (
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Skip" }).click();
-  await page.getByRole("button", { name: "Open account" }).click();
+  await page.getByRole("button", { name: "Open account" }).first().click();
   await page.waitForURL(/\/home$/);
   await page.getByTestId("home-mobile").getByRole("button", { name: "Add money" }).click();
   await page.getByRole("button", { name: "Get test USDC" }).click();

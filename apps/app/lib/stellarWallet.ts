@@ -137,3 +137,17 @@ export const walletSigner = (w: StellarWallet): SigningKey => ({
   publicKey: walletKey(w.address),
   sign: (digest) => signWith(w, walletMessage(digest)),
 });
+
+/**
+ * A whole transaction for the wallet to sign, where the wallet is the source and pays the fee:
+ * test USDC for itself, or money into the Eldia account. The API checks the shape before sending.
+ */
+export async function signWalletTransaction(w: StellarWallet, xdr: string): Promise<string> {
+  const k = await kit();
+  k.setWallet(w.id);
+  const { signedTxXdr } = await k.signTransaction(xdr, {
+    address: w.address,
+    networkPassphrase: NETWORK.passphrase,
+  });
+  return signedTxXdr;
+}

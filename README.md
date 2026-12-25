@@ -33,7 +33,8 @@ The same gap shows up in three places:
 1. **Open an account.** One USDC account per owner, a smart account on Stellar, owned by a passkey
    (fingerprint or face) or by the person's own Stellar wallet (Freighter, xBull, Lobstr and
    others), which signs every payment and change itself. A browser with neither falls back to a key
-   kept in the browser.
+   kept in the browser. With a wallet, Add money walks through testnet funds (test XLM, then test
+   USDC bought with it) and moves USDC, XLM or EURC from the wallet into the account.
 2. **Issue a card from a template**: Family, AI agent, Staff, or your own. A card is a key plus a
    rule set: a limit per week or per day, an optional cap per payment, which shops or kinds of shop,
    an expiry, and a threshold above which you must approve.
@@ -249,6 +250,7 @@ bun run --cwd apps/api live:billing   # a subscription: charged, refused twice a
 bun run --cwd apps/api live:x402      # an agent card pays over x402 v2 until its budget is refused
 bun run --cwd apps/api live:cctp      # USDC to Arc through Circle's CCTP and back, read on both chains
 bun run --cwd apps/api live:wallet    # an account owned by a Stellar wallet: pays, issues, others refused
+bun run --cwd apps/api live:wallet-funds # that wallet gets test XLM and USDC and moves them in
 bun run --cwd apps/app e2e:live       # browser story on testnet, owner and holder in two browsers
 ```
 

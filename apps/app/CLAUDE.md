@@ -45,7 +45,8 @@ the form rather than the bottom of the window), and `SubHeader` becomes a left-a
 `lg`. Every page's content is centred at 1440px at most, so a wide window adds margin on both sides. **No phone controls on desktop**: `Keypad` renders a typed amount field there (`AmountField`, with
 the unit, what is available and 10%/50%/Max), a fluid `Segmented` sizes to its labels, and a
 `Button` of size `lg` drops to 44px. The landing (`/`) on desktop is a page (`components/landing/DesktopLanding.tsx`):
-the dashboard's header width, a hero beside a preview, and the tour's three beats as tiles. The
+the dashboard's header width, a hero beside a preview, the tour's three beats as tiles, eight
+features that work on testnet (`FEATURES`), and how to start on testnet (`START`), draft copy all. The
 phone keeps the swiped tour. The desktop Overview is four tiles, a tile per card with its latest payments
 (`OverviewBlocks`), a table of limits, the account's own card on the left, larger and with no panel
 or title (`CardFolderPanel size="large"`), who the cards paid most beside it, then a table of payments; `/cards` on desktop is the same tiles and table. Get paid's form on desktop is Swap's tinted boxes
@@ -135,6 +136,10 @@ refreshes, or a payment would ask for the passkey again while the number is on s
   choice is kept in `eldia.stellar-wallet.v1` (no secret), and `loadOwnerKey` returns the wallet
   first: each digest goes to the wallet as its hex, and each signature is checked again before it
   is sent. Choosing "Open account" or a passkey afterwards forgets the wallet on this browser.
+  With a wallet owner, Add money starts with `WalletMoney`: three steps ticked from the wallet's
+  own balances (test XLM, test USDC, move it in), then Swap's tinted box to move USDC, XLM or EURC
+  from the wallet. Those are whole transactions the wallet signs (`signWalletTransaction`) and pays
+  for; Max on XLM leaves it 5 for its reserve.
 - **Card keys** are generated when a card is issued and leave the device only inside a link fragment
   (`cardLink` / `parseCardLink`). The owner's copy is kept under `eldia.issued.v1` so the share sheet
   can show the link again; a holder's copy under `eldia.held.v1`.

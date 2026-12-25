@@ -39,6 +39,7 @@ import { cardsOf, historyOf, merchantNames, rulesOf, startIndexer } from "./read
 import { recoveryFor, request, signRequest, startRequest } from "./recovery";
 import { jsonable, prepareCall, submitCall } from "./relay";
 import { activity } from "./shape";
+import { fundWallet, prepareFor, submitWalletTx, walletState } from "./walletFunds";
 
 /** The app runs on another origin, so every answer carries CORS headers. */
 const allowed = env.corsOrigin.split(",").map((o) => o.trim());
@@ -350,6 +351,39 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
       } catch (err) {
         return bad((err as Error).message, 429);
       }
+    },
+  },
+
+  /**
+   * A person's own Stellar wallet (G...): what it holds, test XLM for it, and the transactions it
+   * signs itself to trust testnet USDC and EURC and to move money into its Eldia account. The
+   * wallet is the source and pays its own fee; the relayer only builds and forwards.
+   */
+  "/wallet/:address": async (req) => {
+    const address = req.params.address ?? "";
+    if (!StrKey.isValidEd25519PublicKey(address)) return bad("not a Stellar account address");
+    return Response.json(await walletState(address));
+  },
+  "/wallet/:address/fund": {
+    POST: async (req) => {
+      const address = req.params.address ?? "";
+      if (!StrKey.isValidEd25519PublicKey(address)) return bad("not a Stellar account address");
+      return Response.json(await fundWallet(address));
+    },
+  },
+  "/wallet/:address/prepare": {
+    POST: async (req) => {
+      const address = req.params.address ?? "";
+      if (!StrKey.isValidEd25519PublicKey(address)) return bad("not a Stellar account address");
+      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+      return Response.json({ xdr: await prepareFor(address, body) });
+    },
+  },
+  "/wallet/submit": {
+    POST: async (req) => {
+      const body = (await req.json().catch(() => ({}))) as { xdr?: unknown };
+      if (typeof body.xdr !== "string") return bad("xdr is the signed transaction");
+      return Response.json(await submitWalletTx(body.xdr));
     },
   },
 

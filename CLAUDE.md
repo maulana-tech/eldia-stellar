@@ -151,6 +151,8 @@ error names against the Rust and the deployment files.
 - `bun run --cwd apps/api live:wallet`: an account owned by a Stellar wallet (played by stellar-sdk's
   SEP-53 `signMessage`): it pays and issues a card, reads the card's number; another wallet and the
   right key without SEP-53 are refused, balance read back.
+- `bun run --cwd apps/api live:wallet-funds`: a fresh wallet gets test XLM and buys test USDC, moves
+  1.00 USDC and 2 XLM into its account (both sides read back), and four other transactions refused.
 - `bun run --cwd apps/api live:billing`: a subscription card charged by its service, refused a second
   time in the period, charged again after it, refused when frozen.
 - `bun run --cwd apps/app e2e:live`: the browser stories on testnet: cards, approval, passkey,

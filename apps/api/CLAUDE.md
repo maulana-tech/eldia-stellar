@@ -173,6 +173,16 @@ inputs. Calling it again with the same key returns the same address without depl
 `POST /accounts {wallet: "G..."}` does the same for a Stellar wallet: owner `External(verifier_sep53,
 key)`, salt `walletSalt(key)` = `sha256("eldia-wallet" || key)`. Verified by `bun run live:wallet`.
 
+**Money from that wallet** (`src/walletFunds.ts`) is the one place where the relayer is not the
+source: the wallet signs the whole transaction and pays its own fee. `GET /wallet/:G` reads what it
+holds (Horizon), `POST /wallet/:G/fund` asks friendbot for test XLM, `POST /wallet/:G/prepare
+{kind}` builds `buy` (a USDC trustline if missing, then a path payment of XLM for 20 test USDC to
+itself) or `deposit` (a USDC, EURC or XLM SAC `transfer` from the wallet into a card account,
+simulated), and `POST /wallet/submit {xdr}` sends what the wallet signed **only if it is one of
+those shapes** (`kindOf`): anything else is a 400, so the route is not a free broadcaster.
+Verified by `bun run live:wallet-funds`, which also sends a plain payment the network would have
+taken and reads that Eldia, not the network, refused it.
+
 `POST /account/:address/faucet` sends test USDC (path payment from XLM into the relayer, then a
 transfer), once per account per ten minutes, and reads the balance back before answering.
 

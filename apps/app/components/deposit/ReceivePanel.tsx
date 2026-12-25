@@ -1,15 +1,18 @@
 "use client";
 import { formatUsdc } from "@eldia/stellar";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { useWallet } from "../../hooks/useWallet";
 import { explorerTx, requestFaucet } from "../../lib/eldia/api";
+import { loadStellarWallet, type StellarWallet } from "../../lib/stellarWallet";
 import { Button, CopyButton, TransactionStatus } from "../ui";
+import { WalletMoney } from "./WalletMoney";
 
 /**
  * Adding money: the account's address, to receive USDC on Stellar from anywhere, and on testnet a
- * faucet that sends some.
+ * faucet that sends some. An account owned by a Stellar wallet also gets `WalletMoney`: filling
+ * that wallet on testnet, and moving from it into the account.
  *
  * The address is a contract (C...), and that is worth saying. A wallet or exchange that only
  * knows classic accounts (G...) may refuse to send to it; Stellar's own token contract does not
@@ -24,6 +27,13 @@ export function ReceivePanel() {
     | { phase: "done"; hash: string; amount: string }
     | { phase: "failed"; message: string }
   >({ phase: "idle" });
+  // The owner's own Stellar wallet, if that is what owns the account: read after mount, it is
+  // kept in localStorage.
+  const [wallet, setWallet] = useState<StellarWallet | null>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setWallet(loadStellarWallet()));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   if (!address) return null;
 
@@ -40,7 +50,11 @@ export function ReceivePanel() {
 
   return (
     <div>
-      <div className="rounded-card border border-line bg-card p-4 text-center">
+      {/* With a wallet owner, its own money comes first: it is where their testnet funds are. */}
+      {wallet ? <WalletMoney wallet={wallet} account={address} /> : null}
+      <div
+        className={`rounded-card border border-line bg-card p-4 text-center ${wallet ? "mt-6" : ""}`}
+      >
         <div className="mx-auto w-fit rounded-[12px] bg-white p-3">
           <QRCode value={address} size={168} level="Q" title="Your account address" />
         </div>
@@ -59,7 +73,7 @@ export function ReceivePanel() {
 
       <div className="mt-5">
         <h2 className="mx-1 mb-2 text-sm font-medium text-muted lg:mx-0 lg:text-[14px] lg:font-semibold lg:text-ink">
-          Testnet
+          {wallet ? "Or straight into the account" : "Testnet"}
         </h2>
         {state.phase === "done" ? (
           <TransactionStatus

@@ -30,7 +30,7 @@ const ONBOARDING_DONE_KEY = STORAGE.onboardingDone;
 const TOUR: TourScreen[] = [
   {
     title: "Dollars that\nstay dollars",
-    body: "Your account holds USDC on Stellar. Add it from anywhere that sends USDC",
+    body: "Your account holds USDC on Stellar. Open it with a passkey or your own Stellar wallet",
     visual: <BalanceVisual />,
   },
   {
