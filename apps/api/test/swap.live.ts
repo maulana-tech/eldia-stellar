@@ -1,7 +1,7 @@
 // A swap from a card account through Soroswap on testnet, through HTTP only. The owner sells
 // 1 USDC for XLM and back; a card on the same account tries the same swap and is refused, because
 // a card is scoped to the USDC contract and a swap is a call on the router. Balances are read back
-// after each step.
+// after each step. Then USDC to EURC and back, through XLM, and the direct pair refused.
 //
 //   bun run dev            (in one terminal)
 //   bun run live:swap      (in another)
@@ -14,6 +14,7 @@ import {
   newKey,
   relayCall,
   swapArgs,
+  swapPath,
   toHex,
   USDC_UNIT,
 } from "@eldia/stellar";
@@ -41,7 +42,11 @@ const signing = (account: string, ruleId: number, keys: Ed25519[]) => ({
 });
 const balances = async (a: string) => {
   const r = await get(`/account/${a}`);
-  return { usdc: BigInt(r.balance.units), xlm: BigInt(r.xlm.units) };
+  return {
+    usdc: BigInt(r.balance.units),
+    xlm: BigInt(r.xlm.units),
+    eurc: BigInt(r.eurc?.units ?? "0"),
+  };
 };
 const deadline = () => BigInt(Math.floor(Date.now() / 1000) + 600);
 
@@ -149,6 +154,54 @@ check(
   "the XLM swaps back to USDC",
   ret.ok && end.xlm === mid.xlm - got && end.usdc > mid.usdc,
   ret.ok ? `${ret.hash}  usdc ${mid.usdc} -> ${end.usdc}` : JSON.stringify(ret),
+);
+
+// EURC: USDC and the euro meet at XLM, two hops in one call.
+const eq = await get(`/swap/quote?from=usdc&to=eurc&amount=${sell}`);
+const eurcQuoted = BigInt(eq.amountOut ?? "0");
+check(
+  "1 USDC is quoted in EURC through XLM",
+  eurcQuoted > 0n && eq.path?.length === 3 && eq.path?.[1] === dep.xlm_sac,
+  `${eurcQuoted} units`,
+);
+const swapVia = (amount: bigint, min: bigint, path: string[]) =>
+  relayCall(
+    API,
+    {
+      contract: dep.soroswap_router,
+      fn: "swap_exact_tokens_for_tokens",
+      args: swapArgs(amount, min, path, account, deadline()),
+    },
+    signing(account, 0, [owner]),
+    NETWORK.passphrase,
+  );
+const direct = await swapVia(sell, 1n, [dep.usdc_sac, dep.eurc_sac]);
+const afterDirect = await balances(account);
+check(
+  "the direct USDC/EURC pair is refused by the relayer, nothing moved",
+  !direct.ok && afterDirect.usdc === end.usdc && afterDirect.eurc === end.eurc,
+  direct.ok ? "" : "error" in direct ? direct.error : JSON.stringify(direct),
+);
+const toEuro = await swapVia(sell, (eurcQuoted * 99n) / 100n, swapPath("usdc", "eurc"));
+const euro = await balances(account);
+const gotEurc = euro.eurc - end.eurc;
+check(
+  "USDC to EURC: USDC down exactly 1.00, EURC up by at least the minimum, XLM untouched",
+  toEuro.ok &&
+    end.usdc - euro.usdc === sell &&
+    gotEurc >= (eurcQuoted * 99n) / 100n &&
+    euro.xlm === end.xlm,
+  toEuro.ok ? `${toEuro.hash}  eurc +${gotEurc}` : JSON.stringify(toEuro),
+);
+const backQ = BigInt(
+  (await get(`/swap/quote?from=eurc&to=usdc&amount=${gotEurc}`)).amountOut ?? "0",
+);
+const fromEuro = await swapVia(gotEurc, (backQ * 99n) / 100n, swapPath("eurc", "usdc"));
+const last = await balances(account);
+check(
+  "and back: EURC down exactly what came in, USDC up",
+  fromEuro.ok && last.eurc === end.eurc && last.usdc > euro.usdc,
+  fromEuro.ok ? `${fromEuro.hash}  usdc ${euro.usdc} -> ${last.usdc}` : JSON.stringify(fromEuro),
 );
 
 console.log(failures === 0 ? "\nall good" : `\n${failures} failed`);
