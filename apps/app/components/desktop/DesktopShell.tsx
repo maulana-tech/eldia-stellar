@@ -3,6 +3,7 @@ import { type ReactNode, Suspense } from "react";
 import { useIsDesktop } from "../../hooks/useIsDesktop";
 import { DesktopSidebar, DesktopTopBar, TopChip } from "../ui";
 import { AccountMenu } from "./AccountMenu";
+import { AlertsMenu } from "./AlertsMenu";
 import { CardSearch } from "./CardSearch";
 
 /**
@@ -36,7 +37,14 @@ export function DesktopShell({
         <DesktopTopBar
           current={title}
           chips={<TopChip>testnet</TopChip>}
-          account={isDesktop ? <AccountMenu /> : undefined}
+          account={
+            isDesktop ? (
+              <>
+                <AlertsMenu />
+                <AccountMenu />
+              </>
+            ) : undefined
+          }
         />
         {/* Centred at a dashboard's width, so a wide window adds margin on both sides rather than
             stretching every row and leaving a form alone on the left. */}

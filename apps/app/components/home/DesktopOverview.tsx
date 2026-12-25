@@ -18,7 +18,6 @@ import { ActivityDrawer } from "../desktop/ActivityDrawer";
 import { ReceiveDrawer } from "../desktop/ReceiveDrawer";
 import { RecoveryAlert } from "../recovery/RecoveryAlert";
 import { Button, PageHeader, Panel, PanelAction, SectionHead, StatStrip } from "../ui";
-import { Notices } from "./Notices";
 import { CardGrid, LimitsTable, PayeeList, PaymentsTable } from "./OverviewBlocks";
 
 /**
@@ -205,10 +204,6 @@ export function DesktopOverview() {
         />
         <div className="mt-3">
           <PaymentsTable entries={entries} now={now} loading={entriesLoading} />
-        </div>
-
-        <div className="mt-8">
-          <Notices panel />
         </div>
       </div>
 

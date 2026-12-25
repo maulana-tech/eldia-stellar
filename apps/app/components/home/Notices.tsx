@@ -23,9 +23,12 @@ const ago = (at: number, now: number) => {
  */
 export function Notices({
   panel = false,
+  bare = false,
   className = "",
 }: {
   panel?: boolean;
+  /** Only the rows, for the desktop top bar's alerts menu, which has its own title. */
+  bare?: boolean;
   className?: string;
 }) {
   const { address, hydrated } = useWallet();
@@ -54,7 +57,7 @@ export function Notices({
   });
   const list = (q.data ?? []).slice(0, 5);
   if (!address || now === null) return null;
-  if (list.length === 0 && !supported) return null;
+  if (list.length === 0 && !supported && !bare) return null;
 
   const toggle = async () => {
     setBusy(true);
@@ -109,9 +112,15 @@ export function Notices({
           </div>
         </div>
       ))}
+      {bare && list.length === 0 ? (
+        <div className="border-t border-line px-5 py-4 text-[12.5px] text-muted first:border-t-0">
+          Nothing yet. A payment, a refusal or a request for your approval shows here.
+        </div>
+      ) : null}
     </>
   );
 
+  if (bare) return <div className={className}>{body}</div>;
   return panel ? (
     <Panel eyebrow="Alerts" className={className}>
       {body}

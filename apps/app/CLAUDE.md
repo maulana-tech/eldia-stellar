@@ -47,7 +47,7 @@ the unit, what is available and 10%/50%/Max), a fluid `Segmented` sizes to its l
 the dashboard's header width, a hero beside a preview, and the tour's three beats as tiles. The
 phone keeps the swiped tour. The desktop Overview is four tiles, a tile per card with its latest payments
 (`OverviewBlocks`), a table of limits, the account's own card on the left, larger and with no panel
-or title (`CardFolderPanel size="large"`), who the cards paid most beside it, a table of payments, then alerts; `/cards` on desktop is the same tiles and table. Get paid and
+or title (`CardFolderPanel size="large"`), who the cards paid most beside it, then a table of payments; `/cards` on desktop is the same tiles and table. Get paid and
 Report are dashboards too (`wideOnDesktop`): the full column, with figures from `flowSummary`
 and the payments beside the form. On a phone they stay one column. `/agents/map` is a canvas
 (`AgentMapCanvas`, pan and zoom, from `agentMap` in `lib/eldia/agentMap.ts`): the account and any
@@ -134,7 +134,8 @@ the payment and the test fails.
 
 ## Notices
 
-`components/home/Notices.tsx` on Home and the desktop overview: the API's notices, and a switch that
+`components/home/Notices.tsx` on Home on a phone, and on desktop behind the bell in the top bar
+(`AlertsMenu`, `Notices bare`): the API's notices, and a switch that
 registers `public/sw.js` and a push subscription (`lib/push.ts`).
 
 ## Approvals

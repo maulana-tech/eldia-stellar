@@ -11,11 +11,16 @@ export function Dropdown({
   open,
   onClose,
   label,
+  role = "menu",
+  width = "w-[300px]",
   children,
 }: {
   open: boolean;
   onClose: () => void;
   label: string;
+  /** `dialog` for content that is not a list of actions, such as the alerts. */
+  role?: "menu" | "dialog";
+  width?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -36,16 +41,16 @@ export function Dropdown({
     };
   }, [open, onClose]);
 
-  return (
-    <div
-      ref={ref}
-      role="menu"
-      aria-label={label}
-      aria-hidden={!open}
-      className={`absolute right-0 top-[calc(100%+10px)] z-40 w-[300px] rounded-card border border-line bg-card p-1.5 transition-[opacity,transform] duration-150 ${
-        open ? "opacity-100" : "pointer-events-none -translate-y-1.5 opacity-0"
-      }`}
-    >
+  const className = `absolute right-0 top-[calc(100%+10px)] z-40 ${width} rounded-card border border-line bg-card p-1.5 transition-[opacity,transform] duration-150 ${
+    open ? "opacity-100" : "pointer-events-none -translate-y-1.5 opacity-0"
+  }`;
+  // Two literal roles rather than one from a variable, so the label is checked against each.
+  return role === "dialog" ? (
+    <div ref={ref} role="dialog" aria-label={label} aria-hidden={!open} className={className}>
+      {children}
+    </div>
+  ) : (
+    <div ref={ref} role="menu" aria-label={label} aria-hidden={!open} className={className}>
       {children}
     </div>
   );
