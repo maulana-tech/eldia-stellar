@@ -4,6 +4,7 @@ import { useCardAccount } from "../../hooks/useCardAccount";
 import { useNav } from "../../hooks/useNav";
 import { cardHref } from "../../lib/eldia/api";
 import { findCard } from "../../lib/eldia/overview";
+import { useT } from "../../providers/LanguageProvider";
 
 /**
  * The sidebar's search: type a card's name, press Enter, land on that card. Names are matched as
@@ -12,6 +13,7 @@ import { findCard } from "../../lib/eldia/overview";
 export function CardSearch() {
   const { account } = useCardAccount();
   const nav = useNav();
+  const t = useT();
   const [q, setQ] = useState("");
   const [missed, setMissed] = useState(false);
 
@@ -49,8 +51,8 @@ export function CardSearch() {
               setQ(e.target.value);
               setMissed(false);
             }}
-            placeholder="Find a card"
-            aria-label="Find a card"
+            placeholder={t("Find a card")}
+            aria-label={t("Find a card")}
             list="eldia-card-names"
             className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-muted"
           />

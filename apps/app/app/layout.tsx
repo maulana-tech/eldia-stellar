@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { doto, switzer } from "../lib/fonts";
+import { LanguageProvider } from "../providers/LanguageProvider";
 import { QueryProvider } from "../providers/QueryProvider";
 import { ToastProvider } from "../providers/ToastProvider";
 import { WalletProvider } from "../providers/WalletProvider";
@@ -22,7 +23,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-full flex flex-col">
         <QueryProvider>
           <WalletProvider>
-            <ToastProvider>{children}</ToastProvider>
+            <LanguageProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </LanguageProvider>
           </WalletProvider>
         </QueryProvider>
       </body>

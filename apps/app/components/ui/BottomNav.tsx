@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { useT } from "../../providers/LanguageProvider";
 
-const TABS = [
+export const TABS = [
   { href: "/home", label: "Home", icon: <path d="M4 11l8-7 8 7M6 10v9h12v-9" /> },
   {
     href: "/cards",
@@ -47,22 +48,23 @@ function Icon({ children }: { children: ReactNode }) {
 
 export function BottomNav() {
   const path = usePathname();
+  const t = useT();
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(72px+env(safe-area-inset-bottom))] items-start justify-around border-t border-line bg-bg px-6 pt-2 pb-[env(safe-area-inset-bottom)]"
     >
-      {TABS.map((t) => {
-        const active = path === t.href;
+      {TABS.map((tab) => {
+        const active = path === tab.href;
         return (
           <Link
-            key={t.href}
-            href={t.href}
+            key={tab.href}
+            href={tab.href}
             aria-current={active ? "page" : undefined}
             className={`flex h-[52px] flex-col items-center justify-center gap-[3px] px-[18px] text-[11px] font-medium transition-colors ${active ? "text-ink" : "text-faint hover:text-muted"}`}
           >
-            <Icon>{t.icon}</Icon>
-            {t.label}
+            <Icon>{tab.icon}</Icon>
+            {t(tab.label)}
           </Link>
         );
       })}

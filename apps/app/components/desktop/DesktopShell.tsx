@@ -1,6 +1,7 @@
 "use client";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { useIsDesktop } from "../../hooks/useIsDesktop";
+import { useT } from "../../providers/LanguageProvider";
 import { DesktopSidebar, DesktopTopBar, TopChip } from "../ui";
 import { AccountMenu } from "./AccountMenu";
 import { AlertsMenu } from "./AlertsMenu";
@@ -32,6 +33,7 @@ export function DesktopShell({
   children: ReactNode;
 }) {
   const isDesktop = useIsDesktop();
+  const t = useT();
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     const frame = requestAnimationFrame(() =>
@@ -51,7 +53,7 @@ export function DesktopShell({
       </Suspense>
       <div className={`min-w-0 flex-1 ${columnClassName} lg:px-0 lg:pb-0 lg:pt-0`}>
         <DesktopTopBar
-          current={title}
+          current={t(title)}
           leading={<SidebarToggle collapsed={collapsed} onToggle={toggle} />}
           chips={<TopChip>testnet</TopChip>}
           account={
@@ -75,11 +77,12 @@ export function DesktopShell({
 
 /** Folds the sidebar to icons, or opens it again. */
 function SidebarToggle({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={onToggle}
-      aria-label={collapsed ? "Open the sidebar" : "Close the sidebar"}
+      aria-label={t(collapsed ? "Open the sidebar" : "Close the sidebar")}
       aria-expanded={!collapsed}
       className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] text-ink-2 transition-colors hover:bg-pill"
     >

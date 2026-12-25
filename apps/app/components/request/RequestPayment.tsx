@@ -133,29 +133,27 @@ export function RequestPayment() {
             </>
           )}
           {request ? null : (
-            <>
-              <div className="mt-auto pt-5 lg:mt-3 lg:pt-0">
-                <Button
-                  disabled={!account || entered <= 0n || starting}
-                  onClick={async () => {
-                    if (!account) return;
-                    setStarting(true);
-                    // The ledger now, so an earlier payment of the same amount is not taken for
-                    // this one.
-                    const cfg = await getConfig();
-                    setStarting(false);
-                    setRequest({
-                      to: account.address,
-                      amount: entered,
-                      note: note.trim(),
-                      since: cfg.ok ? cfg.value.latestLedger : 0,
-                    });
-                  }}
-                >
-                  {starting ? "Preparing…" : `Ask for ${formatUsdc(entered)} USDC`}
-                </Button>
-              </div>
-            </>
+            <div className="mt-auto pt-5 lg:mt-3 lg:pt-0">
+              <Button
+                disabled={!account || entered <= 0n || starting}
+                onClick={async () => {
+                  if (!account) return;
+                  setStarting(true);
+                  // The ledger now, so an earlier payment of the same amount is not taken for
+                  // this one.
+                  const cfg = await getConfig();
+                  setStarting(false);
+                  setRequest({
+                    to: account.address,
+                    amount: entered,
+                    note: note.trim(),
+                    since: cfg.ok ? cfg.value.latestLedger : 0,
+                  });
+                }}
+              >
+                {starting ? "Preparing…" : `Ask for ${formatUsdc(entered)} USDC`}
+              </Button>
+            </div>
           )}
         </div>
 

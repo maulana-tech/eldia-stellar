@@ -7,6 +7,7 @@ import { Button, Toast } from "../../../components/ui";
 import { useNav } from "../../../hooks/useNav";
 import { useRedirectDesktopToHome } from "../../../hooks/useRedirectDesktopToHome";
 import { useWallet } from "../../../hooks/useWallet";
+import { useT } from "../../../providers/LanguageProvider";
 
 const truncate = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)}`;
 const mobilePanel =
@@ -15,6 +16,7 @@ const mobilePanel =
 
 export default function AccountPage() {
   const nav = useNav();
+  const t = useT();
   const { address, disconnect } = useWallet();
   const [toast, setToast] = useState<{ message: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -115,6 +117,43 @@ export default function AccountPage() {
               </svg>
             </button>
           </div>
+        </section>
+
+        <section className="mt-5">
+          <button type="button" onClick={() => nav.forward("/settings")} className={mobilePanel}>
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6" />
+              <path d="M4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" />
+            </svg>
+            <span className="min-w-0 grow">
+              <span className="block font-semibold">{t("Settings")}</span>
+              <span className="block text-[12.5px] text-muted">{t("Language")}</span>
+            </span>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              className="shrink-0 text-muted"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
         </section>
 
         <section className="mt-5">

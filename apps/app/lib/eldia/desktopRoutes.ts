@@ -19,6 +19,7 @@ export function rendersOnDesktop(path: string): boolean {
     path === "/withdraw" ||
     path === "/cards/new" ||
     path === "/contacts" ||
+    path === "/settings" ||
     /^\/cards\/\d+$/.test(path)
   );
 }
@@ -58,6 +59,7 @@ export function desktopTitle(path: string): string {
       "/agents": "Agents",
       "/agents/map": "Agent map",
       "/withdraw": "Cash out",
+      "/settings": "Settings",
     }[path] ?? ""
   );
 }

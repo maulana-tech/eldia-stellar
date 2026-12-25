@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
+import { useT } from "../../providers/LanguageProvider";
 
 /**
  * The desktop navigation: a white column the full height of the window with a hairline on its
@@ -47,7 +48,7 @@ const icon = (d: string) => (
   </svg>
 );
 
-const GROUPS: { heading: string; items: Item[] }[] = [
+export const GROUPS: { heading: string; items: Item[] }[] = [
   {
     heading: "Money",
     items: [
@@ -128,6 +129,19 @@ const GROUPS: { heading: string; items: Item[] }[] = [
       },
     ],
   },
+  {
+    heading: "Account",
+    items: [
+      {
+        href: "/settings",
+        label: "Settings",
+        icon: icon(
+          "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1",
+        ),
+        match: (p) => p === "/settings",
+      },
+    ],
+  },
 ];
 
 export function DesktopSidebar({
@@ -140,6 +154,7 @@ export function DesktopSidebar({
 }) {
   const path = usePathname();
   const panel = useSearchParams().get("panel");
+  const t = useT();
   return (
     <aside
       className={`hidden shrink-0 transition-[width] duration-200 lg:block ${collapsed ? "w-16" : "w-64"}`}
@@ -173,10 +188,10 @@ export function DesktopSidebar({
           {GROUPS.map((g) => (
             <div key={g.heading}>
               {collapsed ? (
-                <p className="sr-only">{g.heading}</p>
+                <p className="sr-only">{t(g.heading)}</p>
               ) : (
                 <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
-                  {g.heading}
+                  {t(g.heading)}
                 </p>
               )}
               <ul>
@@ -187,7 +202,7 @@ export function DesktopSidebar({
                       <Link
                         href={item.href}
                         aria-current={active ? "page" : undefined}
-                        title={collapsed ? item.label : undefined}
+                        title={collapsed ? t(item.label) : undefined}
                         className={`flex h-9 items-center gap-2.5 rounded-[8px] text-[14px] transition-colors ${
                           collapsed ? "justify-center px-0" : "px-2.5"
                         } ${
@@ -197,7 +212,7 @@ export function DesktopSidebar({
                         }`}
                       >
                         {item.icon}
-                        <span className={collapsed ? "sr-only" : ""}>{item.label}</span>
+                        <span className={collapsed ? "sr-only" : ""}>{t(item.label)}</span>
                       </Link>
                     </li>
                   );

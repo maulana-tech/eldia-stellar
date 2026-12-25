@@ -34,7 +34,7 @@ of them reach a phone. Three radii only (the figure tiles' 28px aside): 8px for 
 (`rounded-card`) for a surface, 16px (`rounded-t-sheet`) for a sheet. `rounded-full` is for shapes
 that are round in fact: a switch, an avatar, a status dot, a progress bar. The card artwork
 (`CardArtwork`, the card folder) is the one exception and keeps its finish. Desktop is a sidebar of
-places (Overview, Activity, Swap, Cards, Agents, Agent map, Get paid, Report, Trusted contacts) beside the page,
+places (Overview, Activity, Swap, Cards, Agents, Agent map, Get paid, Report, Trusted contacts, Settings) beside the page,
 with a card search on top; it folds to a rail of icons from the top bar's first button
 (`eldia.sidebar.v1`). Swap is the one action listed there, Lana's choice; the others (Send,
 Add money, New card) sit on the page, not in the sidebar. **Every signed-in page is
@@ -77,7 +77,18 @@ Routes:
 | `/agents`                                 | every agent card's spending, per card, per service and per day                         |
 | `/agents/map`                             | **desktop only**: a canvas of the agent cards, their money, payments and services      |
 | `/withdraw`                               | cash out: SEP-45 sign-in to the anchor, its SEP-24 screen in a popup, then the USDC    |
+| `/settings`                               | the language: English, Chinese, Indonesian, Japanese, Korean, French                   |
 | `/report`                                 | **read only**, outside `AuthGate`: `/report#<account>`, CSV. No names, no numbers      |
+
+## Languages
+
+`lib/i18n/messages.ts` holds the words in six languages, keyed by the English, and
+`providers/LanguageProvider.tsx` the choice (`useT()`, kept in `eldia.lang.v1`, read after mount so
+the server's HTML is English, and set on `<html lang>`). **Only the shell is translated**: the
+sidebar, the bottom tabs, the top bar, the card search, the alerts bell and `/settings`, which says
+so in the chosen language. Every translation is a draft for Lana. `lib/i18n/__tests__` reads the
+sidebar's `GROUPS`, the tabs' `TABS` and `desktopTitle` and fails if any of their words has no
+translation, so a new place cannot stay English in five languages unnoticed.
 
 ## Keys live in the browser
 

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useT } from "../../providers/LanguageProvider";
 import { Notices } from "../home/Notices";
 import { Dropdown } from "../ui/Dropdown";
 
@@ -9,11 +10,12 @@ import { Dropdown } from "../ui/Dropdown";
  */
 export function AlertsMenu() {
   const [open, setOpen] = useState(false);
+  const t = useT();
   return (
     <div className="relative">
       <button
         type="button"
-        aria-label="Alerts"
+        aria-label={t("Alerts")}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
         className={`grid h-8 w-8 place-items-center rounded-[8px] border border-line bg-card text-ink-2 transition-colors hover:bg-pill ${
@@ -38,11 +40,11 @@ export function AlertsMenu() {
       <Dropdown
         open={open}
         onClose={() => setOpen(false)}
-        label="Alerts"
+        label={t("Alerts")}
         role="dialog"
         width="w-[380px]"
       >
-        <h2 className="px-3.5 pb-2 pt-3 text-[14px] font-semibold">Alerts</h2>
+        <h2 className="px-3.5 pb-2 pt-3 text-[14px] font-semibold">{t("Alerts")}</h2>
         <div className="max-h-[420px] overflow-y-auto rounded-[8px] border border-line">
           {open ? <Notices bare /> : null}
         </div>
