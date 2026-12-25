@@ -181,19 +181,10 @@ export function DesktopOverview() {
           </>
         ) : null}
 
-        <SectionHead
-          title="Recent payments"
-          href="/home?panel=activity"
-          link="All activity"
-          className="mt-8"
-        />
-        <div className="mt-3">
-          <PaymentsTable entries={entries} now={now} loading={entriesLoading} />
-        </div>
-
+        {/* Who the cards paid and the account's own card, side by side above the payments. */}
         <div className="mt-8 grid items-start gap-4 lg:grid-cols-3">
-          <Notices panel />
           <Panel
+            className="lg:col-span-2"
             eyebrow="Paid most"
             sub="Who the cards paid this week"
             action={<PanelAction href="/reports">Report</PanelAction>}
@@ -213,6 +204,20 @@ export function DesktopOverview() {
               <CardFolderPanel account={account} />
             </div>
           </section>
+        </div>
+
+        <SectionHead
+          title="Recent payments"
+          href="/home?panel=activity"
+          link="All activity"
+          className="mt-8"
+        />
+        <div className="mt-3">
+          <PaymentsTable entries={entries} now={now} loading={entriesLoading} />
+        </div>
+
+        <div className="mt-8">
+          <Notices panel />
         </div>
       </div>
 
