@@ -1,7 +1,8 @@
-import { formatUsdc, isStellarAddress, MERCHANTS, NETWORK } from "@eldia/stellar";
+import { CCTP, formatUsdc, isStellarAddress, MERCHANTS, NETWORK } from "@eldia/stellar";
 import { faucet, findPasskeyAccount, openAccount, openPasskeyAccount } from "./accounts";
 import { approval, approvalsFor, approve, decline, startApproval } from "./approvals";
 import { issueCard } from "./card";
+import { cctpFee, cctpOutbound, cctpReceive } from "./cctp";
 import {
   balanceOf,
   eurcBalanceOf,
@@ -106,6 +107,30 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
     const path = from === "usdc" ? [dep.usdc_sac, dep.xlm_sac] : [dep.xlm_sac, dep.usdc_sac];
     const out = await quote(BigInt(amount), path);
     return Response.json({ from, amountIn: amount, amountOut: out.toString(), path });
+  },
+
+  /** Circle's CCTP: the fee to forward a burn, where a burn stands, and receiving one. */
+  "/cctp/fee": async (req) => {
+    const q = new URL(req.url).searchParams;
+    const domain = Number(q.get("domain"));
+    const amount = q.get("amount") ?? "";
+    if (!/^[1-9]\d{0,18}$/.test(amount)) return bad("amount is base units");
+    return Response.json(await cctpFee(BigInt(amount), domain));
+  },
+  "/cctp/out/:domain/:hash": async (req) => {
+    const hash = req.params.hash ?? "";
+    if (!/^[0-9a-f]{64}$/.test(hash)) return bad("hash is a Stellar transaction hash");
+    return Response.json(await cctpOutbound(Number(req.params.domain), hash));
+  },
+  "/cctp/receive": {
+    POST: async (req) => {
+      const body = (await req.json().catch(() => ({}))) as { domain?: unknown; hash?: unknown };
+      if (typeof body.domain !== "number") return bad("domain is a CCTP domain number");
+      if (typeof body.hash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(body.hash))
+        return bad("hash is the burn's transaction hash on the other chain, 0x and 64 hex");
+      const r = await cctpReceive(body.domain, body.hash);
+      return Response.json(r, { status: r.status === "pending" ? 202 : 200 });
+    },
   },
 
   "/accounts/passkey/:salt": async (req) => {
@@ -234,6 +259,9 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
       ...pocketNames,
       [relayer.publicKey(), "Test USDC faucet"],
       [dep.soroswap_usdc_xlm_pair, "Soroswap, converted"],
+      // CCTP: a burn is a transfer to Circle's TokenMessengerMinter, an arrival one from the forwarder.
+      [CCTP.tokenMessengerMinter, "To another chain, through Circle"],
+      [CCTP.forwarder, "From another chain, through Circle"],
     ]);
     const own = new Set([address, ...pockets]);
     const items = reads

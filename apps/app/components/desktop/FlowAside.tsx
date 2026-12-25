@@ -13,7 +13,13 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 /** Which form screens get the column beside them on desktop, and what goes in it. */
 export function asideFor(path: string): "account" | "cards" | null {
   if (path === "/cards/new") return "cards";
-  if (path === "/send" || path === "/swap" || path === "/withdraw" || path === "/contacts") {
+  if (
+    path === "/send" ||
+    path === "/swap" ||
+    path === "/withdraw" ||
+    path === "/contacts" ||
+    path === "/chains"
+  ) {
     return "account";
   }
   return null;

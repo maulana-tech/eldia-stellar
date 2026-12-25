@@ -101,6 +101,12 @@ export function MoreSheet({
           onClick={() => go("/swap")}
         />
         <Row
+          icon={icon("M4 12h16M14 6l6 6-6 6M10 6 4 12l6 6")}
+          title="Other chains"
+          description="USDC to and from Ethereum, Base and Arc, through Circle"
+          onClick={() => go("/chains")}
+        />
+        <Row
           icon={icon("M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18")}
           title="Cash out"
           description="USDC to a bank account, through an anchor"

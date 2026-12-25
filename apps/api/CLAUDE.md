@@ -27,7 +27,9 @@ relayer authorising something itself:
   (`add_context_rule`, `remove_context_rule`, `update_context_rule_name`,
   `update_context_rule_valid_until`), and recovery (`start_recovery`, `recover` on the account,
   `cancel` on `recovery_policy`), and Soroswap's `swap_exact_tokens_for_tokens` with a one-hop
-  USDC/XLM path whose `to` is a card account. "A card account" means its wasm hash is one of ours
+  USDC/XLM path whose `to` is a card account, and Circle's CCTP: a USDC `approve` whose spender
+  is the TokenMessengerMinter, and its `deposit_for_burn_with_hook` burning USDC to a chain Circle
+  forwards to, with Circle's forwarding hook and no destination caller. "A card account" means its wasm hash is one of ours
   (`isCardAccount`: the current one or `card_account_wasm_previous`, since accounts keep the code
   they were deployed with), so the relayer will not pay to move funds for an arbitrary contract.
 - **Fees are capped** at 5,000,000 stroops per call.
@@ -80,6 +82,18 @@ keeps its wait, and the new device asks again. Verified on testnet by `bun run l
 The app sends a minimum 1% under it, so a price that moved further is refused by the router
 (`#507`), never broadcast. `GET /account/:address` includes `xlm` beside `balance`. Verified by
 `bun run live:swap`.
+
+## Other chains (CCTP)
+
+`src/cctp.ts`, with the encoding in `@eldia/stellar` (`cctp.ts`). `GET /cctp/fee?domain&amount` is
+Circle's quote as a `max_fee` in base units; `GET /cctp/out/:domain/:hash` is where a burn from an
+account stands (attested, minted over there, the mint's transaction). `POST /cctp/receive
+{domain, hash}` takes a burn on another chain: 202 while Circle has not attested it; then the
+message is read (its recipient and caller must be the forwarder, its hook must name a card
+account), the nonce is read from the MessageTransmitter (`is_nonce_used`, so a second receive is a
+plain 400), and the relayer calls `mint_and_forward` as itself. The forwarder needs no signature,
+so that call is the relayer's own, like the faucet. Amounts on CCTP have six decimals; a burn takes
+a multiple of ten base units (`cctpAmount`). Verified by `bun run live:cctp`.
 
 ## Reads
 

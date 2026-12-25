@@ -1,4 +1,10 @@
-import { credentialAddress, isStellarAddress } from "@eldia/stellar";
+import {
+  CCTP,
+  CCTP_CHAINS,
+  credentialAddress,
+  FORWARD_HOOK,
+  isStellarAddress,
+} from "@eldia/stellar";
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import { isCardAccount, prepare, RelayError, submit } from "./chain";
 import { dep } from "./env";
@@ -33,6 +39,42 @@ function isSwapPath(path: unknown): boolean {
   return (path[0] === a && path[1] === b) || (path[0] === b && path[1] === a);
 }
 
+const bytesOf = (v: unknown) => (v instanceof Uint8Array ? v : null);
+const equal = (a: Uint8Array | null, b: Uint8Array) =>
+  a !== null && a.length === b.length && a.every((x, i) => x === b[i]);
+
+/**
+ * A burn for another chain through Circle's CCTP: USDC only, to a chain Circle forwards to, with
+ * Circle's forwarding hook and nobody named as the caller. Anything else could mint where nobody
+ * submits it, and the USDC would be burned with nothing on the other side.
+ */
+function checkCctpBurn(call: Call, arg: (i: number) => unknown): void {
+  if (arg(4) !== dep.usdc_sac) throw new RelayError("CCTP burns USDC only");
+  const domain = Number(arg(2));
+  if (!CCTP_CHAINS.some((c) => c.domain === domain))
+    throw new RelayError(`Circle does not forward to domain ${domain} from here`);
+  if (!equal(bytesOf(arg(5)), new Uint8Array(32)))
+    throw new RelayError("a forwarded burn names no destination caller");
+  if (!equal(bytesOf(arg(8)), FORWARD_HOOK))
+    throw new RelayError("a burn from here carries Circle's forwarding hook");
+  if (call.args.length !== 9)
+    throw new RelayError("deposit_for_burn_with_hook takes nine arguments");
+}
+
+const isCctpCall = (call: Call) =>
+  (call.contract === dep.usdc_sac && call.fn === "approve") ||
+  (call.contract === CCTP.tokenMessengerMinter && call.fn === "deposit_for_burn_with_hook");
+
+/** The account paying in a CCTP call, once the call is one the relayer pays for. */
+function cctpAccount(call: Call, arg: (i: number) => unknown): unknown {
+  // An allowance for Circle's TokenMessengerMinter, and nobody else: the first half of a burn.
+  if (call.fn === "approve") {
+    if (arg(1) !== CCTP.tokenMessengerMinter)
+      throw new RelayError("the relayer pays for an allowance to Circle's CCTP only");
+  } else checkCctpBurn(call, arg);
+  return arg(0);
+}
+
 export async function checkCall(call: Call): Promise<void> {
   const arg = (i: number) => {
     const v = call.args[i];
@@ -51,6 +93,7 @@ export async function checkCall(call: Call): Promise<void> {
   // Pay a merchant in its own asset. The card's limits and merchants are card_policy's to check.
   else if (call.contract === dep.merchant_pay && call.fn === "pay") account = arg(0);
   else if (call.contract === dep.recovery_policy && call.fn === "cancel") account = arg(0);
+  else if (isCctpCall(call)) account = cctpAccount(call, arg);
   else if (call.contract === dep.soroswap_router && call.fn === "swap_exact_tokens_for_tokens") {
     // Between the account's two assets only, so the fee payer is not a router for any token.
     const path = arg(2);
@@ -68,7 +111,8 @@ export function parseCall(body: unknown): Call {
   if (!isStellarAddress(b.contract) || !b.contract.startsWith("C"))
     throw new RelayError("bad contract");
   if (typeof b.fn !== "string" || !/^[a-z_]{1,32}$/.test(b.fn)) throw new RelayError("bad fn");
-  if (!Array.isArray(b.args) || b.args.length > 8) throw new RelayError("bad args");
+  // Nine: a CCTP burn with its hook is the longest call the relayer pays for.
+  if (!Array.isArray(b.args) || b.args.length > 9) throw new RelayError("bad args");
   const args = b.args.map((a) => {
     if (typeof a !== "string") throw new RelayError("args are base64 XDR");
     return xdr.ScVal.fromXDR(a, "base64");

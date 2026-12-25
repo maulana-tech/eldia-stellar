@@ -1,5 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { TESTNET as dep, i128, merchantPayArgs, scAddr, swapArgs } from "@eldia/stellar";
+import {
+  CCTP,
+  cctpApproveArgs,
+  cctpBurnArgs,
+  TESTNET as dep,
+  i128,
+  merchantPayArgs,
+  scAddr,
+  scBytes,
+  swapArgs,
+} from "@eldia/stellar";
 import { checkCall, parseAuth, parseCall } from "../src/relay";
 
 const SAC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
@@ -23,7 +33,7 @@ describe("parseCall", () => {
     ).toThrow();
     expect(() => parseCall({ contract: SAC, fn: "Transfer!", args: [] })).toThrow();
     expect(() =>
-      parseCall({ contract: SAC, fn: "transfer", args: Array(9).fill("AAAAAQ==") }),
+      parseCall({ contract: SAC, fn: "transfer", args: Array(10).fill("AAAAAQ==") }),
     ).toThrow();
   });
   test("a call has to carry signed auth", () => {
@@ -66,6 +76,46 @@ describe("checkCall: merchant_pay", () => {
     // A policy contract is not a card account, so its "payment" does not ride on our fees.
     await expect(checkCall({ contract: dep.merchant_pay, fn: "pay", args })).rejects.toThrow(
       "not a card account",
+    );
+  });
+});
+
+describe("checkCall: CCTP", () => {
+  // Refused before anything is read from the network, so these need no RPC.
+  const burn = (o: Partial<{ domain: number; usdc: string }> = {}) => ({
+    contract: CCTP.tokenMessengerMinter,
+    fn: "deposit_for_burn_with_hook",
+    args: cctpBurnArgs({
+      account: dep.card_policy,
+      usdc: o.usdc ?? dep.usdc_sac,
+      amount: 10_000_000n,
+      domain: o.domain ?? 6,
+      recipient: "0x00000000000000000000000000000000000000ab",
+      maxFee: 600_000n,
+    }),
+  });
+  test("an allowance for Circle's TokenMessengerMinter only", async () => {
+    const approve = {
+      contract: dep.usdc_sac,
+      fn: "approve",
+      args: cctpApproveArgs(dep.card_policy, 1n, 1),
+    };
+    approve.args[1] = scAddr(dep.merchant_pay);
+    await expect(checkCall(approve)).rejects.toThrow("allowance to Circle's CCTP only");
+  });
+  test("a burn of USDC, to a chain Circle forwards to, with the forwarding hook, nobody as caller", async () => {
+    await expect(checkCall(burn({ usdc: dep.eurc_sac }))).rejects.toThrow("USDC only");
+    await expect(checkCall(burn({ domain: 5 }))).rejects.toThrow("does not forward to domain 5");
+    const caller = burn();
+    caller.args[5] = scBytes(new Uint8Array(32).fill(1));
+    await expect(checkCall(caller)).rejects.toThrow("no destination caller");
+    const hook = burn();
+    hook.args[8] = scBytes(new Uint8Array(32));
+    await expect(checkCall(hook)).rejects.toThrow("forwarding hook");
+  });
+  test("no other TokenMessengerMinter function rides on the fee payer", async () => {
+    await expect(checkCall({ ...burn(), fn: "deposit_for_burn" })).rejects.toThrow(
+      "does not pay for deposit_for_burn",
     );
   });
 });

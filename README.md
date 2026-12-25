@@ -187,7 +187,30 @@ RPC before it answers. One payment buys one answer.
 The public facilitator at x402.org accepts a card's payment as far as simulation (the card's
 signature and `card_policy` both pass), then declines it on its fee ceiling: a card payment costs
 about 294,000 stroops, because the account runs the card's rules, and that facilitator stops at
-50,000. A facilitator with a higher ceiling settles it unchanged.
+50,000. Raising the ceiling is not enough. The x402 Foundation's own facilitator code
+(`@x402/stellar` 2.35, the exact scheme), run with a ceiling of 1,000,000, then refuses the same
+payment with `invalid_exact_stellar_payload_event_not_transfer`: it allows no contract event but the
+token's `transfer`, and `card_policy` publishes `card_spent` on every payment, which is how the app
+knows which card paid. So a card payment settles through Eldia's relayer today, not through a
+reference facilitator.
+
+### USDC to and from other chains
+
+Circle's CCTP (version 2) is live on Stellar testnet as domain 27. The owner sends USDC out from
+**Other chains**: an allowance for Circle's TokenMessengerMinter and a burn with Circle's forwarding
+hook, two signed calls, after which Circle mints on Ethereum Sepolia, Base Sepolia or Arc testnet
+itself and keeps its fee (about 0.05 USDC, quoted before signing) from what it mints. Nobody needs
+gas on the other chain. USDC comes in the other way: a burn on another chain names Circle's
+forwarder and the account, and once Circle has attested it the relayer calls `mint_and_forward`,
+which mints and hands the USDC to the account in one call. The relayer pays for a burn only with the
+forwarding hook and nobody named as the caller, so USDC is never burned where nobody will mint it.
+
+```bash
+bun run --cwd apps/api live:cctp
+# 2 USDC from an account to Arc testnet, minted there by Circle and read back exactly, less the fee
+# Circle reports it kept; then 1 USDC burned on Arc back to the account (Arc's gas is USDC, so what
+# arrived pays for it), completed by the relayer, read back, and refused when received twice
+```
 
 A service billing a subscription card, the same way:
 
@@ -210,6 +233,7 @@ bun run --cwd apps/api live:pockets   # a card with its own balance spends only 
 bun run --cwd apps/api live:anchor    # SEP-45 sign-in to the test anchor and a SEP-24 withdrawal
 bun run --cwd apps/api live:billing   # a subscription: charged, refused twice a period, charged again
 bun run --cwd apps/api live:x402      # an agent card pays over x402 v2 until its budget is refused
+bun run --cwd apps/api live:cctp      # USDC to Arc through Circle's CCTP and back, read on both chains
 bun run --cwd apps/app e2e:live       # browser story on testnet, owner and holder in two browsers
 ```
 
@@ -241,8 +265,11 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
 - **Shops are paid in USDC or XLM only, and converting is between those two.** Those are the pair with testnet liquidity on
   Soroswap; the USDC/EURC pool there is close to empty.
 - **The agent's API is ours, and its facilitator is Eldia's relayer by default.** It speaks x402 v2
-  and takes any facilitator, but the public one at x402.org caps fees at 50,000 stroops and a card
-  payment costs about 294,000.
+  and takes any facilitator, but the reference one refuses a card payment twice over: on its
+  default fee ceiling, and, with that raised, on `card_policy`'s own `card_spent` event, since it
+  allows the token's `transfer` and nothing else.
+- **Bringing USDC in from another chain needs someone to burn it there.** The app shows the values
+  a burn must carry and completes it; it has no EVM wallet of its own to start one.
 - **Bank withdrawal is through the test anchor only**, whose bank is pretend. QRIS payout and a
   deposit from a bank are not built. A withdrawal whose anchor asks for a text or hash memo cannot
   be paid from a contract account, and the screen says so.

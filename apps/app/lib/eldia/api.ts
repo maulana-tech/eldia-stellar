@@ -244,6 +244,25 @@ export const openPocket = (address: string) =>
   request<{ address: string; hash: string }>(`/account/${address}/pockets`, post());
 
 /** The ledger the network is on now. Card expiry is kept as a ledger sequence, not a time. */
+/** Circle's CCTP, through the API: the fee, where a burn from here stands, receiving one. */
+export const getCctpFee = (domain: number, amount: bigint) =>
+  request<{ maxFee: string }>(`/cctp/fee?domain=${domain}&amount=${amount}`);
+
+export type CctpOut = {
+  attested: boolean;
+  minted: boolean;
+  mintTx: string | null;
+  mintUrl: string | null;
+};
+export const getCctpOut = (domain: number, hash: string) =>
+  request<CctpOut>(`/cctp/out/${domain}/${hash}`);
+
+export type CctpIn =
+  | { status: "pending" }
+  | { status: "received"; hash: string; account: string; amount: string };
+export const receiveCctp = (domain: number, hash: string) =>
+  request<CctpIn>("/cctp/receive", post({ domain, hash }));
+
 export const getConfig = () =>
   request<{ relayer: string; latestLedger: number; vapidPublicKey?: string }>("/config");
 

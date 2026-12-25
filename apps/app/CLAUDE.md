@@ -77,6 +77,7 @@ Routes:
 | `/agents`                                 | every agent card's spending, per card, per service and per day                         |
 | `/agents/map`                             | **desktop only**: a canvas of the agent cards, their money, payments and services      |
 | `/withdraw`                               | cash out: SEP-45 sign-in to the anchor, its SEP-24 screen in a popup, then the USDC    |
+| `/chains`                                 | USDC to and from other chains through Circle's CCTP: send out, and bring a burn in     |
 | `/settings`                               | the language: English, Chinese, Indonesian, Japanese, Korean, French                   |
 | `/report`                                 | **read only**, outside `AuthGate`: `/report#<account>`, CSV. No names, no numbers      |
 

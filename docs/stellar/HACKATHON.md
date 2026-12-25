@@ -126,6 +126,13 @@ hashes to the hash above.
   with `invalid_exact_stellar_payload_fee_exceeds_maximum`: 293,686 stroops against a 50,000
   ceiling. The provider takes `FACILITATOR_URL`; by default the relayer settles, and the provider
   reads the transfer back. `bun run --cwd apps/api live:x402`.
+  **Checked again 2026-12-25 with the reference facilitator self-hosted** (`@x402/stellar` 2.35,
+  `ExactStellarScheme` with `maxTransactionFeeStroops: 1_000_000`): the fee passes, then verify
+  refuses with `invalid_exact_stellar_payload_event_not_transfer`. `validateSimulationEvents`
+  returns that for any contract event whose first topic is not `transfer`, and `card_policy`
+  publishes `card_spent` on each payment. An OpenZeppelin API key would not change it if their
+  facilitator runs the same checks (not verified). Not shipped: a facilitator that cannot settle a
+  card payment is no use here.
 - QR format: our own `/pay#` link, not SEP-7, because SEP-7 assumes a classic account.
 - A browser passkey signature through `verifier_webauthn`: checked by `e2e/passkey.live.spec.ts`.
 - [VERIFY] Gaian sandbox for Stellar.
@@ -134,6 +141,9 @@ hashes to the hash above.
   history reads them.
 - EURC on Soroswap testnet: **checked 2026-12-24.** 100 XLM quoted 0.000011 EURC. Not used for
   conversion; EURC is shown and sent when an account holds some (Circle's faucet).
+  The classic DEX was **checked 2026-12-25**: a strict-send path from 100 XLM finds 0.0000102 EURC,
+  and from 10 USDC 0.0000005. So the relayer cannot buy EURC the way it buys USDC for the faucet;
+  Circle's faucet (a browser and a captcha) is the only source on testnet.
 - A card paying a shop in XLM in one transaction: **built and checked 2026-12-24** with
   `merchant_pay` (`live:merchant-pay`, the demo's persona 4, `e2e/cardtools.live.spec.ts`). The
   earlier "two transactions" limit is gone: the swap's output goes to `merchant_pay`, which forwards
@@ -144,8 +154,15 @@ hashes to the hash above.
   signature expiry at 0 for the client to set (the anchor's own entry carries one). The withdrawal
   asks for an id memo; a contract account pays it to the muxed address, and the anchor reports
   `completed` (`live:anchor`, `e2e/withdraw.live.spec.ts`).
-- CCTP: **live on Stellar testnet as domain 27** (Circle's TokenMessengerMinter, MessageTransmitter,
-  CctpForwarder). Not built: testing it needs an EVM testnet wallet holding USDC.
+- CCTP: **built and checked 2026-12-25.** Stellar testnet is domain 27; Circle's TokenMessengerMinter
+  `CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP`, MessageTransmitter
+  `CBJ6MTCKKZG73PMDZCJMSFRD7DQEMI4FKDH7CGDSV4W6FHCRBCQAVVJY`, CctpForwarder
+  `CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ` (interfaces read with
+  `stellar contract info interface`). Its USDC is our `usdc_sac`. Circle forwards from Stellar to
+  domains 0, 6 and 26 (fees from `iris-api-sandbox.circle.com/v2/burn/USDC/fees/27/<d>?forward=true`,
+  about 0.05 USDC), so no EVM wallet is needed to send out. Arc testnet's gas is USDC, which made
+  the way back testable without a faucet: `live:cctp` sends 2 USDC to Arc, then burns 1 back.
+  Arc attested at the finalized threshold (2000) although 1000 was asked, about half an hour.
 - Recurring payments: **not built, Lana's decision.** Pushing a payment on a schedule means the
   server holds a card key, which breaks "nothing we run can spend". The alternative is a pull: the
   payee holds a card with a period limit, which the Subscription template already is.

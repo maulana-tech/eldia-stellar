@@ -1,6 +1,7 @@
 export * from "./address";
 export * from "./anchor";
 export * from "./auth";
+export * from "./cctp";
 export * from "./client";
 export * from "./deployments";
 export * from "./errors";

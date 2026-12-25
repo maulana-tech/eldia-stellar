@@ -22,6 +22,7 @@ const shell = [
     "/agents/map",
     "/withdraw",
     "/settings",
+    "/chains",
   ].map(desktopTitle),
 ];
 
