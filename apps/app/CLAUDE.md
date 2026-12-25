@@ -45,8 +45,8 @@ the form rather than the bottom of the window), and `SubHeader` becomes a left-a
 `lg`. Every page's content is centred at 1440px at most, so a wide window adds margin on both sides. **No phone controls on desktop**: `Keypad` renders a typed amount field there (`AmountField`, with
 the unit, what is available and 10%/50%/Max), a fluid `Segmented` sizes to its labels, and a
 `Button` of size `lg` drops to 44px. The landing (`/`) on desktop is a page (`components/landing/DesktopLanding.tsx`):
-the dashboard's header width, a hero beside a preview, the tour's three beats as tiles, eight
-features that work on testnet (`FEATURES`), and how to start on testnet (`START`), draft copy all. The
+the dashboard's header width, a hero beside a preview, and the tour's three beats as tiles. It is
+the way in, not the marketing site: that is `apps/landing`, which the sidebar's logo opens. The
 phone keeps the swiped tour. The desktop Overview is four tiles, a tile per card with its latest payments
 (`OverviewBlocks`), a table of limits, the account's own card on the left, larger and with no panel
 or title (`CardFolderPanel size="large"`), who the cards paid most beside it, then a table of payments; `/cards` on desktop is the same tiles and table. Get paid's form on desktop is Swap's tinted boxes

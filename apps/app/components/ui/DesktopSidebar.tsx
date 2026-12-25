@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
+import { LANDING_URL } from "../../lib/landingUrl";
 import { useT } from "../../providers/LanguageProvider";
 
 /**
@@ -167,8 +168,9 @@ export function DesktopSidebar({
       className={`hidden shrink-0 transition-[width] duration-200 lg:block ${collapsed ? "w-16" : "w-64"}`}
     >
       <div className="sticky top-0 flex h-svh flex-col overflow-hidden border-r border-line bg-card">
-        <Link
-          href="/home"
+        {/* The logo opens the landing page; Overview in the list is the way home. */}
+        <a
+          href={LANDING_URL}
           className="flex h-14 shrink-0 items-center justify-center gap-2 border-b border-line px-4"
         >
           <Image
@@ -186,7 +188,7 @@ export function DesktopSidebar({
           >
             Eldia
           </span>
-        </Link>
+        </a>
         {search && !collapsed ? <div className="p-3">{search}</div> : <div className="h-3" />}
         <nav
           aria-label="Primary"

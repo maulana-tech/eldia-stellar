@@ -4,7 +4,7 @@ Next.js 16 (App Router, Turbopack) + React 18 + Tailwind 3. Marketing site for
 Eldia: a USDC account that hands out cards with rules the network enforces.
 
 ```bash
-bun run dev        # localhost:3000
+bun run dev        # localhost:3002 (the app has :3000)
 bun run build
 bun run typecheck
 ```
@@ -36,6 +36,8 @@ ChatDemoSection    typed transcript, buying a coffee
 SpendSection       copy top-left, product shot bleeding off the right
 ReachSection       full-bleed looping ring
 FeaturesSection    four columns, hairline rule, icon card each
+MoreSection        what else the account does (MORE): sticky heading, numbered hairline rows
+StartSection       "How it works": three steps on testnet (STEPS), and the button to the app
 InsightsSection    three stat cards over video
 QuoteCarousel      auto-advancing slider
 ClosingSection
@@ -62,7 +64,8 @@ section a mock rather than a claim. If a real quote goes in, the real name and
 company go in with it. Do not leave a real-sounding name on an invented quote.
 
 Marketing copy is free to be warm, but a number on this page should be one a
-reader could go and check.
+reader could go and check. The counter's headline is the six Stellar wallets the app
+lists; it used to be an invented payment count.
 
 **The "Get Eldia Card" buttons open the app** at `NEXT_PUBLIC_APP_URL` (`src/app-url.ts`), in a new
 tab. The footer's GitHub link appears only when `NEXT_PUBLIC_REPO_URL` is set.
@@ -100,8 +103,9 @@ and 404'd on every load; it was removed and nothing about the rendering changed.
 elements. That is why `.font-helvetica-neue` in `index.css` uses a descendant
 selector rather than living in `tailwind.config.js`.
 
-**This app and `apps/app` both default to :3000.** Only one can have it, and the
-one that loses starts on 3001 or dies. If a page you expect looks like a
+**This app runs on :3002, `apps/app` on :3000.** They used to share :3000, and the
+one that lost started elsewhere or died. The app's sidebar logo opens this site at
+`NEXT_PUBLIC_LANDING_URL` (default `http://localhost:3002`). If a page you expect looks like a
 different product entirely, check which server actually holds the port before
 debugging the page, `lsof -nP -iTCP:3000 -sTCP:LISTEN` and read the process cwd.
 Pass `--port` explicitly when running both.

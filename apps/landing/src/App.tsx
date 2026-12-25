@@ -94,6 +94,65 @@ const PILLARS: { title: string; blurb: string; src: string }[] = [
   },
 ];
 
+/**
+ * What the account does besides cards. Every item works on testnet today, and the copy says what
+ * happens to the reader's money, not how. Draft wording.
+ */
+const MORE: { title: string; blurb: string }[] = [
+  {
+    title: "Your own Stellar wallet",
+    blurb:
+      "Open the account with Freighter, xBull, Lobstr or another Stellar wallet. It signs every payment, and we never hold its key",
+  },
+  {
+    title: "Swap",
+    blurb:
+      "Change between USDC, XLM and EURC inside the account. If the price moves before it goes through, nothing changes hands",
+  },
+  {
+    title: "Agents that pay per use",
+    blurb:
+      "An AI agent's card pays for the services it uses, one request at a time, only the ones you name, until its budget runs out",
+  },
+  {
+    title: "Cards with their own money",
+    blurb: "Put an amount on a card. It spends that and nothing more, whatever its limit says",
+  },
+  {
+    title: "Trusted contacts",
+    blurb:
+      "Lose your phone and the people you chose can hand the account back to you, after a wait you can stop",
+  },
+  {
+    title: "Other chains",
+    blurb: "Move USDC to and from Ethereum, Base and Arc, through Circle",
+  },
+  {
+    title: "Get paid",
+    blurb: "Turn an amount and a note into a code anyone can pay, from a card or an account",
+  },
+  {
+    title: "Cash out",
+    blurb: "Send USDC to a bank account through a Stellar anchor. Your bank details never reach us",
+  },
+];
+
+/** Trying it, start to finish, on testnet. Draft wording. */
+const STEPS: { title: string; body: string }[] = [
+  {
+    title: "Open an account",
+    body: "In your browser with a passkey, or with the Stellar wallet you already have. It takes about a minute.",
+  },
+  {
+    title: "Add test money",
+    body: "Everything runs on Stellar testnet, so the money is free. Add money sends you test USDC in one tap, and fills your own wallet too if you came with one.",
+  },
+  {
+    title: "Issue a card",
+    body: "Pick family, AI agent or staff, set the limit and the shops, and send the link. Then try to make it break its rules.",
+  },
+];
+
 const STAGGER_EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 
 /** Shared horizontal rhythm for the unlocked content below the intro. */
@@ -720,6 +779,131 @@ function FeaturesSection() {
   );
 }
 
+/**
+ * Everything else the account does, as an editorial list: the heading holds its place on the left
+ * while the numbered rows go by on the right, each on a hairline like the card pillars above.
+ */
+function MoreSection() {
+  return (
+    <section className={`${GUTTER} py-16 sm:py-24`}>
+      <div className="grid gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
+        <div className="md:sticky md:top-28 md:self-start">
+          <Reveal>
+            <p className={EYEBROW}>Also in the account</p>
+          </Reveal>
+          <Reveal delay={0.08}>
+            <h2
+              className="mt-5 font-light text-[#18161B]"
+              style={{
+                fontSize: "clamp(2.1rem, 6vw, 4.25rem)",
+                lineHeight: 0.98,
+                letterSpacing: "-0.03em",
+              }}
+            >
+              More than cards
+            </h2>
+          </Reveal>
+          <Reveal delay={0.14}>
+            <p className="mt-6 max-w-sm text-[15px] leading-relaxed text-[#18161B]/60 sm:text-base">
+              The same account changes money, pays for an agent, gets you paid and gets you back in.
+              All of it works today, with test money.
+            </p>
+          </Reveal>
+        </div>
+
+        <ol className="border-t border-[#18161B]/15">
+          {MORE.map((item, i) => (
+            <li key={item.title} className="border-b border-[#18161B]/15">
+              <Reveal delay={0.04 * (i % 4)}>
+                <div className="grid grid-cols-[48px_minmax(0,1fr)] gap-2 py-6 sm:grid-cols-[64px_minmax(0,1fr)]">
+                  <span className="font-code pt-1 text-[12px] text-[#18161B]/35">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <h3 className="text-[19px] font-normal tracking-[-0.01em] text-[#18161B] sm:text-[22px]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 max-w-xl text-[15px] leading-snug text-[#18161B]/50">
+                      {item.blurb}.
+                    </p>
+                  </div>
+                </div>
+              </Reveal>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * How to try it, on white like the sections that follow. The steps are cards with a large light
+ * numeral; the button opens the app, where a wallet can be connected on the first screen.
+ */
+function StartSection({ id }: { id: string }) {
+  return (
+    <section id={id} className="scroll-mt-24 rounded-t-[32px] bg-white md:rounded-t-[56px]">
+      <div className={`${GUTTER} py-20 md:py-28`}>
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div>
+            <Reveal>
+              <p className={EYEBROW}>On testnet, today</p>
+            </Reveal>
+            <Reveal delay={0.08}>
+              <h2
+                className="mt-5 font-light text-[#18161B]"
+                style={{
+                  fontSize: "clamp(2.1rem, 6vw, 4.25rem)",
+                  lineHeight: 0.98,
+                  letterSpacing: "-0.03em",
+                }}
+              >
+                Try it in three steps
+              </h2>
+            </Reveal>
+          </div>
+          <Reveal delay={0.14}>
+            <div className="flex flex-col items-start gap-2 md:items-end">
+              <a
+                href={APP_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-full bg-[#18161B] px-7 py-3.5 text-[15px] font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                Get Eldia Card
+              </a>
+              <span className="text-[13px] text-[#18161B]/45">
+                Have a Stellar wallet? Connect it on the first screen.
+              </span>
+            </div>
+          </Reveal>
+        </div>
+
+        <ol className="mt-12 grid gap-5 md:mt-16 md:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li key={step.title}>
+              <Reveal delay={0.12 + i * 0.08}>
+                <div className="flex h-full min-h-[300px] flex-col justify-between rounded-2xl bg-[#F4F0ED] p-7 md:p-8">
+                  <span className="text-[72px] font-light leading-none tracking-[-0.04em] text-[#18161B]/20 md:text-[96px]">
+                    {i + 1}
+                  </span>
+                  <div className="mt-10">
+                    <h3 className="text-[20px] font-normal tracking-[-0.01em] text-[#18161B]">
+                      {step.title}
+                    </h3>
+                    <p className="mt-2 text-[15px] leading-snug text-[#18161B]/55">{step.body}</p>
+                  </div>
+                </div>
+              </Reveal>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 function Content() {
   return (
     <main className="relative z-[4] overflow-hidden rounded-t-[40px] bg-[#F4F0ED] md:rounded-t-[72px]">
@@ -727,7 +911,9 @@ function Content() {
       <SpendSection />
       <ReachSection />
       <FeaturesSection />
-      <InsightsSection id={SECTION_STEPS} />
+      <MoreSection />
+      <StartSection id={SECTION_STEPS} />
+      <InsightsSection />
       <CounterSection />
       <QuoteCarousel id={SECTION_CARDHOLDERS} />
       <ClosingFooter faqId={SECTION_FAQ} />

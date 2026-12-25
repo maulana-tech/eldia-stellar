@@ -50,7 +50,8 @@ function AnimatedStat({ entry, active }: { entry: (typeof STATS)[number]; active
 
 export function CounterSection() {
   const { ref, isInView } = useInViewAnimation<HTMLElement>();
-  const headline = useCountUp(12400, isInView, 1400);
+  // A number a reader can check: the Stellar wallets the app lists, each able to own an account.
+  const headline = useCountUp(6, isInView, 900);
 
   return (
     <section ref={ref} className="overflow-hidden pt-[130px] md:pt-[200px]">
@@ -72,11 +73,12 @@ export function CounterSection() {
           </h2>
 
           <span className="mt-2 text-[60px] font-light leading-none tracking-[-0.03em] text-[#18161B] md:text-[100px] lg:text-[120px]">
-            {headline.toLocaleString("en-US")}
-            <span className="text-[#18161B]/40">+</span>
+            {headline}
           </span>
 
-          <p className="text-base text-[#18161B]/50 md:text-lg">Payments made without a sale</p>
+          <p className="text-base text-[#18161B]/50 md:text-lg">
+            Stellar wallets that can own your account
+          </p>
         </div>
 
         {/* The cloud overlay the reference layers on top of this is a dead URL

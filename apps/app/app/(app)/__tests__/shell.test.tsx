@@ -51,7 +51,11 @@ test("desktop chrome present: the desktop nav renders alongside the mobile botto
     </AppLayout>,
   );
   expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument(); // mobile BottomNav kept
-  expect(screen.getByRole("link", { name: "Eldia" })).toBeInTheDocument(); // desktop brand
+  // The desktop brand, which opens the landing page (apps/landing), not Home.
+  expect(screen.getByRole("link", { name: "Eldia" })).toHaveAttribute(
+    "href",
+    "http://localhost:3002",
+  );
 
   // Both navs are landmarks in the DOM at once and CSS picks one per viewport, so every query here
   // is scoped to the desktop sidebar.
