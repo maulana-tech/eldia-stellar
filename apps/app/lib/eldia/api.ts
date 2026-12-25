@@ -188,6 +188,10 @@ export const openAccount = (ownerHex: string) =>
     post({ owner: ownerHex }),
   );
 
+/** Opens (or finds) the account owned by a Stellar wallet, from its `G...` address. */
+export const openWalletAccount = (wallet: string) =>
+  request<{ address: string; created: boolean; hash?: string }>("/accounts", post({ wallet }));
+
 /** Opens the account owned by a passkey: its public key, and its user id as the deploy salt. */
 export const openPasskeyAccount = (passkeyHex: string, saltHex: string) =>
   request<{ address: string; created: boolean; hash?: string }>(

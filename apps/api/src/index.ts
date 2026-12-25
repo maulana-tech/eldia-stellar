@@ -7,7 +7,14 @@ import {
   NETWORK,
   swapPath,
 } from "@eldia/stellar";
-import { faucet, findPasskeyAccount, openAccount, openPasskeyAccount } from "./accounts";
+import { StrKey } from "@stellar/stellar-sdk";
+import {
+  faucet,
+  findPasskeyAccount,
+  openAccount,
+  openPasskeyAccount,
+  openWalletAccount,
+} from "./accounts";
 import { approval, approvalsFor, approve, decline, startApproval } from "./approvals";
 import { issueCard } from "./card";
 import { cctpFee, cctpOutbound, cctpReceive } from "./cctp";
@@ -86,13 +93,20 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
   "/merchants": () => Response.json({ merchants: MERCHANTS }),
 
   "/accounts": {
-    /** Opens (or finds) the card account owned by a device key. */
+    /** Opens (or finds) the card account owned by a device key, a passkey or a Stellar wallet. */
     POST: async (req) => {
       const body = (await req.json().catch(() => ({}))) as {
         owner?: unknown;
         passkey?: unknown;
         salt?: unknown;
+        wallet?: unknown;
       };
+      if (body.wallet !== undefined) {
+        if (typeof body.wallet !== "string" || !StrKey.isValidEd25519PublicKey(body.wallet)) {
+          return bad("wallet is a Stellar account address, G...");
+        }
+        return Response.json(await openWalletAccount(body.wallet));
+      }
       if (body.passkey !== undefined) {
         if (typeof body.passkey !== "string" || !/^04[0-9a-f]{128}$/.test(body.passkey)) {
           return bad("passkey is a 65-byte uncompressed P-256 public key, hex");

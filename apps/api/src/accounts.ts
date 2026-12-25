@@ -1,5 +1,13 @@
 import { Buffer } from "node:buffer";
-import { accountSalt, contractAddressFor, externalSigner, i128, scAddr } from "@eldia/stellar";
+import {
+  accountSalt,
+  contractAddressFor,
+  externalSigner,
+  i128,
+  scAddr,
+  walletKey,
+  walletSalt,
+} from "@eldia/stellar";
 import {
   Address,
   Asset,
@@ -38,6 +46,33 @@ export async function openAccount(
   );
   // The address the ledger returned must be the one computed above, or a returning device would
   // be sent to an account it does not own.
+  const got = String(value);
+  if (got !== address) throw new Error(`deployed ${got}, expected ${address}`);
+  return { address, created: true, hash };
+}
+
+/**
+ * Opening an account owned by a Stellar wallet (Freighter, xBull, ...): its `G...` key is the
+ * owner, checked by `verifier_sep53`, since a wallet signs messages per SEP-53 rather than raw
+ * digests. The salt is `walletSalt` of the key, so the same wallet finds the same account from any
+ * browser, with nothing stored.
+ */
+export async function openWalletAccount(
+  wallet: string,
+): Promise<{ address: string; created: boolean; hash?: string }> {
+  const key = walletKey(wallet);
+  const salt = walletSalt(key);
+  const kp = await relayerKey();
+  const address = contractAddressFor(kp.publicKey(), salt, PASSPHRASE);
+  if (await isCardAccount(address)) return { address, created: false };
+  const { hash, value } = await invokeAsRelayer(
+    Operation.createCustomContract({
+      address: Address.fromString(kp.publicKey()),
+      wasmHash: Buffer.from(dep.card_account_wasm, "hex"),
+      salt: Buffer.from(salt),
+      constructorArgs: [externalSigner(dep.verifier_sep53, key)],
+    }),
+  );
   const got = String(value);
   if (got !== address) throw new Error(`deployed ${got}, expected ${address}`);
   return { address, created: true, hash };

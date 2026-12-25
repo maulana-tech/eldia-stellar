@@ -2015,6 +2015,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "verifier_sep53"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "soroban-sdk",
+ "stellar-accounts",
+]
+
+[[package]]
 name = "verifier_webauthn"
 version = "0.1.0"
 dependencies = [

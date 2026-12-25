@@ -11,6 +11,11 @@ export const STORAGE = {
   device: "eldia.device.v1",
   // The owner's passkey: credential id, public key and salt. No secret; the authenticator keeps that.
   passkey: "eldia.passkey.v1",
+  /**
+   * The Stellar wallet that owns this browser's account, when one does: `{ address, id, name }`.
+   * No secret: the wallet keeps its key and signs each time.
+   */
+  stellarWallet: "eldia.stellar-wallet.v1",
   /** The card account this device opened. Derivable from the key, kept to skip a round trip. */
   wallet: "eldia.wallet",
   walletName: "eldia.wallet.name",

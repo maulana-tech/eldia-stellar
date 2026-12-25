@@ -1,6 +1,7 @@
 import { type Ed25519, fromHex, keyFromSeed, newKey, type SigningKey, toHex } from "@eldia/stellar";
 import { CONTRACTS } from "./eldia/api";
 import { loadPasskey, passkeySigner } from "./passkey";
+import { loadStellarWallet, walletSigner } from "./stellarWallet";
 import { readJson, STORAGE, writeJson } from "./storage";
 
 /**
@@ -18,10 +19,16 @@ import { readJson, STORAGE, writeJson } from "./storage";
 
 export type Key = Ed25519 & { seed: Uint8Array };
 
-/** Whatever signs for the owner on this device: its passkey, or a browser key where there is none. */
-export type OwnerKey = SigningKey & { verifier: string; kind: "passkey" | "device" };
+/**
+ * Whatever signs for the owner on this device: the person's own Stellar wallet when they signed in
+ * with one, else a passkey, or a browser key where there is none.
+ */
+export type OwnerKey = SigningKey & { verifier: string; kind: "wallet" | "passkey" | "device" };
 
 export function loadOwnerKey(): OwnerKey | null {
+  const wallet = loadStellarWallet();
+  if (wallet)
+    return { ...walletSigner(wallet), verifier: CONTRACTS.verifier_sep53, kind: "wallet" };
   const passkey = loadPasskey();
   if (passkey)
     return { ...passkeySigner(passkey), verifier: CONTRACTS.verifier_webauthn, kind: "passkey" };

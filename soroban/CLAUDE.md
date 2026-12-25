@@ -4,12 +4,21 @@ Eldia's contracts, for Stellar Hacks: Full Orbit. Rust, Soroban, built on OpenZe
 `stellar-accounts` 0.8.0. The EVM contracts that used to sit in `contracts/` are gone.
 
 ```bash
-bun run stellar:test     # 59 tests, from the repository root
+bun run stellar:test     # 65 tests, from the repository root
 bun run stellar:deploy   # shared contracts to testnet, writes deployments/testnet.json
 bun run stellar:demo     # four personas on testnet (apps/stellar-demo)
 ```
 
 Plan, checked facts and decisions: `docs/stellar/HACKATHON.md`. Scope: `IDEA.md`.
+
+## Three verifiers
+
+`verifier_ed25519` (card keys, browser keys, trusted contacts), `verifier_webauthn` (passkeys) and
+`verifier_sep53` (a Stellar wallet's own key). The last rebuilds what a wallet signs per SEP-53,
+`sha256("Stellar Signed Message:\n" || hex(digest))`, before an ed25519 check: its tests hold
+SEP-53's own test vector and a signature made by stellar-sdk's `Keypair.signMessage`, and a
+signature over the raw digest by the right key is refused. A verifier panics on a bad signature
+rather than returning false, as OpenZeppelin's ed25519 one does.
 
 ## Things that will cost you an afternoon
 

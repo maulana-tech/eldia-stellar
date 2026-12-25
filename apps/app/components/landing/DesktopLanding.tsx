@@ -1,9 +1,11 @@
 "use client";
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
+import type { ConnectMode } from "../../lib/wallet";
 import { CardArtwork } from "../card/CardArtwork";
 import { Button, Toast } from "../ui";
 import { FlushBadge } from "../ui/FlushBadge";
+import { WalletChooser } from "./WalletChooser";
 
 /** The same three beats as the phone's tour, side by side rather than one per swipe. */
 export type Beat = { title: string; body: string };
@@ -29,8 +31,9 @@ export function DesktopLanding({
 }: {
   beats: Beat[];
   error: string | null;
-  onConnect: (existing?: boolean) => void;
+  onConnect: (mode?: ConnectMode) => void;
 }) {
+  const [choosing, setChoosing] = useState(false);
   return (
     <div className="min-h-svh bg-bg">
       <header className="border-b border-line bg-card">
@@ -54,7 +57,7 @@ export function DesktopLanding({
             >
               Lost your device?
             </a>
-            <Button size="sm" block={false} variant="outline" onClick={() => onConnect(true)}>
+            <Button size="sm" block={false} variant="outline" onClick={() => onConnect("existing")}>
               I already have an account
             </Button>
           </nav>
@@ -75,13 +78,21 @@ export function DesktopLanding({
               where, and until when.
             </p>
             <div className="mt-8 flex items-center gap-3">
-              <Button block={false} onClick={() => onConnect()}>
+              <Button block={false} className="whitespace-nowrap" onClick={() => onConnect()}>
                 Open account
               </Button>
-              <span className="text-[13px] text-muted">
-                It lives on Stellar, and only you can spend from it.
-              </span>
+              <Button
+                block={false}
+                variant="outline"
+                className="whitespace-nowrap"
+                onClick={() => setChoosing(true)}
+              >
+                Use my Stellar wallet
+              </Button>
             </div>
+            <p className="mt-3 text-[13px] text-muted">
+              It lives on Stellar, and only you can spend from it.
+            </p>
           </div>
           <Preview />
         </section>
@@ -109,6 +120,14 @@ export function DesktopLanding({
         </section>
       </main>
       <Toast open={!!error} message={error ?? ""} />
+      <WalletChooser
+        open={choosing}
+        onClose={() => setChoosing(false)}
+        onChoose={(id) => {
+          setChoosing(false);
+          onConnect({ wallet: id });
+        }}
+      />
     </div>
   );
 }

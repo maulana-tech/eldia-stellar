@@ -321,6 +321,12 @@
   text-align: center;
 }
 
+/* The connect screen's actions are three buttons and a link, fixed to the bottom: the body keeps
+   that much room, so the line under the title is never under a button. */
+.connectScreen .tourBody {
+  padding-bottom: 262px;
+}
+
 .connectVisual {
   position: relative;
   display: grid;

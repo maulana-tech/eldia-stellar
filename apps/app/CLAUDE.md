@@ -127,6 +127,14 @@ refreshes, or a payment would ask for the passkey again while the number is on s
   seam `WalletProvider` uses: `connect` loads or creates the key, asks the API for the account
   (deterministic, the same key finds the same account), and stores a session. `disconnect` drops the session and keeps the key, so signing out does not lose the
   account. Clearing site data does.
+- **Or the owner is the person's own Stellar wallet** (`lib/stellarWallet.ts`, Stellar Wallets
+  Kit with Varial/Freighter, xBull, Lobstr, Hana, Rabet and Albedo, loaded on first use because the
+  kit touches `window`). "Use my Stellar wallet" on the landing opens `WalletChooser`; connecting
+  asks the wallet for its address and one signature, checked here with `Keypair.verifyMessage`
+  (SEP-53) before the account is opened, so a wallet that signs another way is turned away. The
+  choice is kept in `eldia.stellar-wallet.v1` (no secret), and `loadOwnerKey` returns the wallet
+  first: each digest goes to the wallet as its hex, and each signature is checked again before it
+  is sent. Choosing "Open account" or a passkey afterwards forgets the wallet on this browser.
 - **Card keys** are generated when a card is issued and leave the device only inside a link fragment
   (`cardLink` / `parseCardLink`). The owner's copy is kept under `eldia.issued.v1` so the share sheet
   can show the link again; a holder's copy under `eldia.held.v1`.

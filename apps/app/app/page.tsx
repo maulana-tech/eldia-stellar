@@ -5,11 +5,13 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { DesktopLanding } from "../components/landing/DesktopLanding";
+import { WalletChooser } from "../components/landing/WalletChooser";
 import { Button, CoinBadge, Toast } from "../components/ui";
 import type { TokenSym } from "../components/ui/CoinBadge";
 import { useIsDesktop } from "../hooks/useIsDesktop";
 import { useWallet } from "../hooks/useWallet";
 import { STORAGE } from "../lib/storage";
+import type { ConnectMode } from "../lib/wallet";
 import { USER_CLOSED_MODAL, WalletError } from "../lib/wallet-error";
 import styles from "./Onboarding.module.css";
 
@@ -80,10 +82,10 @@ export default function Landing() {
   // Keep `/` as a splash/router while WalletProvider re-verifies a saved session.
   if (!hydrated || address || mode === null) return <SplashScreen />;
 
-  async function onConnect(existing = false) {
+  async function onConnect(mode: ConnectMode = "new") {
     setError(null);
     try {
-      await connect(existing ? "existing" : "new");
+      await connect(mode);
       router.replace("/home");
     } catch (e) {
       // Closing the passkey prompt is a choice, not a failure, so stay quiet.
@@ -192,8 +194,9 @@ function ConnectScreen({
 }: {
   error: string | null;
   onBack: () => void;
-  onConnect: (existing?: boolean) => void;
+  onConnect: (mode?: ConnectMode) => void;
 }) {
+  const [choosing, setChoosing] = useState(false);
   return (
     <main className={`${styles.screen} ${styles.tourScreen} ${styles.connectScreen}`}>
       <div className={styles.onboardingPanel}>
@@ -233,7 +236,10 @@ function ConnectScreen({
         </section>
         <div className={styles.ctaStack}>
           <Button onClick={() => onConnect()}>Open account</Button>
-          <Button variant="outline" onClick={() => onConnect(true)}>
+          <Button variant="outline" onClick={() => setChoosing(true)}>
+            Use my Stellar wallet
+          </Button>
+          <Button variant="outline" onClick={() => onConnect("existing")}>
             I already have an account
           </Button>
           <a
@@ -245,6 +251,14 @@ function ConnectScreen({
         </div>
         <Toast open={!!error} message={error ?? ""} />
       </div>
+      <WalletChooser
+        open={choosing}
+        onClose={() => setChoosing(false)}
+        onChoose={(id) => {
+          setChoosing(false);
+          onConnect({ wallet: id });
+        }}
+      />
     </main>
   );
 }

@@ -9,7 +9,7 @@
 # A fresh deploy has one account wasm. After uploading a new one over live accounts, pass the old
 # hash as PREVIOUS_ACCOUNT_WASM so the API still treats the accounts opened before as card accounts.
 #
-# Shared contracts: both verifiers, the merchant registry, the card policy
+# Shared contracts: the three verifiers, the merchant registry, the card policy
 # and the recovery policy. Card accounts are one per owner, so only their wasm is uploaded
 # here; apps/stellar-demo deploys one per persona from that hash.
 set -euo pipefail
@@ -56,6 +56,7 @@ deploy() { # name, then constructor args
 
 ED25519="$(deploy verifier_ed25519)"
 WEBAUTHN="$(deploy verifier_webauthn)"
+SEP53="$(deploy verifier_sep53)"
 REGISTRY="$(deploy merchant_registry --admin "$ADMIN_ADDRESS")"
 # Soroswap's router (not ours). Testnet's from Soroswap's testnet.contracts.json.
 ROUTER="${ROUTER:-CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD}"
@@ -75,6 +76,7 @@ cat > "deployments/$NETWORK.json" <<EOF
   "usdc_sac": "$USDC_SAC",
   "verifier_ed25519": "$ED25519",
   "verifier_webauthn": "$WEBAUTHN",
+  "verifier_sep53": "$SEP53",
   "merchant_registry": "$REGISTRY",
   "card_policy": "$POLICY",
   "card_policy_previous": "${PREVIOUS_CARD_POLICY:-$POLICY}",

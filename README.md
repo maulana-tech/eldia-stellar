@@ -31,7 +31,9 @@ The same gap shows up in three places:
 ## What Eldia does
 
 1. **Open an account.** One USDC account per owner, a smart account on Stellar, owned by a passkey
-   (fingerprint or face). A browser without passkeys falls back to a key kept in the browser.
+   (fingerprint or face) or by the person's own Stellar wallet (Freighter, xBull, Lobstr and
+   others), which signs every payment and change itself. A browser with neither falls back to a key
+   kept in the browser.
 2. **Issue a card from a template**: Family, AI agent, Staff, or your own. A card is a key plus a
    rule set: a limit per week or per day, an optional cap per payment, which shops or kinds of shop,
    an expiry, and a threshold above which you must approve.
@@ -124,6 +126,7 @@ signs auth entries ───────────────▶ simulate, re
 | `merchant_registry` | [`CAA2VNTUYZTB6OJSHZHYFYI767YNQXI3RK4M77SOKP6UKGQJSIKO5HAS`](https://stellar.expert/explorer/testnet/contract/CAA2VNTUYZTB6OJSHZHYFYI767YNQXI3RK4M77SOKP6UKGQJSIKO5HAS)                                           |
 | `verifier_ed25519`  | [`CDCHSBYJU6CRPUJTIIDBET6QLWIVSJHLKQQ5MCJWZPQGYFO3BWPU2PV7`](https://stellar.expert/explorer/testnet/contract/CDCHSBYJU6CRPUJTIIDBET6QLWIVSJHLKQQ5MCJWZPQGYFO3BWPU2PV7)                                           |
 | `verifier_webauthn` | [`CAHJ7H7LO3JFKSQ2C2Y5C5A6GR2CAXGVGERGVDPYUMPUDI6IZTECX5PW`](https://stellar.expert/explorer/testnet/contract/CAHJ7H7LO3JFKSQ2C2Y5C5A6GR2CAXGVGERGVDPYUMPUDI6IZTECX5PW) (the owner's passkey)                     |
+| `verifier_sep53`    | [`CBIMCRVIBVBD26DZBRANMLJMUJJIOBPKPAMZ5GD6MY2U2GJRYOL75KLJ`](https://stellar.expert/explorer/testnet/contract/CBIMCRVIBVBD26DZBRANMLJMUJJIOBPKPAMZ5GD6MY2U2GJRYOL75KLJ) (the owner's own Stellar wallet, SEP-53)  |
 | `card_account` wasm | `703cd78b761ae61e329fd149327c0ed5f2fbe5659c12624b886acc29a0d00766` (one instance per owner)                                                                                                                       |
 | USDC (SAC)          | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA)                                           |
 | Soroswap router     | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) (not ours, for Swap)                      |
@@ -245,6 +248,7 @@ bun run --cwd apps/api live:anchor    # SEP-45 sign-in to the test anchor and a 
 bun run --cwd apps/api live:billing   # a subscription: charged, refused twice a period, charged again
 bun run --cwd apps/api live:x402      # an agent card pays over x402 v2 until its budget is refused
 bun run --cwd apps/api live:cctp      # USDC to Arc through Circle's CCTP and back, read on both chains
+bun run --cwd apps/api live:wallet    # an account owned by a Stellar wallet: pays, issues, others refused
 bun run --cwd apps/app e2e:live       # browser story on testnet, owner and holder in two browsers
 ```
 

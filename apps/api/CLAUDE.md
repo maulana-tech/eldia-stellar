@@ -170,6 +170,8 @@ that file and is Lana's.
 `POST /accounts {owner}` deploys a `card_account` with the relayer as deployer and
 `sha256(owner)` as salt, then checks the deployed address equals `contractAddressFor` of the same
 inputs. Calling it again with the same key returns the same address without deploying.
+`POST /accounts {wallet: "G..."}` does the same for a Stellar wallet: owner `External(verifier_sep53,
+key)`, salt `walletSalt(key)` = `sha256("eldia-wallet" || key)`. Verified by `bun run live:wallet`.
 
 `POST /account/:address/faucet` sends test USDC (path payment from XLM into the relayer, then a
 transfer), once per account per ten minutes, and reads the balance back before answering.

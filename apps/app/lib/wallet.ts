@@ -1,6 +1,11 @@
 import { toHex } from "@eldia/stellar";
 import { createDeviceKey, loadDeviceKey } from "./device";
-import { findPasskeyAccount, openAccount, openPasskeyAccount } from "./eldia/api";
+import {
+  findPasskeyAccount,
+  openAccount,
+  openPasskeyAccount,
+  openWalletAccount,
+} from "./eldia/api";
 import { recoveredAccount } from "./guardian";
 import {
   createPasskey,
@@ -9,6 +14,12 @@ import {
   passkeysAvailable,
   savePasskey,
 } from "./passkey";
+import {
+  connectStellarWallet,
+  forgetStellarWallet,
+  loadStellarWallet,
+  saveStellarWallet,
+} from "./stellarWallet";
 import { STORAGE } from "./storage";
 import * as e2e from "./wallet-e2e";
 
@@ -17,8 +28,9 @@ export { USER_CLOSED_MODAL, WalletError } from "./wallet-error";
 /**
  * Four functions, the seam `WalletProvider` and every screen consume.
  *
- * There is no wallet extension. The owner is a passkey (or, in a browser without passkeys, a key
- * kept in localStorage), and the API deploys a card account for it. The account address is a
+ * The owner is the person's own Stellar wallet when they choose one (`lib/stellarWallet.ts`),
+ * else a passkey (or, in a browser without passkeys, a key kept in localStorage), and the API
+ * deploys a card account for it. The account address is a
  * function of what the device holds, so connecting again after a log out returns to the same
  * account, and a synced passkey finds it on a new device.
  */
@@ -29,8 +41,10 @@ const E2E = process.env.NEXT_PUBLIC_E2E === "1";
  * "new": open an account, with a passkey where the browser can make one.
  * "existing": sign in with a passkey this browser (or the person's synced keychain) already has.
  * Either way a device that already holds an owner key goes straight back to its account.
+ * `{ wallet }`: the person's own Stellar wallet, by its id in the kit, owns the account; the same
+ * wallet finds the same account from any browser.
  */
-export type ConnectMode = "new" | "existing";
+export type ConnectMode = "new" | "existing" | { wallet: string };
 
 function signedIn(address: string, name: string) {
   window.localStorage.setItem(STORAGE.session, "1");
@@ -48,6 +62,9 @@ function recoveredSession(): { address: string; name: string } | null {
 }
 
 async function realConnect(mode: ConnectMode = "new"): Promise<{ address: string; name: string }> {
+  if (typeof mode === "object") return connectWallet(mode.wallet);
+  // Choosing a passkey or this browser over a wallet makes that the owner from now on.
+  forgetStellarWallet();
   const recovered = recoveredSession();
   if (recovered) return recovered;
 
@@ -60,6 +77,15 @@ async function realConnect(mode: ConnectMode = "new"): Promise<{ address: string
 
   if (mode === "existing") return signInWithSyncedPasskey();
   return openNewAccount();
+}
+
+/** The person's own Stellar wallet: checked to sign per SEP-53, then its account, found or opened. */
+async function connectWallet(id: string): Promise<{ address: string; name: string }> {
+  const w = await connectStellarWallet(id);
+  const res = await openWalletAccount(w.address);
+  if (!res.ok) throw new Error(`Could not open your account: ${res.message}`);
+  saveStellarWallet(w);
+  return signedIn(res.value.address, w.name);
 }
 
 /** A passkey this browser or the person's keychain already holds, for an account that exists. */
@@ -93,7 +119,7 @@ async function openNewAccount(): Promise<{ address: string; name: string }> {
 
 async function realGetAddress(): Promise<string> {
   const saved = window.localStorage.getItem(STORAGE.wallet);
-  const hasKey = loadPasskey() !== null || loadDeviceKey() !== null;
+  const hasKey = loadStellarWallet() !== null || loadPasskey() !== null || loadDeviceKey() !== null;
   if (!hasKey || !saved || window.localStorage.getItem(STORAGE.session) !== "1") {
     throw new Error("not signed in");
   }

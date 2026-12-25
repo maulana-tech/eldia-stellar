@@ -5,6 +5,7 @@ import { Identicon } from "../../../components/account/Identicon";
 import { LogoutSheet } from "../../../components/account/LogoutSheet";
 import { Button, Toast } from "../../../components/ui";
 import { useNav } from "../../../hooks/useNav";
+import { useOwnerKey } from "../../../hooks/useOwnerKey";
 import { useRedirectDesktopToHome } from "../../../hooks/useRedirectDesktopToHome";
 import { useWallet } from "../../../hooks/useWallet";
 import { useT } from "../../../providers/LanguageProvider";
@@ -17,7 +18,8 @@ const mobilePanel =
 export default function AccountPage() {
   const nav = useNav();
   const t = useT();
-  const { address, disconnect } = useWallet();
+  const { address, disconnect, walletName } = useWallet();
+  const owner = useOwnerKey();
   const [toast, setToast] = useState<{ message: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const notify = (message: string) => setToast({ message });
@@ -157,11 +159,13 @@ export default function AccountPage() {
         </section>
 
         <section className="mt-5">
-          <h2 className="ml-1 mb-2.5 text-sm font-medium text-muted">This device</h2>
+          <h2 className="ml-1 mb-2.5 text-sm font-medium text-muted">Who owns this account</h2>
           <div className="rounded-card border border-line bg-card px-4 py-3.5 text-[12.5px] leading-snug text-muted">
-            The key that owns this account lives in this browser, and only here. Clearing this
-            site&apos;s data loses it, and with it the account. On testnet that is a lost test
-            balance; a passkey replaces this before real money.
+            {owner?.kind === "wallet"
+              ? `Your wallet${walletName ? ` (${walletName})` : ""} owns this account. Eldia never holds its key: the wallet is asked to sign each payment, card and change, and the same wallet opens this account in any browser.`
+              : owner?.kind === "passkey"
+                ? "Your passkey owns this account. It is kept by this device, or your keychain if it syncs, and opens this account on a new device too."
+                : "The key that owns this account lives in this browser, and only here. Clearing this site's data loses it, and with it the account. On testnet that is a lost test balance; a passkey or your own wallet replaces this before real money."}
           </div>
         </section>
 

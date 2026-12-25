@@ -8,6 +8,7 @@ members = [
   "card_account",
   "verifier_ed25519",
   "verifier_webauthn",
+  "verifier_sep53",
 ]
 
 [workspace.package]

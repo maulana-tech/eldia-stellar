@@ -70,6 +70,14 @@ apps/kyc → Didit                   card numbers (HMAC)            USDC SAC    
   is the deploy salt, so a synced passkey finds the account on a new device). A browser without
   passkeys falls back to an ed25519 seed in `localStorage` (`eldia.device.v1`), and clearing site
   data loses that one. Say "passkey" only about the first case.
+- **Or the owner is the person's own Stellar wallet** (Freighter, now Varial, xBull, Lobstr, Hana,
+  Rabet, Albedo, through Stellar Wallets Kit) through `verifier_sep53`. A wallet will not sign a raw
+  digest, only a message, and SEP-53 signs `sha256("Stellar Signed Message:\n" || message)`; the
+  app hands it the digest's hex and the verifier rebuilds exactly that. The salt is
+  `sha256("eldia-wallet" || key)`, so the same wallet finds the same account in any browser, and
+  never the account the same key would own as a browser key. Every signature is checked against
+  the wallet's address in the browser before it is sent, starting with one at connection, so a
+  wallet that signs some other way is turned away before an account exists for it.
 - **Recovery is a later rule** scoped to the account's own calls, signed by trusted contacts,
   enforced by `recovery_policy`: a threshold, a wait the owner can cancel, then `recover` makes the
   new key the owner rule's only signer. A recovered account's address comes from the old key, so the
@@ -125,7 +133,7 @@ error names against the Rust and the deployment files.
 
 ## Verified end to end
 
-- `bun run stellar:test`: 59 contract tests.
+- `bun run stellar:test`: 65 contract tests.
 - `bun run stellar:demo`: four personas on testnet, 18 steps, balances read back.
 - `bun run --cwd apps/api live`: the HTTP story on testnet, including a two-device approval.
 - `bun run --cwd apps/api live:recovery`: recovery on testnet, through the wait to the old key refused,
@@ -140,6 +148,9 @@ error names against the Rust and the deployment files.
   settlement, and a paid API not on the card (`/x402/ledger`) is refused outright.
 - `bun run --cwd apps/api live:cctp`: USDC to Arc testnet through Circle's CCTP, minted there by
   Circle, and 1 USDC burned back and completed by the relayer, read on both chains, refused twice.
+- `bun run --cwd apps/api live:wallet`: an account owned by a Stellar wallet (played by stellar-sdk's
+  SEP-53 `signMessage`): it pays and issues a card, reads the card's number; another wallet and the
+  right key without SEP-53 are refused, balance read back.
 - `bun run --cwd apps/api live:billing`: a subscription card charged by its service, refused a second
   time in the period, charged again after it, refused when frozen.
 - `bun run --cwd apps/app e2e:live`: the browser stories on testnet: cards, approval, passkey,

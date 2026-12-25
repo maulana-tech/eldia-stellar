@@ -18,7 +18,8 @@
     "live:anchor": "bun test/anchor.live.ts",
     "live:billing": "bun test/billing.live.ts",
     "live:x402": "bun test/x402.live.ts",
-    "live:cctp": "bun test/cctp.live.ts"
+    "live:cctp": "bun test/cctp.live.ts",
+    "live:wallet": "bun test/wallet.live.ts"
   },
   "devDependencies": {
     "@eldia/tsconfig": "workspace:*",
