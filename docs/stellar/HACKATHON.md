@@ -143,7 +143,10 @@ hashes to the hash above.
   conversion; EURC is shown and sent when an account holds some (Circle's faucet).
   The classic DEX was **checked 2026-12-25**: a strict-send path from 100 XLM finds 0.0000102 EURC,
   and from 10 USDC 0.0000005. So the relayer cannot buy EURC the way it buys USDC for the faucet;
-  Circle's faucet (a browser and a captcha) is the only source on testnet.
+  Circle's faucet (a browser and a captcha) is the only source on testnet. `bun run --cwd apps/stellar-demo eurc-pool` opens the admin's EURC trustline
+  (done 2026-12-25, admin `GDS22OJXRVDVSDREX722LHWC6CTMDEQ3D7MB4HCTCZM3B76V4IOUIK3R`), and once
+  the faucet has paid that address, adds it with matching USDC to a Soroswap pool and reads a quote
+  back. Not yet run past the faucet.
 - A card paying a shop in XLM in one transaction: **built and checked 2026-12-24** with
   `merchant_pay` (`live:merchant-pay`, the demo's persona 4, `e2e/cardtools.live.spec.ts`). The
   earlier "two transactions" limit is gone: the swap's output goes to `merchant_pay`, which forwards

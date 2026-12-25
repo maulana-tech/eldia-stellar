@@ -12,7 +12,8 @@
     "agent": "bun src/agent.ts",
     "billing": "bun src/billing.ts",
     "provider": "bun src/provider.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "eurc-pool": "bun src/eurc-pool.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
