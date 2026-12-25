@@ -2,6 +2,7 @@ import { MERCHANTS, scAddr, scSym, scU32 } from "@eldia/stellar";
 import { type rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import { read, server } from "./chain";
 import { dep } from "./env";
+import { type EventStore, memoryStore, type StoredEvent, sqliteStore } from "./eventStore";
 import {
   type CardChange,
   type CardView,
@@ -82,27 +83,43 @@ async function scan(filters: rpc.Api.EventFilter[], from: number, to: number): P
 }
 
 /**
- * Events for one account over the RPC's seven-day window.
+ * Events for one account: everything the API has read of it, and the ledgers since.
  *
  * A single walk from the oldest ledger takes thirteen sequential requests, about four seconds, so
- * the window is cut into spans read in parallel. What has been read is kept per account, and the
- * next read only covers ledgers since then. The cache is memory only: a restart reads the window
- * again, and nothing is lost because the chain still has it.
+ * the window is cut into spans read in parallel. What has been read is kept per account in
+ * `eventStore` (SQLite at `EVENTS_DB_PATH`), and the next read only covers ledgers since then. So
+ * an account's history reaches back past the RPC's seven days to when the API first read it, and
+ * `startIndexer` keeps reading every account it knows, so a quiet week is not missed either.
  */
-const seen = new Map<string, { to: number; events: RawEvent[] }>();
+const store: EventStore =
+  process.env.EVENTS_DB_PATH === ":memory:" || process.env.NODE_ENV === "test"
+    ? memoryStore()
+    : sqliteStore(process.env.EVENTS_DB_PATH ?? "data/events.db");
 
-async function events(key: string, filters: rpc.Api.EventFilter[]): Promise<RawEvent[]> {
+async function events(key: string, filters: rpc.Api.EventFilter[]): Promise<StoredEvent[]> {
   const health = await server.getHealth();
   const latest = health.latestLedger + 1;
-  const cached = seen.get(key);
-  const from = Math.max(cached?.to ?? 0, health.oldestLedger + 1);
+  const kept = store.read(key);
+  // A gap the RPC no longer holds cannot be read; the history then resumes at its oldest ledger.
+  const from = Math.max(kept?.to ?? 0, health.oldestLedger + 1);
   const spans: [number, number][] = [];
   for (let a = from; a < latest; a += SPAN) spans.push([a, Math.min(a + SPAN, latest)]);
   const fresh = (await Promise.all(spans.map(([a, b]) => scan(filters, a, b)))).flat();
-  const kept = (cached?.events ?? []).filter((e) => e.ledger > health.oldestLedger);
-  const all = [...kept, ...fresh];
-  seen.set(key, { to: latest, events: all });
-  return all;
+  store.write(key, latest, fresh);
+  const ids = new Set((kept?.events ?? []).map((e) => e.id));
+  return [...(kept?.events ?? []), ...fresh.filter((e) => !ids.has(e.id))];
+}
+
+/**
+ * Every account the API has ever read, read again every `everyMs` (well inside the RPC's seven
+ * days), so its history has no gap even if nobody opens the app for a week.
+ */
+export function startIndexer(everyMs = 6 * 60 * 60_000): () => void {
+  const sweep = async () => {
+    for (const account of store.keys()) await historyOf(account).catch(() => {});
+  };
+  const timer = setInterval(() => void sweep(), everyMs);
+  return () => clearInterval(timer);
 }
 
 const b64 = (v: xdr.ScVal) => v.toXDR("base64");

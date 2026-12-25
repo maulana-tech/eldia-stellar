@@ -69,3 +69,6 @@ kyc.sqlite*
 # Playwright
 test-results/
 playwright-report/
+
+# The API's copy of what it has read from the chain
+apps/api/data/

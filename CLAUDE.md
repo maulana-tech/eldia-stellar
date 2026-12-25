@@ -93,8 +93,10 @@ payload binds the address, so let `authorizeEntry` build the payload rather than
 money left shows nothing available.
 
 **RPC keeps events for 7 days, and `getEvents` scans about 10,000 ledgers per request** however
-large the range. `apps/api/src/reads.ts` scans parallel spans with an explicit `endLedger`. Activity
-older than a week is not shown, and that is a property of the RPC, not a bug in the screen.
+large the range. `apps/api/src/reads.ts` scans parallel spans with an explicit `endLedger`. What it reads is kept
+in SQLite (`apps/api/src/eventStore.ts`, `EVENTS_DB_PATH`, default `apps/api/data/events.db`) and
+every known account is read again every six hours, so activity reaches back to when the API first
+read the account. Older than that, and older than the RPC's week, it cannot show.
 
 **A signature carries one rule id per auth context.** A payment is one context. A Soroswap swap is
 two: the router call and the USDC transfer it makes from the account. `contextCount` in

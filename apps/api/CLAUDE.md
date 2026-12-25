@@ -126,7 +126,10 @@ a multiple of ten base units (`cctpAmount`). Verified by `bun run live:cctp`.
 - **Activity** joins two event streams on transaction hash: USDC `transfer` events for money in and
   out, and `card_spent` from `card_policy` to say which card paid. RPC keeps 7 days of events and
   `getEvents` scans about 10,000 ledgers per request however wide the range, so `src/reads.ts` scans
-  parallel spans with an explicit `endLedger` and caches per account. A loop that stops at the first
+  parallel spans with an explicit `endLedger`, and keeps what it read per account in SQLite
+  (`src/eventStore.ts`; memory under `bun test` or `EVENTS_DB_PATH=:memory:`), so the next read
+  starts where the last stopped and history outlives the RPC's week. `startIndexer` reads every
+  stored account again every six hours. Deleting the file loses only what the RPC no longer has. A loop that stops at the first
   empty page returns nothing, which is how activity once came back blank.
   It also reads `merchant_paid` from `merchant_pay`, so a converted payment names the shop rather
   than `merchant_pay`, and the card policies' change events (`card_issued`, `card_frozen`,

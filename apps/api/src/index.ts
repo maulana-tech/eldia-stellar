@@ -20,7 +20,7 @@ import { docsHtml, openapi } from "./openapi";
 import { paid } from "./paid";
 import { openPocket, pocketsOf } from "./pockets";
 import { ownerProof } from "./proof";
-import { cardsOf, historyOf, merchantNames, rulesOf } from "./reads";
+import { cardsOf, historyOf, merchantNames, rulesOf, startIndexer } from "./reads";
 import { recoveryFor, request, signRequest, startRequest } from "./recovery";
 import { jsonable, prepareCall, submitCall } from "./relay";
 import { activity } from "./shape";
@@ -466,6 +466,9 @@ const server = Bun.serve({
   routes: served as any,
   fetch: (req) => wrap(() => new Response("not found", { status: 404 }))(req as Req),
 });
+
+// Activity outlives the RPC's seven days: every account read so far is read again regularly.
+startIndexer();
 
 void relayerKey().then((kp) =>
   console.log(`eldia api on :${server.port}, relayer ${kp.publicKey()}`),
