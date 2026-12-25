@@ -34,7 +34,7 @@ function useSettled<T>(value: T, ms: number): T {
  * swap lands, the router refuses and nothing changes. Cards cannot do this, because a card is
  * scoped to the USDC contract and a conversion is a call on the router.
  */
-export function ConvertForm() {
+export function SwapForm() {
   const router = useRouter();
   const { account } = useCardAccount();
   const key = useOwnerKey();
@@ -76,7 +76,7 @@ export function ConvertForm() {
             href={call.hash ? explorerTx(call.hash) : undefined}
           />
           <p className="mt-5 max-w-[280px] text-center text-[13px] leading-snug text-muted">
-            {formatUsdc(entered)} {NAME[from]} converted to {NAME[to]}.
+            {formatUsdc(entered)} {NAME[from]} swapped to {NAME[to]}.
           </p>
         </div>
         <Button onClick={() => router.push("/home")}>Done</Button>
@@ -103,7 +103,7 @@ export function ConvertForm() {
       ) : call.phase === "confirming" ? (
         <PendingLabel status="confirming" />
       ) : (
-        `Convert ${formatUsdc(entered)} ${NAME[from]}`
+        `Swap ${formatUsdc(entered)} ${NAME[from]}`
       )}
     </Button>
   );
@@ -149,7 +149,7 @@ export function ConvertForm() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <SubHeader title="Convert" />
+      <SubHeader title="Swap" />
       <Segmented
         options={DIRECTIONS}
         value={direction}
@@ -178,7 +178,7 @@ export function ConvertForm() {
         <div className="flex justify-between gap-3">
           <span className="text-muted">You get about</span>
           <span className="font-semibold tabular-nums">
-            {entered <= 0n ? "—" : quoted === null ? "…" : `${formatUsdc(quoted, 4)} ${NAME[to]}`}
+            {entered <= 0n ? `0 ${NAME[to]}` : quoted === null ? "…" : `${formatUsdc(quoted, 4)} ${NAME[to]}`}
           </span>
         </div>
         <p className="mt-1.5 text-[12px] leading-snug text-muted">
@@ -199,7 +199,7 @@ export function ConvertForm() {
 const ONE = 10_000_000n;
 
 /**
- * Convert on desktop, laid out as a swap: what you give, a button to turn the direction round, what
+ * Swap on desktop: what you give, a button to turn the direction round, what
  * you get, then the one action and the price. The same state and the same call as the phone's
  * keypad screen; only the arrangement differs.
  */
@@ -239,7 +239,7 @@ function SwapPanel({
 
   return (
     <div className="flex flex-col">
-      <SubHeader title="Convert" />
+      <SubHeader title="Swap" />
       <div className="flex flex-col">
         <AssetBox
           label="From"
@@ -289,7 +289,7 @@ function SwapPanel({
             type="button"
             onClick={onFlip}
             disabled={busy}
-            aria-label={`Convert ${NAME[to]} to ${NAME[from]} instead`}
+            aria-label={`Swap ${NAME[to]} to ${NAME[from]} instead`}
             className="absolute left-1/2 top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[8px] border-4 border-bg bg-card text-ink transition-colors hover:bg-pill"
           >
             <svg
@@ -365,7 +365,7 @@ function SwapPanel({
       {details ? (
         <dl className="mt-2 divide-y divide-line rounded-card border border-line bg-card text-[13px]">
           <DetailRow term="You get at least">
-            {quoted === null ? "—" : `${formatUsdc(minimumOut(quoted), 4)} ${NAME[to]}`}
+            {quoted === null ? "…" : `${formatUsdc(minimumOut(quoted), 4)} ${NAME[to]}`}
           </DetailRow>
           <DetailRow term="Price can move">Up to 1%, or nothing happens</DetailRow>
           <DetailRow term="Priced by">Soroswap on Stellar</DetailRow>

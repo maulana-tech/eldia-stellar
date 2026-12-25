@@ -14,8 +14,9 @@ import type { ReactNode } from "react";
  * `(flow)` group sends desktop visitors to the matching drawer, and pointing straight at the
  * drawer's own URL keeps one source of truth for that state.
  *
- * It lists places, not actions. Add money, Send, Convert and New card are buttons on the page they
- * belong to; repeating them here put the same command on screen two or three times. Get paid and
+ * It lists places, with one exception Lana chose: Swap, which has a page of its own. Add money,
+ * Send and New card are buttons on the page they belong to; repeating them here put the same
+ * command on screen two or three times. Get paid and
  * Report are places: a shop keeps the first open on the counter, and the second is a page to read.
  *
  * Mobile never renders this; it keeps its bottom navigation.
@@ -58,6 +59,12 @@ const GROUPS: { heading: string; items: Item[] }[] = [
         label: "Activity",
         icon: icon("M4 5h16M4 12h16M4 19h10"),
         match: (p, panel) => p === "/home" && panel === "activity",
+      },
+      {
+        href: "/swap",
+        label: "Swap",
+        icon: icon("M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"),
+        match: (p) => p === "/swap",
       },
     ],
   },

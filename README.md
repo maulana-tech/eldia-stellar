@@ -122,7 +122,7 @@ signs auth entries ───────────────▶ simulate, re
 | `verifier_webauthn` | [`CAHJ7H7LO3JFKSQ2C2Y5C5A6GR2CAXGVGERGVDPYUMPUDI6IZTECX5PW`](https://stellar.expert/explorer/testnet/contract/CAHJ7H7LO3JFKSQ2C2Y5C5A6GR2CAXGVGERGVDPYUMPUDI6IZTECX5PW) (the owner's passkey)                     |
 | `card_account` wasm | `703cd78b761ae61e329fd149327c0ed5f2fbe5659c12624b886acc29a0d00766` (one instance per owner)                                                                                                                       |
 | USDC (SAC)          | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA)                                           |
-| Soroswap router     | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) (not ours, for Convert)                   |
+| Soroswap router     | [`CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD`](https://stellar.expert/explorer/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) (not ours, for Swap)                      |
 | XLM (SAC)           | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) (not ours)                                |
 
 All ids: `soroban/deployments/testnet.json`. Merchants: `soroban/deployments/merchants.testnet.json`.

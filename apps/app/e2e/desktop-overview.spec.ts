@@ -23,7 +23,7 @@ test("desktop flow screens keep the sidebar, and it marks where you are", async 
   }
   // A screen opened from a button on Overview, not from the sidebar, keeps it too.
   await sidebar.getByRole("link", { name: "Overview" }).click();
-  await page.getByRole("button", { name: "Convert" }).click();
-  await expect(page.getByRole("heading", { name: "Convert", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Swap" }).click();
+  await expect(page.getByRole("heading", { name: "Swap", level: 1 })).toBeVisible();
   await expect(sidebar).toBeVisible();
 });

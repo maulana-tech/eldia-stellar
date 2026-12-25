@@ -83,8 +83,8 @@ export function DesktopOverview() {
       >
         Add money
       </Button>
-      <Button size="sm" block={false} variant="outline" onClick={() => nav.forward("/convert")}>
-        Convert
+      <Button size="sm" block={false} variant="outline" onClick={() => nav.forward("/swap")}>
+        Swap
       </Button>
       <Button size="sm" block={false} variant="outline" onClick={() => nav.forward("/request")}>
         Get paid

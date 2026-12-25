@@ -43,14 +43,14 @@ test("a shop is paid from its code, and converts USDC to XLM", async ({ browser,
     page.getByTestId("home-mobile").getByText("23.00 USDC", { exact: true }),
   ).toBeVisible({ timeout: 30_000 });
 
-  // Convert 2 USDC to XLM.
-  await page.goto("/convert");
+  // Swap 2 USDC to XLM.
+  await page.goto("/swap");
   await page.keyboard.type("2");
   await expect(page.getByText(/At least .* XLM, or nothing happens/)).toBeVisible({
     timeout: 30_000,
   });
-  await page.getByRole("button", { name: "Convert 2.00 USDC" }).click();
-  await expect(page.getByText("2.00 USDC converted to XLM.")).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Swap 2.00 USDC" }).click();
+  await expect(page.getByText("2.00 USDC swapped to XLM.")).toBeVisible({ timeout: 60_000 });
   await page.goto("/home");
   const home = page.getByTestId("home-mobile");
   await expect(home.getByText("21.00 USDC", { exact: true })).toBeVisible({ timeout: 30_000 });

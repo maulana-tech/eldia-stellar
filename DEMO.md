@@ -62,7 +62,7 @@ transaction hash, and gets its answer. It stops itself when the network refuses 
 ### 6b. A shop (optional, 30 seconds)
 
 More → **Get paid**, 3 USDC, "Table 4". Open the link on another phone with its own account, **My
-account**. The shop's screen turns to "3.00 USDC received". More → **Convert**, 2 USDC to XLM: Home
+account**. The shop's screen turns to "3.00 USDC received". More → **Swap**, 2 USDC to XLM: Home
 shows the XLM under the balance. More → **Share a report** shows it all read-only, with a CSV.
 
 ### 6c. More, if there is time (each about 20 seconds)

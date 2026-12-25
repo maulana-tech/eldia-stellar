@@ -11,7 +11,7 @@
 export function rendersOnDesktop(path: string): boolean {
   return (
     path === "/send" ||
-    path === "/convert" ||
+    path === "/swap" ||
     path === "/request" ||
     path === "/reports" ||
     path === "/agents" ||
@@ -46,7 +46,7 @@ export function desktopTitle(path: string): string {
     {
       "/account": "Account",
       "/send": "Send",
-      "/convert": "Convert",
+      "/swap": "Swap",
       "/request": "Get paid",
       "/contacts": "Trusted contacts",
       "/reports": "Report",

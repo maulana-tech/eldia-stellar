@@ -11,8 +11,7 @@ import { extendTailwindMerge } from "tailwind-merge";
  * **This is not a formatting nicety.** Tailwind emits utilities in its own order, not in the order
  * they appear in a `class` attribute. Measured in this app's own built stylesheet: `.mt-0` is at
  * line 744 and `.mt-4` at 772, so `class="mt-4 mt-0"` resolves to `mt-4` and a caller passing
- * `mt-0` to override a component's `mt-4` loses silently. `CollateralList` works around exactly
- * this with a default parameter (`className = "mt-4"`) rather than concatenation.
+ * `mt-0` to override a component's `mt-4` loses silently.
  *
  * **`extendTailwindMerge` is doing real work here, not ceremony.** Plain `twMerge` resolves
  * `bg-card bg-white` and `text-[13px] text-[14px]` correctly, because it treats unknown values in

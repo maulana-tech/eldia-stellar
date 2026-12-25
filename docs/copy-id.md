@@ -15,7 +15,7 @@ word. "Kartu", "limit", "saldo", "setujui". No "smart account", no "kebijakan".
 | Add money          | Isi saldo                  | Tambah dana          |
 | New card           | Kartu baru                 | Buat kartu           |
 | Get paid           | Terima pembayaran          | Minta bayar          |
-| Convert            | Tukar                      | Konversi             |
+| Swap               | Tukar                      | Konversi             |
 | Cash out           | Tarik ke bank              | Tarik tunai          |
 | Activity           | Riwayat                    | Mutasi               |
 | Alerts             | Pemberitahuan              | Notifikasi           |

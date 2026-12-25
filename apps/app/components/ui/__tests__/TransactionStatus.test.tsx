@@ -29,11 +29,11 @@ test("shows a reason and an explorer link when there is one", () => {
     <TransactionStatus
       status="failed"
       detail="insufficient funds"
-      href="https://creditcoin-testnet.blockscout.com/tx/0xabc"
+      href="https://stellar.expert/explorer/testnet/tx/abc"
     />,
   );
   expect(screen.getByText("insufficient funds")).toBeInTheDocument();
   const link = screen.getByRole("link", { name: "View transaction" });
-  expect(link).toHaveAttribute("href", "https://creditcoin-testnet.blockscout.com/tx/0xabc");
+  expect(link).toHaveAttribute("href", "https://stellar.expert/explorer/testnet/tx/abc");
   expect(link).toHaveAttribute("target", "_blank");
 });

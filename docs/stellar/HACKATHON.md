@@ -11,10 +11,7 @@ answer here.
 - **CLI demo done.** `bun run stellar:demo` runs four personas on testnet, 18 steps, every one as
   expected, balances read back after each. Works with no keys (fresh friendbot admin, own registry
   and policy from the same wasm). Recorded run in `apps/stellar-demo/last-run.json`.
-- **Eldia migrated in place.** The EVM/Creditcoin code (contracts, worker, indexer, attestcoin and
-  core packages) is removed; a backup of the tree before the migration is at
-  `~/Downloads/comacard-main-backup-sebelum-migrasi-stellar-2026-12-23.tar.gz`. `apps/app` keeps its
-  design and now runs on Stellar through `apps/api`, which is the relayer.
+- **`apps/app` runs on Stellar** through `apps/api`, which is the relayer.
 - **Shared TypeScript in `packages/stellar`**: ids, encoding, the auth digest, refusals, the signing
   client. Parity tests pin it against the Rust and the deployment files.
 - **Staff approval is two devices.** The holder signs with the card key, the owner signs the same

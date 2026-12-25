@@ -23,7 +23,7 @@ export const SCHEMA = [
  *
  * Ordering by recency alone let an undecided row outrank a decided one: a
  * second `POST /kyc/session` inserts `Not Started` with a fresh timestamp, that
- * row wins, and an approved wallet reads back unverified — taking its card,
+ * row wins, and an approved wallet reads back unverified, taking its card,
  * its holder name and its PAN with it. Nothing was ever destroyed; the
  * approval was only outranked.
  *

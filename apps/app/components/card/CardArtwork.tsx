@@ -9,7 +9,7 @@ import { DigitSwap } from "../motion/digit-swap";
  * The concentric contours start off-card on purpose, so only their curves are in frame; that is
  * the beUI reference's trick and it is what stops a flat black rectangle from reading as a
  * placeholder. Everything else follows a real card's furniture: chip top-left, number across the
- * middle, holder and expiry along the bottom, scheme mark bottom-right.
+ * middle, holder and expiry along the bottom, the Eldia name bottom-right.
  */
 // Fewer and fainter than the beUI reference on purpose. Its card is 384px wide; this one renders
 // around 306px on a phone, and at that scale 18 contours 24 units apart collapse into a haze that
@@ -117,8 +117,10 @@ export function CardArtwork({
         </span>
       </span>
 
-      <span className="absolute bottom-[7%] right-[6%] text-[19px] font-semibold italic tracking-[-0.02em] text-white/95">
-        VISA
+      {/* Eldia's own name where a scheme mark would sit: these cards run on Stellar, on no card
+          network, and a network's logo here would say otherwise. */}
+      <span className="absolute bottom-[7%] right-[6%] text-[18px] font-semibold tracking-[-0.03em] text-white/95">
+        Eldia
       </span>
     </span>
   );

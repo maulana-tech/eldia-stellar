@@ -38,7 +38,7 @@ export async function createSession(
   return { sessionId: body.session_id, url: body.url };
 }
 
-/** Sorted keys, compact separators, Unicode left unescaped — Didit's V2 canonical form. */
+/** Sorted keys, compact separators, Unicode left unescaped: Didit's V2 canonical form. */
 export function canonicalize(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalize).join(",")}]`;
   if (value && typeof value === "object") {

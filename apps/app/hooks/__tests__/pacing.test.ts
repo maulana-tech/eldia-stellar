@@ -23,7 +23,7 @@ test("the active rate is fast enough to catch the shortest crossing", () => {
 });
 
 test("the idle rate is slower than the active one, and bounded", () => {
-  // A Creditcoin call takes about four seconds and `useCreditLine` makes four of them. The idle
+  // Every poll is a read through the API, which reads the RPC. The idle
   // rate has to leave the RPC alone between changes, and still be short enough that a stale screen
   // is measured in seconds rather than in how long the tab has been open.
   expect(POLL_IDLE).toBeGreaterThan(POLL_ACTIVE);

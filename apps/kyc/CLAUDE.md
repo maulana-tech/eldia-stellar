@@ -44,12 +44,12 @@ where wallet = ? order by (status = 'Approved') desc, updated_at desc limit 1
 
 It used to be `order by updated_at desc` alone, and that is a real bug rather than a nicety.
 `kycStart` inserts a fresh `Not Started` row with `updated_at = now`, so **starting a second session
-hid an existing approval** and the wallet read back unverified — losing its card, its PAN and its
+hid an existing approval** and the wallet read back unverified, losing its card, its PAN and its
 holder name until the new flow finished.
 
 Any user reproduces it by tapping "Verify identity" twice, which is the obvious thing to do when a
-screen looks stuck. Nothing was ever destroyed — the insert is `on conflict (session_id)` and a new
-session has a new id — but the read is what people see.
+screen looks stuck. Nothing was ever destroyed: the insert is `on conflict (session_id)` and a new
+session has a new id. But the read is what people see.
 
 The `updated_at` half matters beyond the flag: **`apps/api` dates the card from it**, so every new
 session was quietly moving that card's expiry.
@@ -66,7 +66,7 @@ must not take down the read the card screen depends on.
 ## Framed, not popped
 
 The app embeds Didit in an iframe rather than opening a tab. Didit sends no `X-Frame-Options` and no
-`frame-ancestors`, so it frames cleanly — but **`allow="camera; microphone"` on that iframe is the
+`frame-ancestors`, so it frames cleanly, but **`allow="camera; microphone"` on that iframe is the
 whole thing**. Framing policy and permission policy are separate gates: without it the page renders
 and then dies at the face check with `NotAllowedError`, which reads as a broken product.
 

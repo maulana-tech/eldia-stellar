@@ -8,6 +8,10 @@ const nextConfig: NextConfig = {
   // The shared Stellar package ships TypeScript source, not a build.
   transpilePackages: ["@eldia/stellar"],
   turbopack: {},
+  // Convert was renamed Swap; a saved link to the old page still lands on it.
+  async redirects() {
+    return [{ source: "/convert", destination: "/swap", permanent: true }];
+  },
 };
 
 export default nextConfig;

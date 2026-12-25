@@ -96,9 +96,9 @@ export function MoreSheet({
         />
         <Row
           icon={icon("M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4")}
-          title="Convert"
+          title="Swap"
           description="Between USDC and XLM, at Soroswap's price"
-          onClick={() => go("/convert")}
+          onClick={() => go("/swap")}
         />
         <Row
           icon={icon("M3 10l9-6 9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18")}

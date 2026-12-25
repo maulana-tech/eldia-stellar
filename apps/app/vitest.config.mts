@@ -8,7 +8,7 @@ export default defineConfig({
     alias: {
       // tsconfig maps `@/*` to the app root and Next honours that, but vitest resolves imports
       // itself and does not read tsconfig paths. Without this, any test that reaches a file using
-      // the alias — the vendored beUI card-folder does — fails to resolve rather than to assert.
+      // the alias (as the vendored beUI card-folder does) fails to resolve rather than to assert.
       "@": fileURLToPath(new URL(".", import.meta.url)),
     },
   },

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
-import { ConvertForm } from "../ConvertForm";
+import { SwapForm } from "../SwapForm";
 
 const getQuote = vi.fn();
 
@@ -27,7 +27,7 @@ function renderForm() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <ConvertForm />
+      <SwapForm />
     </QueryClientProvider>,
   );
 }
@@ -38,7 +38,7 @@ beforeEach(() => {
   getQuote.mockResolvedValue({ ok: true, value: { amountOut: "45000000" } });
 });
 
-test("on desktop Convert is a swap: a typed amount, the quote, the price per unit", async () => {
+test("on desktop Swap: a typed amount, the quote, the price per unit", async () => {
   const user = userEvent.setup();
   renderForm();
   expect(screen.queryByRole("button", { name: "1" })).toBeNull();
@@ -46,13 +46,13 @@ test("on desktop Convert is a swap: a typed amount, the quote, the price per uni
   expect(await screen.findByText("4.5000", {}, { timeout: 2000 })).toBeInTheDocument();
   expect(screen.getByText("1 USDC = 2.2500 XLM")).toBeInTheDocument();
   expect(getQuote).toHaveBeenCalledWith("usdc", 20_000_000n);
-  expect(screen.getByRole("button", { name: "Convert 2.00 USDC" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Swap 2.00 USDC" })).toBeEnabled();
 });
 
 test("the arrow turns the direction round, and Max takes what the new side holds", async () => {
   const user = userEvent.setup();
   renderForm();
-  await user.click(screen.getByRole("button", { name: "Convert XLM to USDC instead" }));
+  await user.click(screen.getByRole("button", { name: "Swap XLM to USDC instead" }));
   expect(screen.getByLabelText("Amount in XLM")).toBeInTheDocument();
   expect(screen.getByText("30.00 XLM in your account")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Max" }));
@@ -64,5 +64,5 @@ test("more than the account holds is refused before any signing", async () => {
   renderForm();
   await user.type(screen.getByLabelText("Amount in USDC"), "12");
   expect(screen.getByText("That is more than the USDC in your account.")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Convert 12.00 USDC" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Swap 12.00 USDC" })).toBeDisabled();
 });

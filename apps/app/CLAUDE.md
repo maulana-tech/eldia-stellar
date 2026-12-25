@@ -15,8 +15,7 @@ bun run e2e:live   # playwright against testnet: needs the API on :3001 and a pr
 
 ## What moved and what stayed
 
-The app was an EVM credit-line client (wagmi, Reown, collateral, Creditcoin). It now runs on Stellar,
-and **the design was kept on purpose**: the same shell, `CardHero`, card folder, bottom sheets,
+**The design is kept on purpose**: the same shell, `CardHero`, card folder, bottom sheets,
 drawers, keypad, activity list and desktop layout. New screens are built from those parts rather
 than restyled. When adding a screen, reach for `components/ui` first.
 
@@ -29,9 +28,9 @@ mini bars' glow are the only gradients and shadows in the app, and none of them 
 (`rounded-card`) for a surface, 16px (`rounded-t-sheet`) for a sheet. `rounded-full` is for shapes
 that are round in fact: a switch, an avatar, a status dot, a progress bar. The card artwork
 (`CardArtwork`, the card folder) is the one exception and keeps its finish. Desktop is a sidebar of
-places (Overview, Activity, Cards, Agents, Get paid, Report, Trusted contacts) beside the page, with a
-card search on top; actions
-(Send, Convert, Add money, New card) sit on the page, not in the sidebar. **Every signed-in page is
+places (Overview, Activity, Swap, Cards, Agents, Get paid, Report, Trusted contacts) beside the page,
+with a card search on top. Swap is the one action listed there, Lana's choice; the others (Send,
+Add money, New card) sit on the page, not in the sidebar. **Every signed-in page is
 inside `DesktopShell`**: the tab pages through `(app)/layout.tsx` and the flow screens through
 `(flow)/layout.tsx`, so opening a screen never drops the sidebar. A flow screen sits in a 460px
 column under the top bar, the account's figures and payments beside it in the wider column, only as tall as its content (so a button pinned with `mt-auto` follows
@@ -58,7 +57,7 @@ Routes:
 | `/contacts`                               | trusted contacts: name three, choose the wait, hand over their links                   |
 | `/guard`                                  | **a trusted contact's screen**, outside `AuthGate`: agree to a recovery                |
 | `/recover`                                | **lost device**, outside `AuthGate`: ask the contacts, wait, sign in                   |
-| `/convert`                                | USDC and XLM through Soroswap, owner only, with a 1% minimum                           |
+| `/swap`                                   | USDC and XLM through Soroswap, owner only, with a 1% minimum (`/convert` redirects)    |
 | `/request`                                | **get paid**: an amount and a note become a code; watches transfer events for it       |
 | `/pay`                                    | **a payment request opened**, outside `AuthGate`: pay with a held card or the account  |
 | `/reports`                                | the owner's report inside the app, with the link to send                               |

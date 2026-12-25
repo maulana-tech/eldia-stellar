@@ -276,7 +276,7 @@ function ShopGets({ amount, name }: { amount: bigint; name: string }) {
     <p className="mb-3 px-1 text-center text-[12.5px] leading-snug text-muted">
       {name} is paid in XLM. It gets about{" "}
       <span className="font-semibold text-ink">
-        {settled > 0n && typeof q.data === "bigint" ? `${formatUsdc(q.data)} XLM` : "—"}
+        {settled <= 0n ? "0 XLM" : typeof q.data === "bigint" ? `${formatUsdc(q.data)} XLM` : "…"}
       </span>
       , converted on Soroswap in the same payment.
     </p>

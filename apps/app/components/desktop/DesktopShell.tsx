@@ -8,7 +8,7 @@ import { CardSearch } from "./CardSearch";
 /**
  * Every signed-in page on desktop: the sidebar of places, then a column with the top bar (a
  * breadcrumb, and who you are) across its full width, and the page under it. The tabs (Overview,
- * Cards, Account) and the flow screens (Send, Convert, Trusted contacts…) both sit in it, so
+ * Cards, Account) and the flow screens (Send, Swap, Trusted contacts…) both sit in it, so
  * opening a screen from the sidebar never drops the sidebar.
  *
  * Below `lg` the sidebar and top bar are hidden by CSS and the column is the whole screen, so phones
