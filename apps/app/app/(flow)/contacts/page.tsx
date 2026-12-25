@@ -1,5 +1,5 @@
 "use client";
-import { toHex } from "@eldia/stellar";
+import { fromHex, type RecoveryRules, toHex } from "@eldia/stellar";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ContactLink } from "../../../components/recovery/ContactLink";
@@ -62,22 +62,50 @@ export default function ContactsPage() {
   const [made, setMade] = useState<Contact[] | null>(null);
   const setup = data?.setup ?? null;
 
+  const pockets = data?.pockets ?? [];
+  const uncovered = pockets.filter((p) => !p.covered);
+
+  /** The same contacts on each pocket: a pocket is its own account, so it needs its own rule. */
+  const cover = async (rules: RecoveryRules, addresses: string[]) => {
+    if (!owner) return false;
+    for (const pocket of addresses) {
+      const r = await call.run(addContactsCall(pocket, rules), pocket, OWNER_RULE, [owner]);
+      if (!r.ok) return false;
+    }
+    return true;
+  };
+
   const save = async () => {
     if (!account || !owner) return;
     const contacts = names.map((n) => newContact(n.trim()));
-    const r = await call.run(
-      addContactsCall(account.address, {
-        guardians: contacts.map((c) => contactKey(c.seed).publicKey),
-        threshold: 2,
-        delaySecs: WAIT_SECS[wait],
-      }),
-      account.address,
-      OWNER_RULE,
-      [owner],
-    );
+    const rules: RecoveryRules = {
+      guardians: contacts.map((c) => contactKey(c.seed).publicKey),
+      threshold: 2,
+      delaySecs: WAIT_SECS[wait],
+    };
+    const r = await call.run(addContactsCall(account.address, rules), account.address, OWNER_RULE, [
+      owner,
+    ]);
     if (!r.ok) return;
     rememberContacts(account.address, contacts);
     setMade(contacts);
+    await cover(
+      rules,
+      (account.pockets ?? []).map((p) => p.address),
+    );
+    void refetch();
+  };
+
+  const coverRest = async () => {
+    if (!setup) return;
+    await cover(
+      {
+        guardians: setup.guardians.map((g) => fromHex(g)),
+        threshold: setup.threshold,
+        delaySecs: BigInt(setup.delaySecs),
+      },
+      uncovered.map((p) => p.address),
+    );
     void refetch();
   };
 
@@ -90,6 +118,10 @@ export default function ContactsPage() {
       [owner],
     );
     if (r.ok) {
+      for (const p of pockets) {
+        if (p.ruleId === null) continue;
+        await call.run(removeCardCall(p.address, p.ruleId), p.address, OWNER_RULE, [owner]);
+      }
       rememberContacts(account.address, []);
       setMade(null);
       void refetch();
@@ -154,6 +186,33 @@ export default function ContactsPage() {
               Their links were made on another device, so they are not shown here.
             </p>
           )}
+          {pockets.length ? (
+            <div className="mt-5 rounded-card border border-line bg-pill px-5 py-4">
+              <div className="text-[13.5px] font-semibold">
+                {uncovered.length === 0
+                  ? pockets.length === 1
+                    ? "Your card's own balance moves with your account"
+                    : `All ${pockets.length} cards with their own balance move with your account`
+                  : `${uncovered.length} ${uncovered.length === 1 ? "card's own balance is" : "cards' own balances are"} not covered yet`}
+              </div>
+              <p className="mt-1 text-[12.5px] leading-snug text-muted">
+                {uncovered.length === 0
+                  ? "The same people, the same wait. They agree once, and the money set aside for a card moves to the new device too."
+                  : "Money set aside for a card is kept apart from your account. Add the same people to it, or it stays with the lost device."}
+              </p>
+              {uncovered.length ? (
+                <Button
+                  size="md"
+                  block={false}
+                  className="mt-3"
+                  onClick={() => void coverRest()}
+                  disabled={call.busy || !owner}
+                >
+                  {call.busy ? <PendingLabel status="confirming" /> : "Add the same people to it"}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
           {call.phase === "failed" && call.error ? (
             <TransactionStatus status="failed" detail={call.error} className="mt-4" />
           ) : null}

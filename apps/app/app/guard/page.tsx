@@ -194,7 +194,16 @@ function Request({
       setError("This request is no longer waiting.");
       return;
     }
-    const r = await signRecoveryRequest(request.id, me, toHex(sign(fromHex(fresh.value.digest))));
+    // One agreement covers the account and each pocket that moves with it: each has its own digest.
+    const pockets = (fresh.value.pockets ?? []).flatMap((p) =>
+      p.digest ? [{ account: p.account, signature: toHex(sign(fromHex(p.digest))) }] : [],
+    );
+    const r = await signRecoveryRequest(
+      request.id,
+      me,
+      toHex(sign(fromHex(fresh.value.digest))),
+      pockets,
+    );
     setBusy(false);
     if (!r.ok) setError(r.message);
     else if (r.value.refused)
@@ -216,8 +225,12 @@ function Request({
           : "Finish moving this account to the new device"}
       </div>
       <p className="mt-1 text-[12.5px] leading-snug text-muted">
-        New device key {request.newOwner.publicKey.slice(0, 8)}…. Only agree if the owner told you
-        themselves, in person or by a call, that they lost their device.
+        New device key {request.newOwner.publicKey.slice(0, 8)}…
+        {request.pockets?.length
+          ? ` Its ${request.pockets.length === 1 ? "pocket moves" : `${request.pockets.length} pockets move`} with it.`
+          : ""}{" "}
+        Only agree if the owner told you themselves, in person or by a call, that they lost their
+        device.
       </p>
       <div className="mt-2 text-[12px] text-faint">
         {request.signed.length} of {request.threshold} agreed

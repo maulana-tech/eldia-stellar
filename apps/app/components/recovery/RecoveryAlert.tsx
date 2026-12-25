@@ -42,7 +42,14 @@ export function RecoveryAlert({ className = "" }: { className?: string }) {
       OWNER_RULE,
       owner ? [owner] : [],
     );
-    if (r.ok) void refetch();
+    // A pocket moving with the account is stopped too: each is its own account, signed on its own.
+    if (r.ok) {
+      for (const p of data?.pockets ?? []) {
+        if (!p.pending) continue;
+        await call.run(cancelRecoveryCall(p.address), p.address, OWNER_RULE, owner ? [owner] : []);
+      }
+      void refetch();
+    }
   };
 
   return (

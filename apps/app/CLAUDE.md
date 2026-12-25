@@ -141,6 +141,10 @@ account; its progress is kept in `eldia.recovering.v1` because the wait can be d
 `RecoveryAlert` while a recovery waits, with Stop, which signs `recovery_policy.cancel` with the
 owner rule.
 
+**Pockets move with the account.** `/contacts` adds the same contacts to every pocket (and offers to
+cover a pocket made later); the contact's screen signs the account's digest and each pocket's in
+one agreement, and Stop on `RecoveryAlert` cancels the pockets too.
+
 **After a recovery the address does not follow from the key.** It is the old key's account, so
 `eldia.recovered.v1` holds it and `realConnect` checks it first. Without that, signing back in would
 open a new, empty account for the new key.

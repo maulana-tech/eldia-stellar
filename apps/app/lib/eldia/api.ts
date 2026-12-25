@@ -366,10 +366,21 @@ export type RecoveryRequest = {
   createdAt: number;
   /** What a contact's key signs, hex. Null once the request is no longer waiting. */
   digest: string | null;
+  /** The pockets that move with the account, each signed for on its own. Missing from an older API. */
+  pockets?: { account: string; status: string; hash: string | null; digest: string | null }[];
+};
+
+/** Each of the account's pockets: whether the contacts' rule is on it, and a recovery waits there. */
+export type RecoveryPocket = {
+  address: string;
+  covered: boolean;
+  pending: boolean;
+  /** The pocket's own contacts rule, if it has one. */
+  ruleId: number | null;
 };
 
 export const getRecovery = (address: string) =>
-  request<{ setup: RecoverySetup | null; requests: RecoveryRequest[] }>(
+  request<{ setup: RecoverySetup | null; requests: RecoveryRequest[]; pockets?: RecoveryPocket[] }>(
     `/account/${address}/recovery`,
   );
 
@@ -391,11 +402,18 @@ export async function askRecovery(
 
 export const getRecoveryRequest = (id: string) => request<RecoveryRequest>(`/recoveries/${id}`);
 
-export const signRecoveryRequest = (id: string, publicKey: string, signature: string) =>
+export const signRecoveryRequest = (
+  id: string,
+  publicKey: string,
+  signature: string,
+  /** The same agreement for each pocket in the request. */
+  pockets: { account: string; signature: string }[] = [],
+) =>
   request<{
     ok: boolean;
     sent?: boolean;
     hash?: string;
     signed?: number;
     refused?: { code: string };
-  }>(`/recoveries/${id}/sign`, post({ publicKey, signature }));
+    pockets?: { account: string; sent: boolean; hash: string | null }[];
+  }>(`/recoveries/${id}/sign`, post({ publicKey, signature, pockets }));

@@ -11,6 +11,7 @@ import {
 import { Address, Keypair, StrKey, type xdr } from "@stellar/stellar-sdk";
 import { isCardAccount, prepare, RelayError, read, submit } from "./chain";
 import { dep, PASSPHRASE } from "./env";
+import { pocketsOf } from "./pockets";
 import { rulesOf } from "./reads";
 import { type Call, jsonable } from "./relay";
 
@@ -41,20 +42,30 @@ export type RecoverySetup = {
   pending: { newOwner: Key; readyAt: number } | null;
 };
 
-type Request = {
-  id: string;
+/** One account's half of a request: the call on it, and the contacts' signatures for it. */
+type Part = {
   account: string;
-  step: "start" | "finish";
-  newOwner: Key;
   setup: RecoverySetup;
   call: Call;
   entry: xdr.SorobanAuthorizationEntry;
   validUntil: number;
   signatures: Map<string, Uint8Array>;
-  createdAt: number;
   status: "pending" | "sent" | "failed";
   hash?: string;
   reason?: string;
+};
+
+/**
+ * The main account's part, and one per pocket that has the same contacts. A pocket is its own
+ * account with its own owner rule, so it is moved by its own call; the contacts agree to all of
+ * them at once, and the pockets follow the account.
+ */
+type Request = Part & {
+  id: string;
+  step: "start" | "finish";
+  newOwner: Key;
+  createdAt: number;
+  pockets: Part[];
 };
 
 const requests = new Map<string, Request>();
@@ -107,7 +118,7 @@ function parseKey(v: unknown): Key {
   return { verifier: k.verifier, publicKey: k.publicKey };
 }
 
-async function digestOf(r: Pick<Request, "entry" | "validUntil" | "account" | "setup">) {
+async function digestOf(r: Pick<Part, "entry" | "validUntil" | "account" | "setup">) {
   const payload = await payloadOf(r.entry, r.validUntil, PASSPHRASE, r.account);
   return authDigest(r.account, payload, r.setup.ruleId, contextCount(r.entry));
 }
@@ -151,6 +162,7 @@ export async function startRequest(body: unknown) {
   if (!prepared.ok) return jsonable(prepared);
   const entry = prepared.entries.find((e) => credentialAddress(e) === account);
   if (!entry) throw new RelayError("the call needs no signature from the account");
+  const pockets = await pocketParts(account, step, newOwner, setup);
   if (requests.size >= MAX_REQUESTS) throw new RelayError("too many requests are waiting");
 
   // One waiting request per account and step: asking again replaces the last one.
@@ -170,8 +182,58 @@ export async function startRequest(body: unknown) {
     signatures: new Map(),
     createdAt: Date.now(),
     status: "pending",
+    pockets,
   });
-  return { ok: true, id };
+  return { ok: true, id, pockets: pockets.length };
+}
+
+const sameContacts = (a: RecoverySetup, b: RecoverySetup) =>
+  a.threshold === b.threshold &&
+  a.guardians.length === b.guardians.length &&
+  a.guardians.every((g) => b.guardians.includes(g));
+
+/** Same contacts, and nothing started yet (to start) or started for this key (to finish). */
+function movable(ps: RecoverySetup, setup: RecoverySetup, step: "start" | "finish", key: Key) {
+  if (!sameContacts(ps, setup)) return false;
+  const p = ps.pending;
+  if (step === "start") return p === null;
+  return p?.newOwner.publicKey === key.publicKey && p.newOwner.verifier === key.verifier;
+}
+
+/**
+ * The account's pockets that this request can move too: those whose recovery rule names the same
+ * contacts and threshold, and, to finish, whose own recovery waits for the same new key.
+ */
+async function pocketParts(
+  account: string,
+  step: "start" | "finish",
+  newOwner: Key,
+  setup: RecoverySetup,
+): Promise<Part[]> {
+  const parts: Part[] = [];
+  for (const pocket of await pocketsOf(account)) {
+    const ps = await recoveryOf(pocket);
+    if (!ps || !movable(ps, setup, step, newOwner)) continue;
+    const call: Call = {
+      contract: pocket,
+      fn: step === "start" ? "start_recovery" : "recover",
+      args: [externalSigner(newOwner.verifier, fromHex(newOwner.publicKey))],
+    };
+    const prepared = await prepare(call.contract, call.fn, call.args);
+    if (!prepared.ok) continue;
+    const entry = prepared.entries.find((e) => credentialAddress(e) === pocket);
+    if (!entry) continue;
+    parts.push({
+      account: pocket,
+      setup: ps,
+      call,
+      entry,
+      validUntil: prepared.latestLedger + SIGN_LEDGERS,
+      signatures: new Map(),
+      status: "pending",
+    });
+  }
+  return parts;
 }
 
 const view = (r: Request, digest: Uint8Array | null) => ({
@@ -188,11 +250,29 @@ const view = (r: Request, digest: Uint8Array | null) => ({
   createdAt: r.createdAt,
   /** What each guardian's key signs: hex. */
   digest: digest ? toHex(digest) : null,
+  /** The pockets that move with the account, each with what is signed for it. */
+  pockets: r.pockets.map((p) => ({
+    account: p.account,
+    status: p.status,
+    hash: p.hash ?? null,
+    digest: null as string | null,
+  })),
 });
+
+/** The view with every digest filled in, for a request still waiting. */
+async function fullView(r: Request) {
+  const v = view(r, await digestOf(r));
+  for (const [i, p] of r.pockets.entries()) {
+    const slot = v.pockets[i];
+    if (slot && p.status === "pending") slot.digest = toHex(await digestOf(p));
+  }
+  return v;
+}
 
 export async function request(id: string) {
   const r = requests.get(id);
-  return r ? view(r, r.status === "pending" ? await digestOf(r) : null) : null;
+  if (!r) return null;
+  return r.status === "pending" ? await fullView(r) : view(r, null);
 }
 
 /** The account's recovery setup and its waiting requests, each with the digest to sign. */
@@ -200,9 +280,21 @@ export async function recoveryFor(account: string) {
   const setup = await recoveryOf(account);
   const waiting = [];
   for (const r of requests.values()) {
-    if (r.account === account && r.status === "pending") waiting.push(view(r, await digestOf(r)));
+    if (r.account === account && r.status === "pending") waiting.push(await fullView(r));
   }
-  return { setup, requests: waiting.sort((a, b) => b.createdAt - a.createdAt) };
+  // Which pockets the contacts' rule reaches, so the owner can extend it to the rest.
+  const pockets = await Promise.all(
+    (await pocketsOf(account)).map(async (address) => {
+      const ps = await recoveryOf(address);
+      return {
+        address,
+        covered: Boolean(ps && setup && sameContacts(ps, setup)),
+        pending: Boolean(ps?.pending),
+        ruleId: ps?.ruleId ?? null,
+      };
+    }),
+  );
+  return { setup, requests: waiting.sort((a, b) => b.createdAt - a.createdAt), pockets };
 }
 
 const verify = (pub: Uint8Array, digest: Uint8Array, sig: Uint8Array) =>
@@ -215,34 +307,67 @@ const verify = (pub: Uint8Array, digest: Uint8Array, sig: Uint8Array) =>
 export async function signRequest(id: string, body: unknown) {
   const r = requests.get(id);
   if (r?.status !== "pending") throw new RelayError("no such request waiting");
-  const b = (body ?? {}) as { publicKey?: unknown; signature?: unknown };
+  const b = (body ?? {}) as { publicKey?: unknown; signature?: unknown; pockets?: unknown };
   if (typeof b.publicKey !== "string" || typeof b.signature !== "string") {
     throw new RelayError("publicKey and signature are required");
   }
   if (!r.setup.guardians.includes(b.publicKey)) throw new RelayError("not a trusted contact");
+  const pub = fromHex(b.publicKey);
   const signature = fromHex(b.signature);
-  if (!verify(fromHex(b.publicKey), await digestOf(r), signature)) {
+  if (!verify(pub, await digestOf(r), signature)) {
     throw new RelayError("the signature does not match this request");
   }
+  const forPockets = await pocketSignatures(r, pub, b.pockets);
   r.signatures.set(b.publicKey, signature);
+  for (const [part, sig] of forPockets) part.signatures.set(b.publicKey, sig);
   if (r.signatures.size < r.setup.threshold) {
     return { ok: true, sent: false, signed: r.signatures.size, threshold: r.setup.threshold };
   }
 
-  const signed = await entryWithSignatures(
-    r.entry,
-    r.validUntil,
-    PASSPHRASE,
-    { account: r.account, ruleId: r.setup.ruleId, verifier: dep.verifier_ed25519 },
-    [...r.signatures].map(([pub, sig]) => ({ publicKey: fromHex(pub), signature: sig })),
-  );
-  const res = await submit(r.call.contract, r.call.fn, r.call.args, [signed]);
-  if (res.ok) {
-    r.status = "sent";
-    r.hash = res.hash;
-    return { ok: true, sent: true, hash: res.hash };
+  const res = await send(r);
+  if (!res.ok) return jsonable(res);
+  // The account moved; its pockets follow, each refused or sent on its own.
+  const pockets = [];
+  for (const part of r.pockets) {
+    if (part.signatures.size < part.setup.threshold) continue;
+    const pr = await send(part);
+    pockets.push({ account: part.account, sent: pr.ok, hash: pr.ok ? pr.hash : null });
   }
-  r.status = "failed";
-  r.reason = res.refused.detail;
-  return jsonable(res);
+  return { ok: true, sent: true, hash: res.hash, pockets };
+}
+
+/** Each pocket's signature, checked against that pocket's digest before any is kept. */
+async function pocketSignatures(r: Request, pub: Uint8Array, given: unknown) {
+  const list = Array.isArray(given) ? (given as { account?: unknown; signature?: unknown }[]) : [];
+  const out: [Part, Uint8Array][] = [];
+  for (const g of list) {
+    const part = r.pockets.find((p) => p.account === g.account && p.status === "pending");
+    if (!part || typeof g.signature !== "string") continue;
+    const sig = fromHex(g.signature);
+    if (!verify(pub, await digestOf(part), sig)) {
+      throw new RelayError("a pocket's signature does not match this request");
+    }
+    out.push([part, sig]);
+  }
+  return out;
+}
+
+/** One part, its signatures in one entry, sent. */
+async function send(p: Part) {
+  const signed = await entryWithSignatures(
+    p.entry,
+    p.validUntil,
+    PASSPHRASE,
+    { account: p.account, ruleId: p.setup.ruleId, verifier: dep.verifier_ed25519 },
+    [...p.signatures].map(([pub, sig]) => ({ publicKey: fromHex(pub), signature: sig })),
+  );
+  const res = await submit(p.call.contract, p.call.fn, p.call.args, [signed]);
+  if (res.ok) {
+    p.status = "sent";
+    p.hash = res.hash;
+  } else {
+    p.status = "failed";
+    p.reason = res.refused.detail;
+  }
+  return res;
 }

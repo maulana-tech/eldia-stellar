@@ -17,8 +17,8 @@ import { rulesOf } from "./reads";
  * pockets without storing anything: `sha256("eldia-pocket" || account || n)`, deployed by the
  * relayer like every account. At most `MAX_POCKETS` per account.
  *
- * Recovery covers the main account only. A pocket keeps the key it was made with, so an owner who
- * recovers onto a new key moves a pocket's money back before, or makes new pockets after.
+ * A pocket has its own owner rule, so recovery reaches it only through a contacts rule of its own:
+ * the owner adds the same contacts to it, and `recovery.ts` moves it with the account.
  */
 
 export const MAX_POCKETS = 8;

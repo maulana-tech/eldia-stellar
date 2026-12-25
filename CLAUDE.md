@@ -73,7 +73,9 @@ apps/kyc → Didit                   card numbers (HMAC)            USDC SAC    
 - **Recovery is a later rule** scoped to the account's own calls, signed by trusted contacts,
   enforced by `recovery_policy`: a threshold, a wait the owner can cancel, then `recover` makes the
   new key the owner rule's only signer. A recovered account's address comes from the old key, so the
-  device remembers it (`eldia.recovered.v1`).
+  device remembers it (`eldia.recovered.v1`). A pocket gets the same contacts as a rule of its own
+  (`/contacts` adds it), and a recovery request carries every such pocket: the contacts agree once,
+  and each pocket is started and finished with the account.
 - **A card key travels in a URL fragment**: `/hold#<account>.<rule>.<seedhex>.<name>`. A fragment is
   never sent to a server, which is the point. Anyone with the link can spend within the card's rules,
   so it is a bearer card, and the owner can freeze or remove it at any time.
@@ -126,7 +128,8 @@ error names against the Rust and the deployment files.
 - `bun run stellar:test`: 59 contract tests.
 - `bun run stellar:demo`: four personas on testnet, 18 steps, balances read back.
 - `bun run --cwd apps/api live`: the HTTP story on testnet, including a two-device approval.
-- `bun run --cwd apps/api live:recovery`: recovery on testnet, through the wait to the old key refused.
+- `bun run --cwd apps/api live:recovery`: recovery on testnet, through the wait to the old key refused,
+  with a pocket that moves with the account.
 - `bun run --cwd apps/api live:swap`: Soroswap from the account, owner converts and back, card refused.
 - `bun run --cwd apps/api live:merchant-pay`: a card pays a shop in XLM in one payment, charged once.
 - `bun run --cwd apps/api live:pockets`: a card with its own balance spends only that.

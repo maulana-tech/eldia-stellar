@@ -146,7 +146,12 @@ their cards into `cards`, each with `account` (where its rule lives) and `pocket
 ids repeat across accounts, so a card is `(account, ruleId)`, never a rule id alone.
 `/activity`, `/approvals` and `/notices` merge the pockets in too; a move between the account and
 its pocket is shown once, `internal: true`. `/card?rule=N&in=<pocket>` for a pocket card's number.
-Verified by `bun run live:pockets`. Recovery does not reach a pocket: it keeps its own key.
+Verified by `bun run live:pockets`. Recovery reaches a pocket that has the same contacts as a
+rule of its own (same keys, same threshold): `POST /recoveries` prepares the same call on each such
+pocket, the request shows each pocket's digest, a contact's `sign` carries a signature per pocket,
+and once the account's call is sent each pocket with enough signatures is sent after it.
+`/account/:address/recovery` lists the pockets with `covered`, `pending` and `ruleId`.
+`bun run live:recovery` moves a pocket with money in it and reads both keys against it.
 
 ## Notices
 

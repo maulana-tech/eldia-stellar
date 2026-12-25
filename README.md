@@ -284,8 +284,6 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
 - **Bank withdrawal is through the test anchor only**, whose bank is pretend. QRIS payout and a
   deposit from a bank are not built. A withdrawal whose anchor asks for a text or hash memo cannot
   be paid from a contract account, and the screen says so.
-- **A pocket is not covered by recovery.** It keeps the key it was made with; an owner who moves
-  to a new key moves a pocket's money back first, or makes new pockets after.
 - **Notices and push subscriptions are kept in memory** on the API, like approvals. Without VAPID
   keys in the environment, a restart makes new ones and devices subscribe again.
 - **EURC has been read on testnet but not yet sent from a real balance**: the account shows and
