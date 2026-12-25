@@ -200,11 +200,19 @@ export function DesktopOverview() {
           >
             <PayeeList payees={payees} />
           </Panel>
-          <Panel eyebrow="Your card" sub="The account's own card. The eye shows the full number.">
-            <div className="px-5 pb-5 pt-4">
+          {/* No panel around it: the card artwork is its own surface, and a box around a card read
+              as a frame. The title sits where a panel's would, so the row still lines up. */}
+          <section className="min-w-0">
+            <div className="px-1 py-3">
+              <h2 className="text-[14px] font-semibold">Your card</h2>
+              <p className="mt-0.5 text-[12px] text-muted">
+                The account&apos;s own card. The eye shows the full number.
+              </p>
+            </div>
+            <div className="pt-1">
               <CardFolderPanel account={account} />
             </div>
-          </Panel>
+          </section>
         </div>
       </div>
 
