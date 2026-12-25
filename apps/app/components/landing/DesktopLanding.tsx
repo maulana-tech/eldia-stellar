@@ -3,6 +3,7 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import { CardArtwork } from "../card/CardArtwork";
 import { Button, Toast } from "../ui";
+import { FlushBadge } from "../ui/FlushBadge";
 
 /** The same three beats as the phone's tour, side by side rather than one per swipe. */
 export type Beat = { title: string; body: string };
@@ -89,19 +90,18 @@ export function DesktopLanding({
           {beats.map((b, i) => (
             <article
               key={b.title}
-              className="slant"
+              className="stat-tile group"
               style={{ "--tile": ACCENTS[i % ACCENTS.length] } as CSSProperties}
             >
-              <div className="slant-in px-6 pb-6 pt-6">
-                <span aria-hidden className="slant-bar" />
-                <div className="flex items-start justify-between gap-3">
-                  <h2 className="text-[17px] font-semibold leading-snug tracking-[-.01em] text-ink">
-                    {b.title.replace("\n", " ")}
-                  </h2>
-                  <span className="pt-1 text-[10px] font-medium tracking-[0.2em] text-muted tabular-nums">
+              <div className="px-6 pb-6 pt-6">
+                <div className="flex items-center justify-between gap-3">
+                  <FlushBadge className="-ml-6 py-1 pl-6 pr-4 text-[11px] font-medium tracking-[0.12em] text-white tabular-nums">
                     0{i + 1}
-                  </span>
+                  </FlushBadge>
                 </div>
+                <h2 className="mt-5 text-[17px] font-semibold leading-snug tracking-[-.01em] text-ink">
+                  {b.title.replace("\n", " ")}
+                </h2>
                 <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{b.body}.</p>
               </div>
             </article>

@@ -22,9 +22,15 @@ than restyled. When adding a screen, reach for `components/ui` first.
 The phone surface is flat on purpose. No shadows, gradients, glass or blur, and no press-to-shrink
 effect: an edge is a `border-line` hairline. **Desktop is a dashboard in its own style**, Lana's
 choice: a cooler palette (the `@media (min-width: 1024px)` block in `globals.css`), a white sidebar
-the full height of the window, a breadcrumb top bar, and `StatStrip` as chamfered tiles (`.slant`)
-with an accent wash and a short glowing bar. Those tiles, the card tiles' lift on hover and the
-mini bars' glow are the only gradients and shadows in the app, and none of them reach a phone. Three radii only: 8px for anything pressed or typed into, 12px
+the full height of the window, a breadcrumb top bar, and `StatStrip` as white figure tiles
+(`.stat-tile`, also the landing's three beats): a 28px radius, a fine dot texture, a faint wash of
+the tile's accent from the bottom left and a soft shadow, the label as a dark badge flush with the
+left edge (`FlushBadge`), the figure in the dot-matrix face Doto (`font-dot`, `lib/fonts.ts`) that
+changes in a wave (`WaveText`, only on a change, never on first paint, skipped for reduced motion),
+and bars as columns of dots. The figure and its unit are two spans with a real space in the unit's,
+so a tile still reads "2.00 USDC" as text, which the live tests look for. Those tiles, the card
+tiles' lift on hover and the map's dot grid are the only gradients and shadows in the app, and none
+of them reach a phone. Three radii only (the figure tiles' 28px aside): 8px for anything pressed or typed into, 12px
 (`rounded-card`) for a surface, 16px (`rounded-t-sheet`) for a sheet. `rounded-full` is for shapes
 that are round in fact: a switch, an avatar, a status dot, a progress bar. The card artwork
 (`CardArtwork`, the card folder) is the one exception and keeps its finish. Desktop is a sidebar of

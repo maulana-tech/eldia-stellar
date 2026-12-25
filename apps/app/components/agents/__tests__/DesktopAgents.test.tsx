@@ -72,8 +72,9 @@ test("the dashboard reads the agent cards, today's spending and the service paid
   expect(screen.getAllByText("Research agent").length).toBeGreaterThan(0);
   expect(screen.getAllByText("Support bot").length).toBeGreaterThan(0);
   // Today and this week are both the one payment; the left figure is both cards' available added up.
-  expect(screen.getAllByText("1.00 USDC").length).toBeGreaterThanOrEqual(2);
-  expect(screen.getByText("10.00 USDC")).toBeInTheDocument();
+  // A tile prints the figure and its unit apart, so the unit can sit smaller.
+  expect(screen.getAllByText("1.00").length).toBeGreaterThanOrEqual(2);
+  expect(screen.getByText("10.00")).toBeInTheDocument();
   expect(screen.getAllByText("Data API").length).toBeGreaterThan(0);
 });
 

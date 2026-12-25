@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import { cn } from "../../lib/utils";
+import { FlushBadge } from "./FlushBadge";
 import { Skeleton } from "./Skeleton";
+import { WaveText } from "./WaveText";
 
 /**
  * The four figures a cardholder opens the app for, in one band above everything else.
@@ -39,10 +41,21 @@ const ACCENTS = [
   "var(--color-ok)",
 ];
 
+/** "12.50 USDC" → the figure and its unit, so the unit can sit smaller beside it. */
+function splitUnit(value: string): [string, string | null] {
+  const m = value.match(/^(.*\S)\s+([A-Za-z]{2,5})$/);
+  return m ? [m[1] ?? value, m[2] ?? null] : [value, null];
+}
+
+/** Rows in a tile's dot columns: a share of the tallest column, in filled dots. */
+const DOT_ROWS = 5;
+
 /**
- * On desktop the strip becomes four chamfered tiles side by side (`.slant` in globals.css), each
- * with its accent and its number, 01 to 04. The markup is the same at both widths, so each figure
- * is in the page once.
+ * On desktop the strip becomes tiles side by side (`.stat-tile` in globals.css): white, a large
+ * radius, the label as a dark badge flush with the left edge, the figure in the dot-matrix face
+ * (it changes in a wave), the tile's number top right, and the hint under a hairline. Bars become
+ * columns of dots in the tile's accent. The markup is the same at both widths, so each figure is in
+ * the page once.
  */
 export function StatStrip({
   stats,
@@ -59,73 +72,90 @@ export function StatStrip({
     // blank. Two tiles are two columns at every width.
     <div
       className={cn(
-        "relative grid grid-cols-2 overflow-hidden rounded-card border border-line bg-card lg:gap-3 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent",
+        "relative grid grid-cols-2 overflow-hidden rounded-card border border-line bg-card lg:gap-4 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent",
         stats.length > 2 ? "lg:grid-cols-4" : "",
         className,
       )}
     >
-      {stats.map((stat, i) => (
-        <section
-          key={stat.label}
-          className={`slant group ${
-            // Hairlines between tiles only on a phone, never around the strip: the card's own
-            // border is the outer edge. Two columns means the divider pattern differs by row.
-            i % 2 === 1 ? "border-l border-line" : ""
-          } ${i >= 2 ? "border-t border-line" : ""} lg:border-0`}
-          style={{ "--tile": ACCENTS[i % ACCENTS.length] } as CSSProperties}
-        >
-          <div className="slant-in">
-            <span aria-hidden className="slant-bar hidden lg:block" />
-            <span
-              aria-hidden
-              className="absolute right-4 top-3 hidden text-[10px] font-medium tracking-[0.2em] text-muted tabular-nums lg:block"
-            >
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <div className="flex items-end justify-between gap-3 px-6 py-[18px] lg:py-4">
-              <div className="min-w-0">
-                <div className="text-[13px] font-medium text-muted lg:text-[11px] lg:uppercase lg:tracking-[0.08em]">
+      {stats.map((stat, i) => {
+        const [figure, unit] = stat.value === null ? ["—", null] : splitUnit(stat.value);
+        return (
+          <section
+            key={stat.label}
+            className={`stat-tile group ${
+              // Hairlines between tiles only on a phone, never around the strip: the card's own
+              // border is the outer edge. Two columns means the divider pattern differs by row.
+              i % 2 === 1 ? "border-l border-line" : ""
+            } ${i >= 2 ? "border-t border-line" : ""} lg:border-0`}
+            style={{ "--tile": ACCENTS[i % ACCENTS.length] } as CSSProperties}
+          >
+            <div className="flex h-full flex-col px-6 py-[18px] lg:px-6 lg:pb-5 lg:pt-6">
+              <div className="flex items-center justify-between gap-3">
+                <FlushBadge className="text-[13px] font-medium text-muted lg:-ml-6 lg:py-1 lg:pl-6 lg:pr-4 lg:text-[11px] lg:uppercase lg:tracking-[0.1em] lg:text-white">
                   {stat.label}
-                </div>
+                </FlushBadge>
+                <span
+                  aria-hidden
+                  className="hidden size-9 shrink-0 place-items-center rounded-[12px] border border-line bg-white text-[10px] font-medium tracking-[0.12em] text-muted tabular-nums transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-white lg:grid"
+                >
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+              </div>
+              <div className="flex items-end justify-between gap-3 lg:mb-4 lg:mt-5 lg:min-h-[42px]">
                 {loading ? (
-                  <Skeleton className="mt-2.5 h-[22px] w-24 rounded lg:mt-3 lg:h-9" />
+                  <Skeleton className="mt-2.5 h-[22px] w-24 rounded lg:mt-0 lg:h-10" />
                 ) : (
                   <div
-                    className={`mt-1.5 truncate text-[22px] font-semibold leading-tight tracking-[-.01em] [font-variant-numeric:tabular-nums] lg:mt-2 lg:text-[32px] lg:tracking-[-.02em] ${
+                    className={`mt-1.5 flex min-w-0 items-baseline gap-[0.28em] truncate lg:gap-1.5 text-[22px] font-semibold leading-tight tracking-[-.01em] [font-variant-numeric:tabular-nums] lg:mt-0 lg:font-dot lg:text-[38px] lg:font-black lg:leading-none lg:tracking-[0.02em] ${
                       stat.tone === "neg" ? "text-neg" : ""
                     }`}
                   >
-                    {stat.value ?? "—"}
+                    <span className="truncate">
+                      <WaveText text={figure} />
+                    </span>
+                    {unit ? (
+                      <span className="lg:text-[22px] lg:font-extrabold lg:text-muted">{` ${unit}`}</span>
+                    ) : null}
                   </div>
                 )}
-                {stat.hint ? (
-                  <div className="mt-1 truncate text-[12.5px] text-faint lg:text-[13px] lg:text-muted">
-                    {stat.hint}
-                  </div>
+                {stat.bars && stat.bars.length > 0 && !loading ? (
+                  <DotColumns bars={stat.bars} />
                 ) : null}
               </div>
-              {stat.bars && stat.bars.length > 0 && !loading ? (
-                <div aria-hidden className="hidden h-14 shrink-0 items-end gap-1 lg:flex">
-                  {stat.bars.slice(0, 8).map((b, _, shown) => (
-                    <div
-                      key={b.label}
-                      title={b.label}
-                      className="w-1.5 rounded-full"
-                      style={{
-                        // Against the tallest bar, so the shape reads even when every card has
-                        // spent little of its limit.
-                        height: `${Math.max(12, Math.round((b.share / Math.max(...shown.map((x) => x.share), 0.0001)) * 100))}%`,
-                        background: b.share > 0 ? "var(--tile)" : "var(--color-line)",
-                        boxShadow: b.share > 0 ? "0 0 10px var(--tile)" : undefined,
-                      }}
-                    />
-                  ))}
+              {stat.hint ? (
+                <div className="mt-1 truncate text-[12.5px] text-faint lg:mt-auto lg:border-t lg:border-line lg:pt-3 lg:text-[12.5px] lg:text-muted">
+                  {stat.hint}
                 </div>
               ) : null}
             </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A tile's bars as columns of dots: each column's filled dots are its share of the tallest. */
+function DotColumns({ bars }: { bars: { label: string; share: number }[] }) {
+  const shown = bars.slice(0, 8);
+  const top = Math.max(...shown.map((b) => b.share), 0.0001);
+  return (
+    <div aria-hidden className="hidden shrink-0 items-end gap-1.5 lg:flex">
+      {shown.map((b) => {
+        const filled = b.share > 0 ? Math.max(1, Math.round((b.share / top) * DOT_ROWS)) : 0;
+        return (
+          <div key={b.label} title={b.label} className="flex flex-col-reverse gap-[3px]">
+            {Array.from({ length: DOT_ROWS }, (_, row) => (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: fixed rows of one column
+                key={row}
+                className="size-1.5 rounded-full"
+                style={{ background: row < filled ? "var(--tile)" : "var(--color-line)" }}
+              />
+            ))}
           </div>
-        </section>
-      ))}
+        );
+      })}
     </div>
   );
 }
