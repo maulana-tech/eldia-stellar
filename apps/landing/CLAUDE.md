@@ -39,7 +39,7 @@ FeaturesSection    four columns, hairline rule, icon card each
 MoreSection        what else the account does (MORE): sticky heading, numbered hairline rows
 StartSection       "How it works": three steps on testnet (STEPS), and the button to the app
 InsightsSection    three stat cards over video
-QuoteCarousel      auto-advancing slider
+AgentSection       an AI agent paying per request (x402): plays once in view, "Run it again"
 ClosingSection
 Footer
 ```
@@ -57,11 +57,16 @@ to anything written for this project, comments included.
 test counts belong in the README, not on this page. A visitor cares what happens
 to their money, not how it is proved.
 
-**The testimonials are placeholders and must stay legible as such.** `QUOTES` in
-`QuoteCarousel.tsx` uses the standard stand-in names (Doe, Roe, Major) and the
-standard fictional companies (Acme, Contoso, Initech). That is what keeps the
-section a mock rather than a claim. If a real quote goes in, the real name and
-company go in with it. Do not leave a real-sounding name on an invented quote.
+**There are no testimonials.** The placeholder quotes are gone, replaced by
+`AgentSection`. Do not bring back an invented quote: a quote goes on this page only
+with the real person and company who said it.
+
+**`AgentSection` shows what the API really does.** The API names and prices are
+`PAID_SERVICES` in `@eldia/stellar` (Data API 0.50, Ledger API 0.10); the 2.00
+budget is the sample's own. What it plays is what `bun run --cwd apps/api live:x402`
+checks: paid until the budget is used, then refused, and an API not on the card
+refused outright. If the API's names or prices change, change them here too. The "402" on each call and "Paid over x402" are the one place this page names
+a protocol, on purpose: it is the agent feature's whole point.
 
 Marketing copy is free to be warm, but a number on this page should be one a
 reader could go and check. The counter's headline is the six Stellar wallets the app

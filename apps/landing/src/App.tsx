@@ -10,10 +10,10 @@ import {
   useState,
 } from "react";
 import { APP_URL } from "./app-url";
+import { AgentSection } from "./components/AgentSection";
 import { ClosingFooter } from "./components/ClosingFooter";
 import { CounterSection } from "./components/CounterSection";
 import { InsightsSection } from "./components/InsightsSection";
-import { QuoteCarousel } from "./components/QuoteCarousel";
 
 const BG_IMAGE_1 =
   "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260721_161708_64fad17a-06cc-4227-b6d2-1fefec159ec7.png&w=1920&q=85";
@@ -40,7 +40,7 @@ const TOP_EPSILON = 2;
 const SECTION_FEATURES = "features";
 const SECTION_STEPS = "start";
 
-const SECTION_CARDHOLDERS = "cardholders";
+const SECTION_AGENTS = "agents";
 const SECTION_FAQ = "faq";
 
 type NavItem = { label: string; target?: string; href?: string };
@@ -48,7 +48,7 @@ type NavItem = { label: string; target?: string; href?: string };
 const NAV_ITEMS: NavItem[] = [
   { label: "Why Eldia", target: SECTION_FEATURES },
   { label: "How it works", target: SECTION_STEPS },
-  { label: "Cardholders", target: SECTION_CARDHOLDERS },
+  { label: "Agents", target: SECTION_AGENTS },
   { label: "FAQ", target: SECTION_FAQ },
 ];
 
@@ -915,7 +915,7 @@ function Content() {
       <StartSection id={SECTION_STEPS} />
       <InsightsSection />
       <CounterSection />
-      <QuoteCarousel id={SECTION_CARDHOLDERS} />
+      <AgentSection id={SECTION_AGENTS} />
       <ClosingFooter faqId={SECTION_FAQ} />
     </main>
   );
@@ -1173,9 +1173,13 @@ export default function App() {
     let raf = 0;
     const update = () => {
       raf = 0;
-      const install = document.getElementById(SECTION_STEPS);
-      const top = install ? install.getBoundingClientRect().top : Number.POSITIVE_INFINITY;
-      setActiveTarget(top <= 240 ? SECTION_STEPS : SECTION_FEATURES);
+      // The last section, in page order, whose top has passed under the nav.
+      let active = SECTION_FEATURES;
+      for (const id of [SECTION_FEATURES, SECTION_STEPS, SECTION_AGENTS, SECTION_FAQ]) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 240) active = id;
+      }
+      setActiveTarget(active);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
