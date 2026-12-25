@@ -3,13 +3,15 @@ import { formatUsdc } from "@eldia/stellar";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { DesktopAgents } from "../../../components/agents/DesktopAgents";
 import { Button, StatStrip } from "../../../components/ui";
 import { Panel } from "../../../components/ui/DesktopSidebar";
 import { SubHeader } from "../../../components/ui/SubHeader";
 import { useCardAccount } from "../../../hooks/useCardAccount";
+import { useIsDesktop } from "../../../hooks/useIsDesktop";
 import { useMerchants } from "../../../hooks/useMerchants";
 import { useNav } from "../../../hooks/useNav";
-import { agentReport } from "../../../lib/eldia/agents";
+import { agentReport, isAgentCard } from "../../../lib/eldia/agents";
 import { eldiaApiEnabled, getActivity } from "../../../lib/eldia/api";
 import { POLL_IDLE } from "../../../lib/eldia/polling";
 
@@ -46,6 +48,21 @@ export default function AgentsPage() {
     account && activity.data && now !== null
       ? agentReport(account.cards, merchants, activity.data, now)
       : null;
+  const isDesktop = useIsDesktop();
+
+  // Desktop is a dashboard of the same figures; the phone keeps the one column below.
+  if (isDesktop) {
+    return (
+      <DesktopAgents
+        report={r}
+        account={account?.address ?? ""}
+        cards={(account?.cards ?? []).filter((c) => isAgentCard(c, merchants))}
+        entries={activity.data ?? []}
+        now={now}
+        loading={!account}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-1 flex-col pb-8">

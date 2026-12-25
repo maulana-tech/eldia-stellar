@@ -38,7 +38,9 @@ column under the top bar, the account's figures and payments beside it in the wi
 the form rather than the bottom of the window), and `SubHeader` becomes a left-aligned title at
 `lg`. Every page's content is centred at 1440px at most, so a wide window adds margin on both sides. **No phone controls on desktop**: `Keypad` renders a typed amount field there (`AmountField`, with
 the unit, what is available and 10%/50%/Max), a fluid `Segmented` sizes to its labels, and a
-`Button` of size `lg` drops to 44px. The desktop Overview is four tiles, a tile per card with its latest payments
+`Button` of size `lg` drops to 44px. The landing (`/`) on desktop is a page (`components/landing/DesktopLanding.tsx`):
+the dashboard's header width, a hero beside a preview, and the tour's three beats as tiles. The
+phone keeps the swiped tour. The desktop Overview is four tiles, a tile per card with its latest payments
 (`OverviewBlocks`), a table of limits, a table of payments, then alerts, who the cards paid most and
 the account's own card; `/cards` on desktop is the same tiles and table. Get paid and
 Report are dashboards too (`wideOnDesktop`): the full column, with figures from `flowSummary`

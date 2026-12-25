@@ -4,8 +4,10 @@ import Image from "next/image";
 
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
+import { DesktopLanding } from "../components/landing/DesktopLanding";
 import { Button, CoinBadge, Toast } from "../components/ui";
 import type { TokenSym } from "../components/ui/CoinBadge";
+import { useIsDesktop } from "../hooks/useIsDesktop";
 import { useWallet } from "../hooks/useWallet";
 import { STORAGE } from "../lib/storage";
 import { USER_CLOSED_MODAL, WalletError } from "../lib/wallet-error";
@@ -47,6 +49,7 @@ export default function Landing() {
   const [mode, setMode] = useState<"tour" | "connect" | null>(null);
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const isDesktop = useIsDesktop();
 
   // A returning user with a re-verified session skips onboarding entirely. The wallet is
   // hydrated (and verified) in WalletProvider, so we only react to it here. `replace`, not `push`,
@@ -98,6 +101,10 @@ export default function Landing() {
     }
     setMode("connect");
   };
+
+  // A window wide enough for the dashboard gets a page, not the phone's swiped tour. The tour's
+  // three beats are on it, so skipping the tour skips nothing.
+  if (isDesktop) return <DesktopLanding beats={TOUR} error={error} onConnect={onConnect} />;
 
   if (mode === "connect") {
     return <ConnectScreen error={error} onBack={() => setMode("tour")} onConnect={onConnect} />;

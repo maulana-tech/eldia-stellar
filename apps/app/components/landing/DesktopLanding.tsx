@@ -1,0 +1,174 @@
+"use client";
+import Image from "next/image";
+import type { CSSProperties } from "react";
+import { CardArtwork } from "../card/CardArtwork";
+import { Button, Toast } from "../ui";
+
+/** The same three beats as the phone's tour, side by side rather than one per swipe. */
+export type Beat = { title: string; body: string };
+
+const ACCENTS = ["#2f6bff", "#8b5cf6", "#0a7d3e"];
+
+/** Three cards from one account, each with the rule that bounds it. Illustration, not data. */
+const SAMPLE_CARDS = [
+  { name: "Ibu", rule: "Health and food, 50 a week", left: "38.00", share: 0.24 },
+  { name: "Agent", rule: "One provider, 5 a day", left: "3.00", share: 0.4 },
+  { name: "Budi", rule: "Office, your approval over 50", left: "420.00", share: 0.16 },
+];
+
+/**
+ * The landing on desktop: a page, not a phone screen in the middle of the window. The header, the
+ * palette and the chamfered tiles are the dashboard's, so signing in does not change the look. The
+ * phone keeps its swiped tour; both open the account through the same `onConnect`.
+ */
+export function DesktopLanding({
+  beats,
+  error,
+  onConnect,
+}: {
+  beats: Beat[];
+  error: string | null;
+  onConnect: (existing?: boolean) => void;
+}) {
+  return (
+    <div className="min-h-svh bg-bg">
+      <header className="border-b border-line bg-card">
+        <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between px-8">
+          <span className="flex items-center gap-2">
+            <Image
+              src="/brand/eldia-mark.svg"
+              alt=""
+              aria-hidden
+              width={28}
+              height={28}
+              unoptimized
+              priority
+            />
+            <span className="text-[17px] font-semibold tracking-[-.02em] text-ink">Eldia</span>
+          </span>
+          <nav aria-label="Account" className="flex items-center gap-2">
+            <a
+              href="/recover"
+              className="px-3 text-[13px] font-medium text-muted hover:text-ink hover:underline"
+            >
+              Lost your device?
+            </a>
+            <Button size="sm" block={false} variant="outline" onClick={() => onConnect(true)}>
+              I already have an account
+            </Button>
+          </nav>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-[1200px] px-8 pb-20 pt-16">
+        <section className="grid grid-cols-[minmax(0,1fr)_minmax(0,480px)] items-center gap-16">
+          <div>
+            <span className="inline-flex h-7 items-center rounded-[8px] border border-line bg-card px-2.5 text-[12px] font-medium text-muted">
+              Stellar testnet
+            </span>
+            <h1 className="mt-5 text-[52px] font-semibold leading-[1.04] tracking-[-.035em] text-ink">
+              A USDC account that hands out cards
+            </h1>
+            <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-muted">
+              Each card is a set of rules the network itself enforces: who may spend, how much,
+              where, and until when.
+            </p>
+            <div className="mt-8 flex items-center gap-3">
+              <Button block={false} onClick={() => onConnect()}>
+                Open account
+              </Button>
+              <span className="text-[13px] text-muted">
+                It lives on Stellar, and only you can spend from it.
+              </span>
+            </div>
+          </div>
+          <Preview />
+        </section>
+
+        <section aria-label="How it works" className="mt-20 grid grid-cols-3 gap-3">
+          {beats.map((b, i) => (
+            <article
+              key={b.title}
+              className="slant"
+              style={{ "--tile": ACCENTS[i % ACCENTS.length] } as CSSProperties}
+            >
+              <div className="slant-in px-6 pb-6 pt-6">
+                <span aria-hidden className="slant-bar" />
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="text-[17px] font-semibold leading-snug tracking-[-.01em] text-ink">
+                    {b.title.replace("\n", " ")}
+                  </h2>
+                  <span className="pt-1 text-[10px] font-medium tracking-[0.2em] text-muted tabular-nums">
+                    0{i + 1}
+                  </span>
+                </div>
+                <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{b.body}.</p>
+              </div>
+            </article>
+          ))}
+        </section>
+      </main>
+      <Toast open={!!error} message={error ?? ""} />
+    </div>
+  );
+}
+
+/** What the account looks like once open: a card, the cards it gave out, and a refusal. */
+function Preview() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-3">
+      <div className="aspect-[1.586] w-full overflow-hidden rounded-card">
+        <CardArtwork holder="Ibu" number="0000000000005058" detailsVisible={false} />
+      </div>
+      <div className="rounded-card border border-line bg-card">
+        <div className="border-b border-line px-4 py-3 text-[14px] font-semibold text-ink">
+          Your cards
+        </div>
+        <ul className="divide-y divide-line">
+          {SAMPLE_CARDS.map((c) => (
+            <li key={c.name} className="px-4 py-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-[14px] font-medium text-ink">{c.name}</span>
+                <span className="text-[13px] font-semibold tabular-nums text-ink">
+                  {c.left} left
+                </span>
+              </div>
+              <div className="mt-0.5 text-[12px] text-muted">{c.rule}</div>
+              <div className="mt-2 h-1 rounded-full bg-pill">
+                <div
+                  className="h-1 rounded-full bg-ink"
+                  style={{ width: `${Math.round(c.share * 100)}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex items-center gap-3 rounded-card border border-line bg-card px-4 py-3">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] bg-bad-soft text-bad">
+          <svg
+            aria-hidden="true"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.2}
+            strokeLinecap="round"
+          >
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13.5px] font-semibold text-ink">
+            Refused at Toko Elektronik
+          </span>
+          <span className="block text-[12px] text-muted">
+            Ibu&apos;s card pays for health and food only
+          </span>
+        </span>
+        <span className="text-[12px] font-semibold text-bad">Held</span>
+      </div>
+    </div>
+  );
+}

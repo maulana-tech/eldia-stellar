@@ -47,7 +47,9 @@ export default function FlowLayout({ children }: { children: ReactNode }) {
         <div className="lg:flex lg:items-start lg:gap-6">
           <div
             className={`relative flex min-h-dvh w-full flex-col bg-bg px-5 pb-10 pt-[52px] lg:min-h-0 lg:px-0 lg:pb-0 lg:pt-2 ${
-              wideOnDesktop(pathname) ? "lg:max-w-none" : "lg:w-[460px] lg:max-w-[460px] lg:shrink-0"
+              wideOnDesktop(pathname)
+                ? "lg:max-w-none"
+                : "lg:w-[460px] lg:max-w-[460px] lg:shrink-0"
             }`}
           >
             {isDesktop && target !== null ? null : children}
