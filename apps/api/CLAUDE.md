@@ -112,8 +112,13 @@ a multiple of ten base units (`cctpAmount`). Verified by `bun run live:cctp`.
   `get_context_rule` (ids 0 to count + 8, because removed rules leave gaps), each card's
   `available` and `spent` from `card_policy`, KYC status, and masked card numbers.
 - **`GET /account/:address/card?rule=N`** is the only route with a full number and CVV, and that
-  split is a boundary: do not add the full number to the composed response. Neither route
-  authenticates beyond CORS today.
+  split is a boundary: do not add the full number to the composed response. It answers only the
+  owner (`src/proof.ts`): headers `x-eldia-at`, `x-eldia-key`, `x-eldia-signature`, a signature
+  over `cardViewDigest` (account, rule, pocket, time) by a signer on rule 0, made within five
+  minutes, and checked by that signer's own verifier contract (`verify`, simulated), so a passkey
+  is checked by the code that checks its payments. Without it a 401, with another key a 403. The
+  composed `GET /account/:address` still answers anyone who knows the address: balances and
+  masked numbers are public on chain anyway.
 - **Activity** joins two event streams on transaction hash: USDC `transfer` events for money in and
   out, and `card_spent` from `card_policy` to say which card paid. RPC keeps 7 days of events and
   `getEvents` scans about 10,000 ledgers per request however wide the range, so `src/reads.ts` scans

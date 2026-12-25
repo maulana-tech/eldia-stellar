@@ -7,6 +7,7 @@ export * from "./deployments";
 export * from "./errors";
 export * from "./merchants";
 export * from "./passkey";
+export * from "./proof";
 export * from "./scval";
 export * from "./units";
 export * from "./x402";

@@ -1,6 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { eldiaApiEnabled, type FullCard, getCard } from "../lib/eldia/api";
+import { useOwnerKey } from "./useOwnerKey";
 import { useWallet } from "./useWallet";
 
 /**
@@ -23,16 +24,21 @@ export function useCardSecrets(
   error: string | null;
 } {
   const { address } = useWallet();
+  // The full number is shown only to the owner's signature, made here when it is asked for.
+  const owner = useOwnerKey();
 
   const result = useQuery({
-    queryKey: ["eldia", "card", address, ruleId ?? null, pocket ?? null],
-    enabled: enabled && !!address && eldiaApiEnabled(),
+    // Outside ["eldia"], which every signed call refreshes: a refresh here would ask the owner to
+    // sign again, a passkey prompt, while the number is on screen.
+    queryKey: ["eldia-secret", "card", address, ruleId ?? null, pocket ?? null, Boolean(owner)],
+    enabled: enabled && !!address && !!owner && eldiaApiEnabled(),
     // The card is derived from a secret and the account, so it never changes for a given account.
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 60_000,
     retry: false,
     queryFn: async () => {
-      const res = await getCard(address ?? "", ruleId, pocket);
+      if (!owner) throw new Error("This device has no owner key.");
+      const res = await getCard(address ?? "", ruleId, pocket, owner);
       if (!res.ok) throw new Error(res.message);
       return res.value;
     },

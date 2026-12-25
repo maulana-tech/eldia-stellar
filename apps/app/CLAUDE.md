@@ -96,6 +96,13 @@ so in the chosen language. Every translation is a draft for Lana. `lib/i18n/__te
 sidebar's `GROUPS`, the tabs' `TABS` and `desktopTitle` and fails if any of their words has no
 translation, so a new place cannot stay English in five languages unnoticed.
 
+## A full card number needs the owner's signature
+
+`useCardSecrets` signs `cardViewDigest` with the owner key (`useOwnerKey`) when the eye is tapped,
+and `getCard` sends it in three headers; the API checks it on chain. With a passkey that is a
+prompt, so its query lives under `["eldia-secret"]`, outside the `["eldia"]` that every signed call
+refreshes, or a payment would ask for the passkey again while the number is on screen.
+
 ## Keys live in the browser
 
 - **The owner key** is a passkey (`lib/passkey.ts`, verified by `verifier_webauthn`) where the

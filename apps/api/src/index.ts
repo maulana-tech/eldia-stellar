@@ -19,6 +19,7 @@ import { noticesFor, subscribe, unsubscribe, vapidPublicKey } from "./notices";
 import { docsHtml, openapi } from "./openapi";
 import { paidPrice } from "./paid";
 import { openPocket, pocketsOf } from "./pockets";
+import { ownerProof } from "./proof";
 import { cardsOf, historyOf, merchantNames, rulesOf } from "./reads";
 import { recoveryFor, request, signRequest, startRequest } from "./recovery";
 import { jsonable, prepareCall, submitCall } from "./relay";
@@ -33,7 +34,8 @@ function cors(req: Request): Record<string, string> {
     "access-control-allow-origin": allow,
     "access-control-allow-methods": "GET, POST, OPTIONS",
     // x402: the payment goes up in a header and the requirements and settlement come down in two.
-    "access-control-allow-headers": "content-type, payment-signature",
+    "access-control-allow-headers":
+      "content-type, payment-signature, x-eldia-at, x-eldia-key, x-eldia-signature",
     "access-control-expose-headers": "payment-required, payment-response",
     vary: "origin",
   };
@@ -233,6 +235,13 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
     if (pocket !== null && !(await pocketsOf(address)).includes(pocket)) {
       return bad("in is one of this account's pockets");
     }
+    // The full number and CVV only for the owner: a signature over this view, checked on chain.
+    const proof = await ownerProof(req, {
+      address,
+      rule: rule === null ? null : Number(rule),
+      pocket,
+    });
+    if (!proof.ok) return bad(proof.error, proof.status);
     const holder = pocket ?? address;
     const seed = rule === null ? address : `${holder}#${rule}`;
     return Response.json({

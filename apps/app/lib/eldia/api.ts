@@ -1,4 +1,4 @@
-import { NETWORK, TESTNET } from "@eldia/stellar";
+import { cardViewDigest, NETWORK, type SigningKey, TESTNET, toHex } from "@eldia/stellar";
 
 /**
  * The client for `apps/api`, the only backend this app talks to.
@@ -234,10 +234,37 @@ export const requestFaucet = (address: string) =>
  * The full card: unmasked number, CVV, expiry. A second endpoint on purpose, so a screen that
  * lists cards never holds a number. Call it only when the holder asks to see it.
  */
-export const getCard = (address: string, ruleId?: number, pocket?: string) =>
-  request<FullCard>(
-    `/account/${address}/card${ruleId === undefined ? "" : `?rule=${ruleId}`}${pocket ? `&in=${pocket}` : ""}`,
-  );
+export async function getCard(
+  address: string,
+  ruleId: number | undefined,
+  pocket: string | undefined,
+  /** The owner's key on this device: the API shows a full number only to a signature by it. */
+  owner: SigningKey,
+): Promise<Result<FullCard>> {
+  const at = Date.now();
+  const digest = cardViewDigest({ address, rule: ruleId ?? null, pocket: pocket ?? null, at });
+  let signature: Uint8Array;
+  try {
+    signature = await owner.sign(digest);
+  } catch {
+    return {
+      ok: false,
+      code: "http",
+      message: "The card stays hidden until you confirm it is you.",
+    };
+  }
+  const q = new URLSearchParams();
+  if (ruleId !== undefined) q.set("rule", String(ruleId));
+  if (pocket) q.set("in", pocket);
+  const query = q.toString();
+  return request<FullCard>(`/account/${address}/card${query ? `?${query}` : ""}`, {
+    headers: {
+      "x-eldia-at": String(at),
+      "x-eldia-key": toHex(owner.publicKey),
+      "x-eldia-signature": toHex(signature),
+    },
+  });
+}
 
 /** Opens the account's next pocket: an account of its own for one card, with the same owner key. */
 export const openPocket = (address: string) =>
