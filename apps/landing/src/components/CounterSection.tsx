@@ -2,9 +2,36 @@ import { useEffect, useState } from "react";
 import { useInViewAnimation } from "../hooks/useInViewAnimation";
 import { useT } from "../i18n";
 import { CurvedDivider } from "./CurvedDivider";
+import { GeoGlobe, type GlobePlace, type GlobeRoute } from "./ui/geo-globe";
 
-const GLOBE_VIDEO =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260625_213350_6343fcfb-2892-4dcc-8573-1161447cacf5.mp4";
+// Where a card might be sent from and spent: illustrative routes, not measured traffic. Seoul and
+// Jakarta are the page's own example (Mum's card at Apotek Sehat).
+const PLACES: GlobePlace[] = [
+  { id: "seoul", label: "Seoul", lat: 37.57, lon: 126.98 },
+  { id: "jakarta", label: "Jakarta", lat: -6.2, lon: 106.85 },
+  { id: "manila", label: "Manila", lat: 14.6, lon: 120.98 },
+  { id: "singapore", label: "Singapore", lat: 1.35, lon: 103.82 },
+  { id: "tokyo", label: "Tokyo", lat: 35.68, lon: 139.69 },
+  { id: "mumbai", label: "Mumbai", lat: 19.08, lon: 72.88 },
+  { id: "dubai", label: "Dubai", lat: 25.2, lon: 55.27 },
+  { id: "sydney", label: "Sydney", lat: -33.87, lon: 151.21 },
+  { id: "london", label: "London", lat: 51.51, lon: -0.13 },
+  { id: "lagos", label: "Lagos", lat: 6.52, lon: 3.38 },
+  { id: "newyork", label: "New York", lat: 40.71, lon: -74.0 },
+  { id: "mexico", label: "Mexico City", lat: 19.43, lon: -99.13 },
+];
+const ROUTES: GlobeRoute[] = [
+  { from: "seoul", to: "jakarta" },
+  { from: "dubai", to: "manila" },
+  { from: "london", to: "lagos" },
+  { from: "tokyo", to: "singapore" },
+  { from: "dubai", to: "mumbai" },
+  { from: "newyork", to: "mexico" },
+  { from: "sydney", to: "jakarta" },
+  { from: "singapore", to: "manila" },
+  { from: "seoul", to: "tokyo" },
+  { from: "london", to: "mumbai" },
+];
 
 const STATS: { value: number; suffix: string; description: string }[] = [
   { value: 3, suffix: "", description: "Cards ready to issue: family, AI agent and staff" },
@@ -84,29 +111,12 @@ export function CounterSection() {
           </p>
         </div>
 
-        {/* The cloud overlay the reference layers on top of this is a dead URL
-            (401), so the video carries the section on its own. */}
-        <div className="relative w-full max-w-[1080px]">
-          <div className="h-[280px] overflow-hidden md:h-[440px]">
-            <video
-              ref={(el) => {
-                if (el) el.muted = true;
-              }}
-              className="h-[500px] w-full object-cover md:h-[800px]"
-              style={{ mixBlendMode: "darken" }}
-              autoPlay
-              loop
-              muted
-              playsInline
-            >
-              <source src={GLOBE_VIDEO} type="video/mp4" />
-            </video>
-          </div>
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-32"
-            style={{ background: "linear-gradient(to bottom, transparent, #F4F0ED)" }}
-          />
-        </div>
+        <GeoGlobe
+          places={PLACES}
+          routes={ROUTES}
+          label={t("A globe with payments travelling between cities")}
+          className="h-[380px] w-full max-w-[1180px] md:h-[720px]"
+        />
 
         <div className="grid w-full max-w-[840px] grid-cols-1 gap-8 text-left sm:grid-cols-3 md:gap-[50px]">
           {STATS.map((entry) => (

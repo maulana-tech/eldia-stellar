@@ -34,7 +34,7 @@ Order once unlocked:
 ```
 ChatDemoSection    typed transcript, buying a coffee
 SpendSection       copy top-left, product shot bleeding off the right
-ReachSection       full-bleed looping ring
+ReachSection       pinned while it scrolls through 8 places in a curved WebGL carousel (`ui/curved-lens-carousel.tsx`, photos in `public/places/`); the page scroll sets the slide
 FeaturesSection    four columns, hairline rule, icon card each
 MoreSection        what else the account does (MORE): sticky heading, numbered hairline rows
 StartSection       "How it works": three steps on testnet (STEPS), and the button to the app
@@ -84,12 +84,12 @@ is ours and safe.
 
 **Video needs `muted` set through a ref**, not only as a JSX prop. React does not
 reliably reflect it as a DOM attribute, and an unmuted video is blocked from
-autoplaying. Both `ReachSection` and `InsightsSection` do this.
+autoplaying. `InsightsSection` does this.
 
-**The ring video ships in three encodings.** The source is HEVC, which Firefox
-will not decode and Chrome only will on some platforms, so a VP9 WebM and an
-H.264 MP4 follow it. Browsers take the first source they can read, so the order
-is smallest-first. Add a source, keep the order.
+**The counter's globe is our own canvas** (`ui/geo-globe.tsx`): the land is
+`ui/geo-globe-land.ts`, dots generated once from `dotted-map`, and the routes in
+`CounterSection.tsx` are illustrative, not traffic. The carousel's photos are
+Unsplash, kept locally; its slides' copy is in `PLACES_SLIDES` in `App.tsx`.
 
 **File extensions must match the bytes.** Next sets `Content-Type` from the
 extension. Two icons arrived as WebP named `.avif` and were renamed; check with

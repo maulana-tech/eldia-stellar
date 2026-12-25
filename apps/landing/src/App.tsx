@@ -18,6 +18,7 @@ import { CounterSection } from "./components/CounterSection";
 import { InsightsSection } from "./components/InsightsSection";
 import FUIBentoGridDark from "./components/ui/bento";
 import CombinedFeaturedSection from "./components/ui/combined-featured-section";
+import CurvedLensCarousel from "./components/ui/curved-lens-carousel";
 import { ProcessStepper } from "./components/ui/process-stepper-line-art";
 import { LANGS, useLang, useT } from "./i18n";
 
@@ -79,22 +80,22 @@ const PILLARS: { title: string; blurb: string; src: string }[] = [
   {
     title: "Verified once",
     blurb: "One identity check for you, none for the people you give cards to",
-    src: "/profile-eldia.avif",
+    src: "/profile-sky.webp",
   },
   {
     title: "A limit that resets",
     blurb: "Per day, week or month, with a cap on any single payment",
-    src: "/lock-eldia.avif",
+    src: "/lock-sky.webp",
   },
   {
     title: "Only where you allow",
     blurb: "Pick the shops, or the kinds of shop, a card can pay",
-    src: "/network-eldia.webp",
+    src: "/network-sky.webp",
   },
   {
     title: "Your approval above a line",
     blurb: "Larger payments wait until you say yes",
-    src: "/shield.webp",
+    src: "/shield-sky.webp",
   },
 ];
 
@@ -767,50 +768,126 @@ function SpendSection() {
 }
 
 /**
- * Full-bleed looping ring, geometry taken off the equivalent section on
- * kolo.xyz: the section is a centring flex box, the video runs at 100% width
- * with `object-fit: contain` so the section's height follows the footage, and
- * the copy sits centred on top of it.
- *
- * Three sources because one is not enough. The original is HEVC, which Firefox
- * refuses outright and Chrome only decodes on some platforms, so a VP9 WebM and
- * an H.264 MP4 follow it. A browser takes the first source it can decode, so
- * they run smallest-first.
- *
- * `muted` is also set through the ref: React does not always reflect the prop as
- * an attribute, and an unmuted video is blocked from autoplaying.
+ * Places a card might be sent, through a curved lens: drag or use the buttons. Each slide is one
+ * use of a card abroad, told in the page's own terms (the Jakarta one is Mum's card from the chat
+ * above). The photos are Unsplash, kept under `public/places/`, so nothing is fetched elsewhere.
+ * All copy is a draft for Lana.
  */
+const PLACES_SLIDES: { image: string; kicker: string; title: string; caption: string }[] = [
+  {
+    image: "/places/jakarta.webp",
+    kicker: "Indonesia",
+    title: "Jakarta",
+    caption: "Mum's card pays the pharmacy, up to 10.00 a week, and nothing else.",
+  },
+  {
+    image: "/places/seoul.webp",
+    kicker: "South Korea",
+    title: "Seoul",
+    caption: "Where the account lives. Every card it hands out is set from here.",
+  },
+  {
+    image: "/places/tokyo.webp",
+    kicker: "Japan",
+    title: "Tokyo",
+    caption: "A student's card covers rent and the train, with a limit that resets each month.",
+  },
+  {
+    image: "/places/singapore.webp",
+    kicker: "Singapore",
+    title: "Singapore",
+    caption: "Staff pay suppliers on the card. Anything larger waits for your yes.",
+  },
+  {
+    image: "/places/dubai.webp",
+    kicker: "United Arab Emirates",
+    title: "Dubai",
+    caption: "Work abroad, send a card home, and keep the limits from here.",
+  },
+  {
+    image: "/places/mumbai.webp",
+    kicker: "India",
+    title: "Mumbai",
+    caption: "Family spends at the shops you pick. Freeze it whenever you need to.",
+  },
+  {
+    image: "/places/london.webp",
+    kicker: "United Kingdom",
+    title: "London",
+    caption: "A trip card that stops working on the day you fly home.",
+  },
+  {
+    image: "/places/new-york.webp",
+    kicker: "United States",
+    title: "New York",
+    caption: "An AI agent pays per request and stops at its budget.",
+  },
+];
+
+const PLACE_COUNT = PLACES_SLIDES.length;
+
 function ReachSection() {
   const t = useT();
-  return (
-    // The clip lives on the wrapper, not the section: the video carries its own
-    // near-white background, and rounding that band is what stops it meeting the
-    // page colour on a hard horizontal line.
-    <section className="relative my-16 flex items-center justify-center overflow-hidden rounded-[40px] md:my-28 md:rounded-[72px]">
-      <video
-        ref={(el) => {
-          if (el) el.muted = true;
-        }}
-        className="w-full object-contain"
-        poster="/new-countries-eldia-poster.jpg"
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="metadata"
-      >
-        <source src="/new-countries-eldia.mp4" type='video/mp4; codecs="hvc1"' />
-        <source src="/new-countries-eldia.webm" type="video/webm" />
-        <source src="/new-countries-eldia-h264.mp4" type="video/mp4" />
-      </video>
+  const pinRef = useRef<HTMLDivElement>(null);
+  const n = PLACE_COUNT;
+  const [pos, setPos] = useState(0);
+  const slides = useMemo(
+    () =>
+      PLACES_SLIDES.map((s) => ({
+        image: s.image,
+        kicker: t(s.kicker),
+        title: t(s.title),
+        caption: t(s.caption),
+        alt: t(s.title),
+      })),
+    [t],
+  );
 
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-        <Reveal>
+  // The section is pinned for a run of scroll; how far through that run sets which place shows.
+  useEffect(() => {
+    const el = pinRef.current;
+    if (!el) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const run = r.height - window.innerHeight;
+      const p = run > 0 ? Math.min(1, Math.max(0, -r.top / run)) : 0;
+      setPos(p * (n - 1));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  // The buttons scroll the page by one place, so the scroll stays the one thing that moves it.
+  const step = useCallback(
+    (dir: number) => {
+      const el = pinRef.current;
+      if (!el) return;
+      const run = el.offsetHeight - window.innerHeight;
+      const next = Math.min(n - 1, Math.max(0, Math.round(pos) + dir));
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: top + (run * next) / (n - 1), behavior: "smooth" });
+    },
+    [pos],
+  );
+
+  return (
+    <section ref={pinRef} className="relative" style={{ height: `${n * 55 + 45}vh` }}>
+      <div className="sticky top-0 flex h-screen flex-col overflow-hidden pt-24 md:pt-28">
+        <div className={`${GUTTER} text-center`}>
           <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-[#18161B]/45">
             {t("The rules go with the card")}
           </p>
-        </Reveal>
-        <Reveal delay={0.08}>
           <h2
             className="mt-4 font-light text-[#18161B]"
             style={{
@@ -823,7 +900,25 @@ function ReachSection() {
             <br />
             {t("Keep the limits.")}
           </h2>
-        </Reveal>
+        </div>
+        <div className="min-h-0 flex-1">
+          <CurvedLensCarousel
+            slides={slides}
+            position={pos}
+            onStep={step}
+            hint={t("Scroll to look around")}
+            prevLabel={t("Previous place")}
+            nextLabel={t("Next place")}
+            background="transparent"
+            fade="#F4F0ED"
+            ink="#18161B"
+            light
+            height="100%"
+            bend={0.4}
+            scale={0.86}
+            lift={0.26}
+          />
+        </div>
       </div>
     </section>
   );

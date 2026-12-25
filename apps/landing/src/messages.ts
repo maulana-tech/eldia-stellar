@@ -24,6 +24,40 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "The rules go with the card": "规则随卡而行",
     "Send it abroad.": "汇往海外。",
     "Keep the limits.": "限额不变。",
+    "A globe with payments travelling between cities": "一个地球仪，付款在城市之间往来",
+    "Scroll to look around": "滚动来看看",
+    "Previous place": "上一个地方",
+    "Next place": "下一个地方",
+    Indonesia: "印度尼西亚",
+    "South Korea": "韩国",
+    Japan: "日本",
+    Singapore: "新加坡",
+    "United Arab Emirates": "阿联酋",
+    India: "印度",
+    "United Kingdom": "英国",
+    "United States": "美国",
+    Jakarta: "雅加达",
+    Seoul: "首尔",
+    Tokyo: "东京",
+    Dubai: "迪拜",
+    Mumbai: "孟买",
+    London: "伦敦",
+    "New York": "纽约",
+    "Mum's card pays the pharmacy, up to 10.00 a week, and nothing else.":
+      "妈妈的卡只能在药店付款，每周最多 10.00，别处都不行。",
+    "Where the account lives. Every card it hands out is set from here.":
+      "账户在这里。它发出的每张卡都在这里设定。",
+    "A student's card covers rent and the train, with a limit that resets each month.":
+      "学生的卡支付房租和电车，限额每月重置。",
+    "Staff pay suppliers on the card. Anything larger waits for your yes.":
+      "员工用卡向供应商付款。更大的金额要等您同意。",
+    "Work abroad, send a card home, and keep the limits from here.":
+      "在海外工作，把一张卡寄回家，限额仍由您在这里掌握。",
+    "Family spends at the shops you pick. Freeze it whenever you need to.":
+      "家人只能在您选定的商店消费。需要时随时冻结。",
+    "A trip card that stops working on the day you fly home.":
+      "一张旅行卡，在您回国那天就停止使用。",
+    "An AI agent pays per request and stops at its budget.": "AI 智能体按次付费，用完预算就停下。",
     "Built to be checked": "经得起检验",
     "What a card can do": "卡片能做什么",
     "Also in the account": "账户里还有",
@@ -330,6 +364,42 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "The rules go with the card": "Aturannya ikut bersama kartu",
     "Send it abroad.": "Kirim ke luar negeri.",
     "Keep the limits.": "Batasnya tetap berlaku.",
+    "A globe with payments travelling between cities":
+      "Bola dunia dengan pembayaran yang berpindah antarkota",
+    "Scroll to look around": "Gulir untuk melihat-lihat",
+    "Previous place": "Tempat sebelumnya",
+    "Next place": "Tempat berikutnya",
+    Indonesia: "Indonesia",
+    "South Korea": "Korea Selatan",
+    Japan: "Jepang",
+    Singapore: "Singapura",
+    "United Arab Emirates": "Uni Emirat Arab",
+    India: "India",
+    "United Kingdom": "Inggris",
+    "United States": "Amerika Serikat",
+    Jakarta: "Jakarta",
+    Seoul: "Seoul",
+    Tokyo: "Tokyo",
+    Dubai: "Dubai",
+    Mumbai: "Mumbai",
+    London: "London",
+    "New York": "New York",
+    "Mum's card pays the pharmacy, up to 10.00 a week, and nothing else.":
+      "Kartu Ibu membayar apotek, maksimal 10.00 seminggu, dan tidak di tempat lain.",
+    "Where the account lives. Every card it hands out is set from here.":
+      "Di sinilah akunnya. Setiap kartu yang dibagikan diatur dari sini.",
+    "A student's card covers rent and the train, with a limit that resets each month.":
+      "Kartu mahasiswa membayar sewa dan kereta, dengan limit yang diatur ulang tiap bulan.",
+    "Staff pay suppliers on the card. Anything larger waits for your yes.":
+      "Staf membayar pemasok dengan kartu. Yang lebih besar menunggu persetujuan Anda.",
+    "Work abroad, send a card home, and keep the limits from here.":
+      "Bekerja di luar negeri, kirim kartu ke rumah, dan atur limitnya dari sini.",
+    "Family spends at the shops you pick. Freeze it whenever you need to.":
+      "Keluarga belanja di toko yang Anda pilih. Bekukan kapan pun perlu.",
+    "A trip card that stops working on the day you fly home.":
+      "Kartu perjalanan yang berhenti berlaku pada hari Anda pulang.",
+    "An AI agent pays per request and stops at its budget.":
+      "Agen AI membayar per permintaan dan berhenti di batas anggarannya.",
     "Built to be checked": "Dibuat untuk diperiksa",
     "What a card can do": "Yang bisa dilakukan kartu",
     "Also in the account": "Juga di akun ini",
@@ -651,6 +721,41 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "The rules go with the card": "ルールはカードと一緒に届きます",
     "Send it abroad.": "海外へ送る。",
     "Keep the limits.": "上限はそのままに。",
+    "A globe with payments travelling between cities": "都市のあいだを支払いが行き交う地球儀",
+    "Scroll to look around": "スクロールして見てみる",
+    "Previous place": "前の場所",
+    "Next place": "次の場所",
+    Indonesia: "インドネシア",
+    "South Korea": "韓国",
+    Japan: "日本",
+    Singapore: "シンガポール",
+    "United Arab Emirates": "アラブ首長国連邦",
+    India: "インド",
+    "United Kingdom": "イギリス",
+    "United States": "アメリカ",
+    Jakarta: "ジャカルタ",
+    Seoul: "ソウル",
+    Tokyo: "東京",
+    Dubai: "ドバイ",
+    Mumbai: "ムンバイ",
+    London: "ロンドン",
+    "New York": "ニューヨーク",
+    "Mum's card pays the pharmacy, up to 10.00 a week, and nothing else.":
+      "母のカードは薬局だけで、週 10.00 まで支払えます。ほかでは使えません。",
+    "Where the account lives. Every card it hands out is set from here.":
+      "口座があるのはここ。発行するカードはすべてここで設定します。",
+    "A student's card covers rent and the train, with a limit that resets each month.":
+      "学生のカードで家賃と電車代を。上限は毎月リセットされます。",
+    "Staff pay suppliers on the card. Anything larger waits for your yes.":
+      "スタッフはカードで仕入れ先に支払います。高額な支払いはあなたの承認待ちに。",
+    "Work abroad, send a card home, and keep the limits from here.":
+      "海外で働き、カードを家族に送り、上限はここから管理します。",
+    "Family spends at the shops you pick. Freeze it whenever you need to.":
+      "家族が使えるのは、あなたが選んだお店だけ。いつでも凍結できます。",
+    "A trip card that stops working on the day you fly home.":
+      "帰国する日に使えなくなる旅行用カード。",
+    "An AI agent pays per request and stops at its budget.":
+      "AI エージェントはリクエストごとに支払い、予算で止まります。",
     "Built to be checked": "確かめられるつくり",
     "What a card can do": "カードでできること",
     "Also in the account": "口座でできること",
@@ -966,6 +1071,41 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "The rules go with the card": "규칙은 카드와 함께 갑니다",
     "Send it abroad.": "해외로 보내세요.",
     "Keep the limits.": "한도는 그대로입니다.",
+    "A globe with payments travelling between cities": "도시 사이를 오가는 결제가 보이는 지구본",
+    "Scroll to look around": "스크롤해서 둘러보기",
+    "Previous place": "이전 장소",
+    "Next place": "다음 장소",
+    Indonesia: "인도네시아",
+    "South Korea": "대한민국",
+    Japan: "일본",
+    Singapore: "싱가포르",
+    "United Arab Emirates": "아랍에미리트",
+    India: "인도",
+    "United Kingdom": "영국",
+    "United States": "미국",
+    Jakarta: "자카르타",
+    Seoul: "서울",
+    Tokyo: "도쿄",
+    Dubai: "두바이",
+    Mumbai: "뭄바이",
+    London: "런던",
+    "New York": "뉴욕",
+    "Mum's card pays the pharmacy, up to 10.00 a week, and nothing else.":
+      "엄마의 카드는 약국에서만, 주 10.00까지 결제됩니다. 다른 곳은 안 됩니다.",
+    "Where the account lives. Every card it hands out is set from here.":
+      "계좌는 여기에 있습니다. 발급하는 모든 카드를 여기서 설정합니다.",
+    "A student's card covers rent and the train, with a limit that resets each month.":
+      "유학생 카드로 월세와 전철 요금을 냅니다. 한도는 매달 초기화됩니다.",
+    "Staff pay suppliers on the card. Anything larger waits for your yes.":
+      "직원은 카드로 거래처에 결제합니다. 큰 금액은 당신의 승인을 기다립니다.",
+    "Work abroad, send a card home, and keep the limits from here.":
+      "해외에서 일하며 카드를 집으로 보내고, 한도는 여기서 관리하세요.",
+    "Family spends at the shops you pick. Freeze it whenever you need to.":
+      "가족은 당신이 고른 가게에서만 씁니다. 필요하면 언제든 정지하세요.",
+    "A trip card that stops working on the day you fly home.":
+      "귀국하는 날 사용이 멈추는 여행용 카드.",
+    "An AI agent pays per request and stops at its budget.":
+      "AI 에이전트는 요청마다 결제하고 예산에서 멈춥니다.",
     "Built to be checked": "확인할 수 있게 만들었습니다",
     "What a card can do": "카드로 할 수 있는 일",
     "Also in the account": "계좌에서 할 수 있는 다른 일",
@@ -1281,6 +1421,42 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "The rules go with the card": "Les règles suivent la carte",
     "Send it abroad.": "Envoyez à l'étranger.",
     "Keep the limits.": "Gardez les limites.",
+    "A globe with payments travelling between cities":
+      "Un globe où les paiements voyagent entre les villes",
+    "Scroll to look around": "Faites défiler pour explorer",
+    "Previous place": "Lieu précédent",
+    "Next place": "Lieu suivant",
+    Indonesia: "Indonésie",
+    "South Korea": "Corée du Sud",
+    Japan: "Japon",
+    Singapore: "Singapour",
+    "United Arab Emirates": "Émirats arabes unis",
+    India: "Inde",
+    "United Kingdom": "Royaume-Uni",
+    "United States": "États-Unis",
+    Jakarta: "Jakarta",
+    Seoul: "Séoul",
+    Tokyo: "Tokyo",
+    Dubai: "Dubaï",
+    Mumbai: "Mumbai",
+    London: "Londres",
+    "New York": "New York",
+    "Mum's card pays the pharmacy, up to 10.00 a week, and nothing else.":
+      "La carte de maman paie la pharmacie, jusqu'à 10.00 par semaine, et rien d'autre.",
+    "Where the account lives. Every card it hands out is set from here.":
+      "C'est ici que vit le compte. Chaque carte qu'il distribue se règle d'ici.",
+    "A student's card covers rent and the train, with a limit that resets each month.":
+      "La carte d'un étudiant paie le loyer et le train, avec une limite qui repart chaque mois.",
+    "Staff pay suppliers on the card. Anything larger waits for your yes.":
+      "Le personnel paie les fournisseurs avec la carte. Au-delà, il attend votre accord.",
+    "Work abroad, send a card home, and keep the limits from here.":
+      "Travaillez à l'étranger, envoyez une carte à la maison et gardez les limites d'ici.",
+    "Family spends at the shops you pick. Freeze it whenever you need to.":
+      "La famille dépense dans les magasins que vous choisissez. Gelez-la quand il le faut.",
+    "A trip card that stops working on the day you fly home.":
+      "Une carte de voyage qui s'arrête le jour de votre retour.",
+    "An AI agent pays per request and stops at its budget.":
+      "Un agent IA paie à la requête et s'arrête à son budget.",
     "Built to be checked": "Conçu pour être vérifié",
     "What a card can do": "Ce que peut faire une carte",
     "Also in the account": "Aussi dans le compte",
