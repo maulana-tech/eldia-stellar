@@ -45,10 +45,10 @@ The same gap shows up in three places:
    went this week, per payee and per day, which for an agent card is its spending report.
    Templates: Family, AI agent, Staff, a Trip budget that does not refill and ends, a Subscription
    capped at one service's price, and Aid for food and medicine.
-6. **Get paid, and convert.** A shop shows a code with the amount; the buyer's phone pays it with a
-   card or an account, and the shop's screen sees it arrive on chain. The owner converts between
-   USDC and XLM at Soroswap's price, with a minimum the router enforces. A card cannot convert: it
-   is scoped to the USDC contract, and a conversion is a call on the router.
+6. **Get paid, and swap.** A shop shows a code with the amount; the buyer's phone pays it with a
+   card or an account, and the shop's screen sees it arrive on chain. The owner swaps between
+   USDC and XLM at Soroswap's price, with a minimum the router enforces. A card cannot swap: its
+   policy admits only a USDC payment, and a swap is a call on the router.
 7. **Share a report.** A read-only link to the balance, every card's limits and spending, and the
    week's payments with their transaction hashes, plus a CSV. For a donor, a manager, an accountant.
 8. **Lose your phone, keep your account.** Name three trusted contacts. Two of them together can
@@ -67,7 +67,11 @@ The same gap shows up in three places:
     anchor's challenge), give the bank details on the anchor's own screen (SEP-24), and send the USDC
     it asks for. A contract account cannot add a memo, so the memo travels as the anchor's muxed
     address. On testnet the anchor is Stellar's test anchor, and the bank is pretend.
-13. **And the everyday tools**: each card's changes (issued, frozen, limits set), a one-tap raise
+13. **Subscriptions that cannot overcharge.** A Subscription card pays one service, up to its price
+    each period. The service keeps the card's link and charges it (a pull, so nothing of ours holds a
+    key or runs a schedule). A second charge in the same month is refused by the network, and
+    freezing the card ends the plan.
+14. **And the everyday tools**: each card's changes (issued, frozen, limits set), a one-tap raise
     of its limit, saved payees, an Agents page with what every agent card spent per service and per
     day, and EURC shown and sent when the account holds some.
 
@@ -179,6 +183,15 @@ its terms, and serves a request only after reading the payment's transaction fro
 finding a USDC transfer to its own address of at least the price. One transaction buys one answer.
 It verifies against the chain directly, not through an x402 facilitator.
 
+A service billing a subscription card, the same way:
+
+```bash
+# issue a "Subscription" card in the app, copy its link
+CARD_LINK='http://localhost:3000/hold#C…' bun run --cwd apps/stellar-demo billing
+# charges the card its price, then shows the second charge this period refused by the network;
+# WATCH=1 keeps it running and charges again when the period refills
+```
+
 Checks:
 
 ```bash
@@ -189,6 +202,7 @@ bun run --cwd apps/api live:swap      # Soroswap from the account: owner convert
 bun run --cwd apps/api live:merchant-pay  # a card pays a shop in XLM, charged once, refusals, approval
 bun run --cwd apps/api live:pockets   # a card with its own balance spends only that
 bun run --cwd apps/api live:anchor    # SEP-45 sign-in to the test anchor and a SEP-24 withdrawal
+bun run --cwd apps/api live:billing   # a subscription: charged, refused twice a period, charged again
 bun run --cwd apps/app e2e:live       # browser story on testnet, owner and holder in two browsers
 ```
 
@@ -203,7 +217,7 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
 | `apps/api`                  | relayer and read API                                                                                            |
 | `apps/app`                  | the app (Next 16)                                                                                               |
 | `apps/kyc`                  | identity check through Didit (optional)                                                                         |
-| `apps/stellar-demo`         | command-line personas, merchant seeding, the agent and its paid 402 API                                         |
+| `apps/stellar-demo`         | command-line personas, merchant seeding, the agent and its paid 402 API, a subscription biller                  |
 | `docs/stellar/HACKATHON.md` | checked facts, decisions, what is not built yet                                                                 |
 
 ## What it does not do yet

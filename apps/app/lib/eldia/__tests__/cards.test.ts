@@ -233,3 +233,11 @@ describe("what a card can spend", () => {
     expect(spendable({ available: "480000000", pocket: null })).toBe(480_000_000n);
   });
 });
+
+test("a card says when its budget refills, and says nothing when it never does", async () => {
+  const { refillsLabel } = await import("../rules");
+  expect(refillsLabel(null)).toBeUndefined();
+  // 2026-12-26 14:00 in the browser's own zone: built from local parts so the test holds anywhere.
+  const at = new Date(2026, 11, 26, 14, 0).getTime() / 1000;
+  expect(refillsLabel(at)).toBe("Refills 26 Dec, 14:00");
+});

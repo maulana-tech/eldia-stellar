@@ -10,6 +10,7 @@
     "clean": "rm -rf .turbo",
     "merchants": "bun src/merchants.ts",
     "agent": "bun src/agent.ts",
+    "billing": "bun src/billing.ts",
     "provider": "bun src/provider.ts",
     "test": "bun test"
   },

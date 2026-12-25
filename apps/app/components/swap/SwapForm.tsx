@@ -178,7 +178,11 @@ export function SwapForm() {
         <div className="flex justify-between gap-3">
           <span className="text-muted">You get about</span>
           <span className="font-semibold tabular-nums">
-            {entered <= 0n ? `0 ${NAME[to]}` : quoted === null ? "…" : `${formatUsdc(quoted, 4)} ${NAME[to]}`}
+            {entered <= 0n
+              ? `0 ${NAME[to]}`
+              : quoted === null
+                ? "…"
+                : `${formatUsdc(quoted, 4)} ${NAME[to]}`}
           </span>
         </div>
         <p className="mt-1.5 text-[12px] leading-snug text-muted">

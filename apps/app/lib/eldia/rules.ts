@@ -19,6 +19,22 @@ export function periodLabel(secs: number): string {
   return PERIODS.find((p) => p.secs === secs)?.label ?? `every ${Math.round(secs / 3600)} hours`;
 }
 
+/**
+ * When a card's budget is whole again, as the policy reports it: "Refills 26 Dec, 14:00". Undefined
+ * when it never refills, or when nothing has been spent in the current window. A subscription's
+ * next charge is allowed from this moment, and not before.
+ */
+export function refillsLabel(resetsAt: number | null): string | undefined {
+  if (resetsAt === null) return undefined;
+  const at = new Date(resetsAt * 1000).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `Refills ${at}`;
+}
+
 const usdc = (units: string) => `${formatUsdc(BigInt(units))} USDC`;
 
 export function ruleLines(

@@ -52,7 +52,7 @@ apps/kyc → Didit                   card numbers (HMAC)            USDC SAC    
 - **`apps/app`** is the cardholder app (owner screens, and `/hold` for whoever was given a card).
 - **`apps/kyc`** is unchanged in shape: Didit, keyed now by a Stellar address.
 - **`apps/stellar-demo`** runs four personas from the command line, plus `agent` and the paid
-  402 API it calls (`provider`).
+  402 API it calls (`provider`), and `billing`, a service charging a subscription card.
 
 ## Ids and wallets
 
@@ -129,6 +129,8 @@ error names against the Rust and the deployment files.
 - `bun run --cwd apps/api live:merchant-pay`: a card pays a shop in XLM in one payment, charged once.
 - `bun run --cwd apps/api live:pockets`: a card with its own balance spends only that.
 - `bun run --cwd apps/api live:anchor`: SEP-45 sign-in to the test anchor, a SEP-24 withdrawal.
+- `bun run --cwd apps/api live:billing`: a subscription card charged by its service, refused a second
+  time in the period, charged again after it, refused when frozen.
 - `bun run --cwd apps/app e2e:live`: the browser stories on testnet: cards, approval, passkey,
   recovery stopped by the owner, a shop paid from its code that then converts, a trip card whose
   lowered limit the chain enforces, a shop paid in XLM, agent cards, a card with its own balance,

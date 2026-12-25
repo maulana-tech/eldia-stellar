@@ -26,7 +26,7 @@ import { useSignedCall } from "../../../../hooks/useSignedCall";
 import { issuedSeed } from "../../../../lib/device";
 import { getConfig, spendable } from "../../../../lib/eldia/api";
 import { freezeCall, OWNER_RULE, removeCardCall } from "../../../../lib/eldia/cards";
-import { periodLabel, ruleLines } from "../../../../lib/eldia/rules";
+import { periodLabel, refillsLabel, ruleLines } from "../../../../lib/eldia/rules";
 
 /** The chain's latest ledger and when it was read, for turning a ledger number into a date. */
 function useLatestLedger(): { ledger: number; at: number } | null {
@@ -190,7 +190,11 @@ export default function CardPage() {
               label: `Spent ${periodLabel(card.limits.periodSecs)}`,
               value: `${formatUsdc(BigInt(card.spent))} USDC`,
             },
-            { label: "Left", value: `${formatUsdc(spendable(card))} USDC` },
+            {
+              label: "Left",
+              value: `${formatUsdc(spendable(card))} USDC`,
+              hint: refillsLabel(card.resetsAt),
+            },
           ]}
         />
 

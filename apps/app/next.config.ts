@@ -9,9 +9,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@eldia/stellar"],
   turbopack: {},
   // Convert was renamed Swap; a saved link to the old page still lands on it.
-  async redirects() {
-    return [{ source: "/convert", destination: "/swap", permanent: true }];
-  },
+  redirects: () => Promise.resolve([{ source: "/convert", destination: "/swap", permanent: true }]),
 };
 
 export default nextConfig;
