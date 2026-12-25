@@ -11,6 +11,7 @@ import { otherHoldings } from "../../lib/eldia/amount";
 import { spendable } from "../../lib/eldia/api";
 import { topPayees } from "../../lib/eldia/overview";
 import { spentShare } from "../../lib/eldia/rules";
+import { useT } from "../../providers/LanguageProvider";
 import { CardFolderPanel } from "../card/CardFolderPanel";
 import { KycSheet } from "../card/KycSheet";
 import { Approvals } from "../cards/Approvals";
@@ -27,6 +28,7 @@ import { CardGrid, LimitsTable, PayeeList, PaymentsTable } from "./OverviewBlock
  * from the hooks the phone uses; only the arrangement is desktop's own.
  */
 export function DesktopOverview() {
+  const t = useT();
   const nav = useNav();
   const toast = useToast();
   const { panel, open, close } = usePanel();
@@ -57,7 +59,7 @@ export function DesktopOverview() {
 
   const actions = needsVerification ? (
     <Button size="sm" block={false} onClick={verify} disabled={starting}>
-      {starting ? "Opening…" : "Verify identity"}
+      {starting ? t("Opening…") : t("Verify identity")}
     </Button>
   ) : (
     <>
@@ -67,12 +69,12 @@ export function DesktopOverview() {
         variant={empty ? "outline" : "ink"}
         onClick={() => {
           if (empty) {
-            toast.show("Add money first.", { done: false });
+            toast.show(t("Add money first."), { done: false });
             open("deposit");
           } else nav.forward("/send");
         }}
       >
-        Send
+        {t("Send")}
       </Button>
       <Button
         size="sm"
@@ -80,16 +82,16 @@ export function DesktopOverview() {
         variant={empty ? "ink" : "outline"}
         onClick={() => open("deposit")}
       >
-        Add money
+        {t("Add money")}
       </Button>
       <Button size="sm" block={false} variant="outline" onClick={() => nav.forward("/swap")}>
-        Swap
+        {t("Swap")}
       </Button>
       <Button size="sm" block={false} variant="outline" onClick={() => nav.forward("/request")}>
-        Get paid
+        {t("Get paid")}
       </Button>
       <Button size="sm" block={false} variant="outline" onClick={() => nav.forward("/cards/new")}>
-        New card
+        {t("New card")}
       </Button>
     </>
   );
@@ -98,8 +100,8 @@ export function DesktopOverview() {
     <>
       <div className="stagger">
         <PageHeader
-          title="Overview"
-          description="Your balance, the cards spending from it, and what they have spent."
+          title={t("Overview")}
+          description={t("Your balance, the cards spending from it, and what they have spent.")}
           action={actions}
           className="pb-4"
         />
@@ -108,28 +110,28 @@ export function DesktopOverview() {
           loading={!known && loading}
           stats={[
             {
-              label: "Balance",
+              label: t("Balance"),
               value: known ? `${formatUsdc(BigInt(account.balance.units))} USDC` : null,
-              hint: (known && otherHoldings(account)) || "In your account, on Stellar",
+              hint: (known && otherHoldings(account)) || t("In your account, on Stellar"),
             },
             {
-              label: "Cards",
+              label: t("Cards"),
               value: known ? String(live.length) : null,
               hint:
                 known && cards.length > live.length
-                  ? `${cards.length - live.length} frozen`
-                  : "Spending from this account",
+                  ? t("{n} frozen", { n: cards.length - live.length })
+                  : t("Spending from this account"),
             },
             {
-              label: "Spent by cards",
+              label: t("Spent by cards"),
               value: known ? `${formatUsdc(spent)} USDC` : null,
-              hint: "In each card's current period",
+              hint: t("In each card's current period"),
               bars: cards.map((c) => ({ label: c.name, share: spentShare(c) })),
             },
             {
-              label: "Left on cards",
+              label: t("Left on cards"),
               value: known ? `${formatUsdc(left)} USDC` : null,
-              hint: "Before their limits stop them",
+              hint: t("Before their limits stop them"),
             },
           ]}
         />
@@ -138,10 +140,10 @@ export function DesktopOverview() {
         <Approvals panel className="mt-3" />
 
         <SectionHead
-          title="Cards"
-          sub="Each card, what it spent and its latest payments"
+          title={t("Cards")}
+          sub={t("Each card, what it spent and its latest payments")}
           href="/cards"
-          link="All cards"
+          link={t("All cards")}
           className="mt-8"
         />
         <div className="mt-3">
@@ -153,9 +155,9 @@ export function DesktopOverview() {
             empty={
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <div className="text-[14px] font-semibold">No cards yet</div>
+                  <div className="text-[14px] font-semibold">{t("No cards yet")}</div>
                   <div className="mt-1 text-[13px] text-muted">
-                    A card spends from this account, only where and as much as you allow.
+                    {t("A card spends from this account, only where and as much as you allow.")}
                   </div>
                 </div>
                 <Button
@@ -164,7 +166,7 @@ export function DesktopOverview() {
                   variant="outline"
                   onClick={() => nav.forward("/cards/new")}
                 >
-                  New card
+                  {t("New card")}
                 </Button>
               </div>
             }
@@ -173,7 +175,12 @@ export function DesktopOverview() {
 
         {cards.length > 0 ? (
           <>
-            <SectionHead title="Limits" href="/cards" link="Open cards" className="mt-8" />
+            <SectionHead
+              title={t("Limits")}
+              href="/cards"
+              link={t("Open cards")}
+              className="mt-8"
+            />
             <div className="mt-3">
               <LimitsTable cards={cards} entries={entries} now={now} />
             </div>
@@ -188,18 +195,18 @@ export function DesktopOverview() {
           </section>
           <Panel
             className="lg:col-span-3"
-            eyebrow="Paid most"
-            sub="Who the cards paid this week"
-            action={<PanelAction href="/reports">Report</PanelAction>}
+            eyebrow={t("Paid most")}
+            sub={t("Who the cards paid this week")}
+            action={<PanelAction href="/reports">{t("Report")}</PanelAction>}
           >
             <PayeeList payees={payees} />
           </Panel>
         </div>
 
         <SectionHead
-          title="Recent payments"
+          title={t("Recent payments")}
           href="/home?panel=activity"
-          link="All activity"
+          link={t("All activity")}
           className="mt-8"
         />
         <div className="mt-3">

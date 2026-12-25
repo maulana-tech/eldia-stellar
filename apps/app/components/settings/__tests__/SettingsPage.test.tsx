@@ -32,7 +32,7 @@ it("choosing a language changes the menus, and this device keeps it", async () =
   expect(document.documentElement.lang).toBe("ja");
   expect(localStorage.getItem(LANG_KEY)).toBe("ja");
   // Said once a language other than English is on: the rest of the app is not translated yet.
-  expect(screen.getByText(/その他の画面は英語のまま/)).toBeInTheDocument();
+  expect(screen.getByText(/その他の画面はまだ英語です/)).toBeInTheDocument();
 });
 
 it("opens in the language this device chose before", async () => {

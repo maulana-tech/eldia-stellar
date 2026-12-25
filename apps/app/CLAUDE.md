@@ -103,11 +103,14 @@ arrived exactly.
 
 `lib/i18n/messages.ts` holds the words in six languages, keyed by the English, and
 `providers/LanguageProvider.tsx` the choice (`useT()`, kept in `eldia.lang.v1`, read after mount so
-the server's HTML is English, and set on `<html lang>`). **Only the shell is translated**: the
+the server's HTML is English, and set on `<html lang>`). **Translated so far**: the shell (the
 sidebar, the bottom tabs, the top bar, the card search, the alerts bell and `/settings`, which says
-so in the chosen language. Every translation is a draft for Lana. `lib/i18n/__tests__` reads the
-sidebar's `GROUPS`, the tabs' `TABS` and `desktopTitle` and fails if any of their words has no
-translation, so a new place cannot stay English in five languages unnoticed.
+what is translated in the chosen language), and in `lib/i18n/pages.ts` Overview on both sizes,
+`/cards`, their tables and tiles, and the relative times there (`relativeTime` takes the screen's
+`t`). `t("{n} frozen", { n })` fills a placeholder. Merchant categories and every other screen are
+still English. Every translation is a draft for Lana. `lib/i18n/__tests__` reads the sidebar's
+`GROUPS`, the tabs' `TABS` and `desktopTitle`, and every `t("...")` literal on the translated
+screens, and fails if any has no translation or a translation drops a placeholder.
 
 ## A full card number needs the owner's signature
 

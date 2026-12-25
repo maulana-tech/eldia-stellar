@@ -16,8 +16,10 @@ import { useKycStart } from "../../../hooks/useKycStart";
 import { useNav } from "../../../hooks/useNav";
 import { useToast } from "../../../hooks/useToast";
 import { useTransactions } from "../../../hooks/useTransactions";
+import { useT } from "../../../providers/LanguageProvider";
 
 function MobileHome() {
+  const t = useT();
   const [moreOpen, setMoreOpen] = useState(false);
   const nav = useNav();
   const toast = useToast();
@@ -65,7 +67,7 @@ function MobileHome() {
 
         {needsVerification ? (
           <Button className="mb-[22px]" onClick={verify} disabled={starting}>
-            {starting ? "Opening…" : "Verify identity"}
+            {starting ? t("Opening…") : t("Verify identity")}
           </Button>
         ) : (
           <ActionRow className="mb-[22px]">
@@ -76,18 +78,22 @@ function MobileHome() {
               primary={!empty}
               onClick={() => {
                 if (empty) {
-                  toast.show("Add money first.", { done: false });
+                  toast.show(t("Add money first."), { done: false });
                   nav.forward("/deposit");
                 } else nav.forward("/send");
               }}
             >
-              Send
+              {t("Send")}
             </ActionPill>
             <ActionPill primary={empty} onClick={() => nav.forward("/deposit")}>
-              Add money
+              {t("Add money")}
             </ActionPill>
-            <ActionPill onClick={() => nav.forward("/cards/new")}>New card</ActionPill>
-            <ActionPill aria-label="More" className="!w-11 !px-0" onClick={() => setMoreOpen(true)}>
+            <ActionPill onClick={() => nav.forward("/cards/new")}>{t("New card")}</ActionPill>
+            <ActionPill
+              aria-label={t("More")}
+              className="!w-11 !px-0"
+              onClick={() => setMoreOpen(true)}
+            >
               <svg
                 aria-hidden="true"
                 width="18"
@@ -110,14 +116,14 @@ function MobileHome() {
         <CardFolderPanel account={account} className="mb-[26px]" />
 
         <div className="mx-1 lg:mx-0 mb-2 flex items-baseline justify-between">
-          <h2 className="text-sm font-medium text-muted">Cards</h2>
+          <h2 className="text-sm font-medium text-muted">{t("Cards")}</h2>
           {cards.length > 0 ? (
             <button
               type="button"
               onClick={() => nav.forward("/cards")}
               className="text-[13px] font-medium text-muted"
             >
-              See all
+              {t("See all")}
             </button>
           ) : null}
         </div>
@@ -126,14 +132,16 @@ function MobileHome() {
         </Card>
 
         <h2 className="mx-1 mb-2 text-sm font-medium text-muted lg:mx-0 lg:text-[14px] lg:font-semibold lg:text-ink">
-          Transactions
+          {t("Transactions")}
         </h2>
         <Card className="px-5 pb-2 pt-1">
           <ActivityList
             items={preview}
             loading={txLoading}
-            emptyTitle="No transactions yet"
-            emptyDescription="Money in and out, and every card payment, shows here once it is on chain."
+            emptyTitle={t("No transactions yet")}
+            emptyDescription={t(
+              "Money in and out, and every card payment, shows here once it is on chain.",
+            )}
           />
           {transactions.length > 3 && (
             <button

@@ -37,5 +37,8 @@ export const useLanguage = () => useContext(LanguageContext);
 /** `t("Overview")`: the English text in the chosen language. */
 export function useT() {
   const { lang } = useLanguage();
-  return useCallback((text: string) => translate(lang, text), [lang]);
+  return useCallback(
+    (text: string, vars?: Record<string, string | number>) => translate(lang, text, vars),
+    [lang],
+  );
 }

@@ -57,7 +57,9 @@ export function SettingsPage() {
           </fieldset>
           {lang === "en" ? null : (
             <p className="mx-1 mt-3 text-[12.5px] text-muted">
-              {t("Only the menus are translated so far. The other screens are still in English.")}
+              {t(
+                "The menus, Overview and Cards are translated so far. The other screens are still in English.",
+              )}
             </p>
           )}
         </section>

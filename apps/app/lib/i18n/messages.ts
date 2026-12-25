@@ -1,7 +1,9 @@
+import { PAGES } from "./pages";
+
 /**
- * The app's words in each language, keyed by the English. Only the shell is translated so far: the
- * sidebar, the bottom tabs, the top bar and the settings page. Every other screen is still English,
- * whichever language is chosen, and the settings page says so.
+ * The app's words in each language, keyed by the English: here the shell (the sidebar, the bottom
+ * tabs, the top bar and the settings page), and in `pages.ts` the screens translated so far. Every
+ * other screen is still English, whichever language is chosen, and the settings page says so.
  *
  * Every translation here is a draft. Lana picks the words, in every language.
  */
@@ -42,7 +44,7 @@ export const SOURCE = [
   "Close the sidebar",
   "Language",
   "The words in the app. Amounts, card numbers and addresses stay as they are.",
-  "Only the menus are translated so far. The other screens are still in English.",
+  "The menus, Overview and Cards are translated so far. The other screens are still in English.",
 ] as const;
 
 export type Msg = (typeof SOURCE)[number];
@@ -75,8 +77,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<Msg, string>> = {
     Language: "语言",
     "The words in the app. Amounts, card numbers and addresses stay as they are.":
       "应用中显示的文字。金额、卡号和地址保持不变。",
-    "Only the menus are translated so far. The other screens are still in English.":
-      "目前只翻译了菜单，其他页面仍为英文。",
+    "The menus, Overview and Cards are translated so far. The other screens are still in English.":
+      "目前已翻译菜单、总览和卡片。其他页面仍为英文。",
   },
   id: {
     Overview: "Ringkasan",
@@ -104,8 +106,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<Msg, string>> = {
     Language: "Bahasa",
     "The words in the app. Amounts, card numbers and addresses stay as they are.":
       "Bahasa yang dipakai aplikasi. Jumlah uang, nomor kartu dan alamat tetap seperti aslinya.",
-    "Only the menus are translated so far. The other screens are still in English.":
-      "Untuk sekarang baru menu yang diterjemahkan. Layar lainnya masih dalam bahasa Inggris.",
+    "The menus, Overview and Cards are translated so far. The other screens are still in English.":
+      "Sejauh ini menu, Ringkasan, dan Kartu sudah diterjemahkan. Layar lainnya masih dalam bahasa Inggris.",
   },
   ja: {
     Overview: "概要",
@@ -133,8 +135,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<Msg, string>> = {
     Language: "言語",
     "The words in the app. Amounts, card numbers and addresses stay as they are.":
       "アプリに表示される言語です。金額、カード番号、アドレスはそのまま表示されます。",
-    "Only the menus are translated so far. The other screens are still in English.":
-      "現在翻訳されているのはメニューのみです。その他の画面は英語のままです。",
+    "The menus, Overview and Cards are translated so far. The other screens are still in English.":
+      "現在、メニュー、概要、カードが翻訳済みです。その他の画面はまだ英語です。",
   },
   ko: {
     Overview: "개요",
@@ -162,8 +164,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<Msg, string>> = {
     Language: "언어",
     "The words in the app. Amounts, card numbers and addresses stay as they are.":
       "앱에 표시되는 언어입니다. 금액, 카드 번호, 주소는 그대로 표시됩니다.",
-    "Only the menus are translated so far. The other screens are still in English.":
-      "현재는 메뉴만 번역되어 있습니다. 다른 화면은 아직 영어로 표시됩니다.",
+    "The menus, Overview and Cards are translated so far. The other screens are still in English.":
+      "현재 메뉴, 개요, 카드가 번역되어 있습니다. 다른 화면은 아직 영어입니다.",
   },
   fr: {
     Overview: "Vue d'ensemble",
@@ -191,17 +193,27 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<Msg, string>> = {
     Language: "Langue",
     "The words in the app. Amounts, card numbers and addresses stay as they are.":
       "La langue de l'application. Les montants, numéros de carte et adresses restent tels quels.",
-    "Only the menus are translated so far. The other screens are still in English.":
-      "Pour l'instant, seuls les menus sont traduits. Les autres écrans restent en anglais.",
+    "The menus, Overview and Cards are translated so far. The other screens are still in English.":
+      "Pour l'instant, les menus, l'aperçu et les cartes sont traduits. Les autres écrans restent en anglais.",
   },
 };
 
 const isMsg = (s: string): s is Msg => (SOURCE as readonly string[]).includes(s);
 
-/** `text` in `lang`, or `text` itself when it is English or not translated yet. */
-export function translate(lang: Lang, text: string): string {
-  if (lang === "en" || !isMsg(text)) return text;
-  return MESSAGES[lang][text];
+/**
+ * `text` in `lang`, or `text` itself when it is English or not translated yet, with each `{name}`
+ * filled in from `vars`.
+ */
+export function translate(
+  lang: Lang,
+  text: string,
+  vars?: Record<string, string | number>,
+): string {
+  const out =
+    lang === "en" ? text : isMsg(text) ? MESSAGES[lang][text] : (PAGES[text]?.[lang] ?? text);
+  return vars
+    ? out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m))
+    : out;
 }
 
 export const isLang = (s: string | null): s is Lang => LANGS.some((l) => l.code === s);

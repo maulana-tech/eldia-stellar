@@ -7,6 +7,7 @@ import { useActivityEntries } from "../../../hooks/useActivityEntries";
 import { useCardAccount } from "../../../hooks/useCardAccount";
 import { useIsDesktop } from "../../../hooks/useIsDesktop";
 import { useNav } from "../../../hooks/useNav";
+import { useT } from "../../../providers/LanguageProvider";
 
 /**
  * Every card this account has issued. Each one is a rule on the account, enforced by the card
@@ -16,20 +17,21 @@ import { useNav } from "../../../hooks/useNav";
  * the other is mounted, never both, so each card's name is in the page once.
  */
 export default function CardsPage() {
+  const t = useT();
   const nav = useNav();
   const isDesktop = useIsDesktop();
   const { account, loading, error } = useCardAccount();
   const cards = account?.cards ?? [];
   const newCard = (
     <Button size={isDesktop ? "sm" : "md"} block={false} onClick={() => nav.forward("/cards/new")}>
-      New card
+      {t("New card")}
     </Button>
   );
   return (
     <div className="stagger">
       <PageHeader
-        title="Cards"
-        description="Spending from this account, on your terms"
+        title={t("Cards")}
+        description={t("Spending from this account, on your terms")}
         className="mb-4"
         action={newCard}
       />
@@ -55,6 +57,7 @@ function DesktopCards({
   cards: NonNullable<ReturnType<typeof useCardAccount>["account"]>["cards"];
   loading: boolean;
 }) {
+  const t = useT();
   const { entries } = useActivityEntries();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -70,16 +73,16 @@ function DesktopCards({
         now={now}
         empty={
           <div>
-            <div className="text-[14px] font-semibold">No cards yet</div>
+            <div className="text-[14px] font-semibold">{t("No cards yet")}</div>
             <div className="mt-1 text-[13px] text-muted">
-              A card spends from this account, only where and as much as you allow.
+              {t("A card spends from this account, only where and as much as you allow.")}
             </div>
           </div>
         }
       />
       {cards.length > 0 ? (
         <>
-          <SectionHead title="Limits" className="mt-8" />
+          <SectionHead title={t("Limits")} className="mt-8" />
           <div className="mt-3">
             <LimitsTable cards={cards} entries={entries} now={now} />
           </div>

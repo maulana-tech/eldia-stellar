@@ -18,6 +18,7 @@ import {
   paidBy,
 } from "../../lib/eldia/overview";
 import { periodLabel, spentShare } from "../../lib/eldia/rules";
+import { useT } from "../../providers/LanguageProvider";
 import { Bar, Ring } from "../ui/Meter";
 import { Skeleton } from "../ui/Skeleton";
 
@@ -48,11 +49,12 @@ const STATUS_WORD: Record<CardStatus, string> = {
 };
 
 export function StatusPill({ status }: { status: CardStatus }) {
+  const t = useT();
   return (
     <span
       className={`shrink-0 rounded-[6px] px-1.5 py-0.5 text-[10.5px] font-medium ${STATUS_PILL[status]}`}
     >
-      {STATUS_WORD[status]}
+      {t(STATUS_WORD[status])}
     </span>
   );
 }
@@ -114,6 +116,7 @@ function CardTile({
   now: number | null;
   places: string[];
 }) {
+  const t = useT();
   const status = cardStatus(card);
   const recent = latestPayments(card, entries);
   const last = recent[0];
@@ -136,14 +139,17 @@ function CardTile({
               <StatusPill status={status} />
             </div>
             <div className="truncate text-[12px] text-muted">
-              {card.pocket ? "Its own balance" : `•••• ${card.number.slice(-4)}`}
+              {card.pocket ? t("Its own balance") : `•••• ${card.number.slice(-4)}`}
             </div>
           </div>
         </div>
         <div className="mt-4 flex items-baseline gap-1.5">
           <span className="text-[24px] font-semibold tabular-nums">{usdc(card.spent)}</span>
           <span className="text-[12px] text-muted">
-            spent of {usdc(card.limits.period)} {periodLabel(card.limits.periodSecs)}
+            {t("spent of {limit} {period}", {
+              limit: usdc(card.limits.period),
+              period: t(periodLabel(card.limits.periodSecs)),
+            })}
           </span>
         </div>
         <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-[12px]">
@@ -158,13 +164,13 @@ function CardTile({
               </li>
             ))
           ) : (
-            <li className="text-muted">No payments this week</li>
+            <li className="text-muted">{t("No payments this week")}</li>
           )}
         </ul>
         <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-[10px] text-muted">
-          <Tags items={places} empty="Anywhere" />
+          <Tags items={places} empty={t("Anywhere")} />
           <span className="shrink-0">
-            {last && now !== null ? relativeTime(Date.parse(last.at), now) : ""}
+            {last && now !== null ? relativeTime(Date.parse(last.at), now, t) : ""}
           </span>
         </div>
       </Link>
@@ -234,18 +240,19 @@ export function LimitsTable({
   entries: readonly ActivityEntry[];
   now: number | null;
 }) {
+  const t = useT();
   const places = usePlaces();
   return (
     <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-card">
       <table className="w-full min-w-[860px] text-[14px]">
         <thead className="border-b border-line text-left text-[11px] uppercase tracking-[0.06em] text-muted">
           <tr>
-            <th className={TH}>Card</th>
-            <th className={TH}>Used</th>
-            <th className={TH}>Spent</th>
-            <th className={`${TH} text-right`}>Left</th>
-            <th className={TH}>Only at</th>
-            <th className={TH}>Status</th>
+            <th className={TH}>{t("Card")}</th>
+            <th className={TH}>{t("Used")}</th>
+            <th className={TH}>{t("Spent")}</th>
+            <th className={`${TH} text-right`}>{t("Left")}</th>
+            <th className={TH}>{t("Only at")}</th>
+            <th className={TH}>{t("Status")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -263,8 +270,13 @@ export function LimitsTable({
                     <div className="min-w-0">
                       <div className="truncate font-medium">{c.name}</div>
                       <div className="text-[12px] text-muted">
-                        •••• {c.number.slice(-4)} · last paid{" "}
-                        {last && now !== null ? relativeTime(Date.parse(last.at), now) : "never"}
+                        •••• {c.number.slice(-4)} ·{" "}
+                        {t("last paid {when}", {
+                          when:
+                            last && now !== null
+                              ? relativeTime(Date.parse(last.at), now, t)
+                              : t("never"),
+                        })}
                       </div>
                     </div>
                   </Link>
@@ -282,7 +294,7 @@ export function LimitsTable({
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">{usdc(spendable(c))}</td>
                 <td className="max-w-56 px-4 py-3">
-                  <Tags items={places(c)} empty="Anywhere" />
+                  <Tags items={places(c)} empty={t("Anywhere")} />
                 </td>
                 <td className="px-4 py-3">
                   <StatusPill status={cardStatus(c)} />
@@ -308,17 +320,18 @@ export function PaymentsTable({
   loading: boolean;
   limit?: number;
 }) {
+  const t = useT();
   const rows = [...entries].sort((a, b) => b.ledger - a.ledger).slice(0, limit);
   return (
     <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-card">
       <table className="w-full min-w-[760px] text-[14px]">
         <thead className="border-b border-line text-left text-[11px] uppercase tracking-[0.06em] text-muted">
           <tr>
-            <th className={TH}>Who</th>
-            <th className={TH}>Card</th>
-            <th className={TH}>When</th>
-            <th className={`${TH} text-right`}>Amount</th>
-            <th className={`${TH} text-right`}>Record</th>
+            <th className={TH}>{t("Who")}</th>
+            <th className={TH}>{t("Card")}</th>
+            <th className={TH}>{t("When")}</th>
+            <th className={`${TH} text-right`}>{t("Amount")}</th>
+            <th className={`${TH} text-right`}>{t("Record")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -338,11 +351,13 @@ export function PaymentsTable({
             rows.map((e) => (
               <tr key={e.id} className="hover:bg-surface-2">
                 <td className="px-4 py-3 font-medium">
-                  {e.internal ? "Your own balance" : (e.counterpartyName ?? short(e.counterparty))}
+                  {e.internal
+                    ? t("Your own balance")
+                    : (e.counterpartyName ?? short(e.counterparty))}
                 </td>
                 <td className="px-4 py-3 text-muted">{e.card?.name ?? "Account"}</td>
                 <td className="px-4 py-3 text-muted">
-                  {now !== null ? relativeTime(Date.parse(e.at), now) : ""}
+                  {now !== null ? relativeTime(Date.parse(e.at), now, t) : ""}
                 </td>
                 <td
                   className={`px-4 py-3 text-right font-medium tabular-nums ${e.direction === "in" ? "text-ok" : ""}`}
@@ -371,8 +386,11 @@ export function PaymentsTable({
 
 /** Who the cards paid most, in this week's events. */
 export function PayeeList({ payees }: { payees: Payee[] }) {
+  const t = useT();
   if (payees.length === 0) {
-    return <p className="px-4 py-6 text-center text-[12px] text-muted">No card payments yet.</p>;
+    return (
+      <p className="px-4 py-6 text-center text-[12px] text-muted">{t("No card payments yet.")}</p>
+    );
   }
   return (
     <ul className="divide-y divide-line text-[12px]">
