@@ -1,4 +1,5 @@
 import { MERCHANTS } from "@eldia/stellar";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
@@ -77,7 +78,11 @@ test("each agent card is its own node, linked by account and rule, with the sele
 
 test("the inspector shows the card's rules, and Run it holds the command without the key", async () => {
   const user = userEvent.setup();
-  render(<AgentMapInspector agent={map.agents[1] ?? null} account={MAIN} />);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AgentMapInspector agent={map.agents[1] ?? null} account={MAIN} />
+    </QueryClientProvider>,
+  );
   expect(screen.getByRole("heading", { name: "Scraper" })).toBeInTheDocument();
   expect(screen.getByText("its own balance", { exact: false })).toBeInTheDocument();
   expect(screen.getByText("Only at Data API")).toBeInTheDocument();

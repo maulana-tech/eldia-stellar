@@ -169,7 +169,14 @@ NEXT_PUBLIC_ELDIA_API_URL=http://localhost:3001 bun run --cwd apps/app dev
 Then, to see a card used from somewhere else, open its link (Cards → the card → Share) in a private
 window or on a phone.
 
-The AI agent, as a script that holds only its card's key:
+The AI agent runs in the app itself: on the desktop **Agent map**, select an agent card and open
+**Run it**. The browser holds that card's key (it issued the card) and nothing else is used: it
+asks the API's paid endpoint `GET /x402/price`, gets 402 Payment Required with the price (0.50
+USDC), signs the payment with the card key, asks again with it, and shows the answer, the XLM price
+read from Soroswap at that moment, with the payment on Stellar. **Ask until refused** goes on until
+the network refuses the card at its limit, and the card's lines on the map move while it pays.
+
+The same agent, as a script that holds only its card's key:
 
 ```bash
 # issue an "AI agent" card in the app, copy its link
@@ -178,7 +185,9 @@ CARD_LINK='http://localhost:3000/hold#C…' bun run --cwd apps/stellar-demo agen
 # it, and stops when the network refuses at the card's limit
 ```
 
-The paid API (`apps/stellar-demo/src/provider.ts`) speaks x402 version 2, the `exact` scheme for
+Both paid APIs (`/x402/price` in `apps/api/src/paid.ts`, and the sample provider in
+`apps/stellar-demo/src/provider.ts`) use the one protocol module, `x402.ts` in `@eldia/stellar`,
+which the browser's agent and the script share too. They speak x402 version 2, the `exact` scheme for
 Stellar: requirements in `PAYMENT-REQUIRED`, the card's signed transfer in `PAYMENT-SIGNATURE`, the
 settlement in `PAYMENT-RESPONSE`. A facilitator verifies and settles it: any x402 facilitator given
 as `FACILITATOR_URL`, or by default Eldia's relayer. The API then reads the transfer back from the

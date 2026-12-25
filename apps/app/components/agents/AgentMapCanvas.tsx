@@ -48,10 +48,13 @@ function row(count: number, width: number, total: number, gap = 24): number[] {
 export function AgentMapCanvas({
   map,
   selected,
+  running = null,
   hrefFor,
 }: {
   map: AgentMap;
   selected: string | null;
+  /** The agent card paying right now, if any: its lines move while it does. */
+  running?: string | null;
   /** Where a node links to: the same page with that card selected. */
   hrefFor: (agentId: string) => string;
 }) {
@@ -215,7 +218,8 @@ export function AgentMapCanvas({
                     key={`src-${a.id}`}
                     d={`M${x1} ${y1}C${x1} ${y1 + 50},${x2} ${AGENT_Y - 50},${x2} ${AGENT_Y}`}
                     stroke={on ? "var(--color-accent)" : "currentColor"}
-                    strokeDasharray={on ? undefined : "4 4"}
+                    strokeDasharray={running === a.id ? "6 6" : on ? undefined : "4 4"}
+                    className={running === a.id ? "map-flow" : undefined}
                   />
                 );
               })}
@@ -232,7 +236,8 @@ export function AgentMapCanvas({
                         <path
                           key={svc}
                           d={`M${x} ${bottom}C${x} ${bottom + 60},${x2} ${SVC_Y - 60},${x2} ${SVC_Y}`}
-                          strokeDasharray={on ? undefined : "4 4"}
+                          strokeDasharray={running === a.id ? "6 6" : on ? undefined : "4 4"}
+                          className={running === a.id ? "map-flow" : undefined}
                         />
                       );
                     })}

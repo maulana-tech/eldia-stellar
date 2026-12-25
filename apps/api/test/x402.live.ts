@@ -2,7 +2,9 @@
 // requirements; the card signs a transfer's auth entries; the API's facilitator (Eldia's relayer
 // here, or FACILITATOR_URL) settles it; the API reads the transfer back before it answers. At the
 // card's limit the settlement is refused by the network, and a payment cannot be used twice.
-// Every payment reads both balances back.
+// Every payment reads both balances back. It runs against two paid APIs on the same code: the
+// sample provider in apps/stellar-demo, then the API's own `/x402/price`, the one the app's agent
+// asks, which must give a real Soroswap price for each payment.
 //
 //   bun run dev         (in one terminal)
 //   bun run live:x402   (in another)
@@ -70,8 +72,8 @@ check("account opened", typeof account === "string", account);
 const drip = await post(`/account/${account}/faucet`);
 check("faucet", typeof drip.hash === "string", drip.hash ?? drip.error);
 
-// The AI agent template's shape: one service, a daily budget. Four answers' worth.
-const BUDGET = 4n * PRICE;
+// The AI agent template's shape: one service, a daily budget. Four answers from each API.
+const BUDGET = 8n * PRICE;
 const cardKey = newKey();
 const issue = await relayCall(
   API,
@@ -101,7 +103,7 @@ const ruleId =
 const card = { account, ruleId, key: cardKey };
 
 const server = startProvider(0);
-const url = `http://localhost:${server.port}/quote?symbol=XLM`;
+let url = `http://localhost:${server.port}/quote?symbol=XLM`;
 
 const ask = async () => {
   const res = await fetch(url);
@@ -121,42 +123,55 @@ const payOnce = async () => {
     status: res.status,
     payment: pay.payment,
     settled: decode<Settled>(res.headers.get("PAYMENT-RESPONSE")),
+    body: res.ok ? ((await res.json()) as { price?: string; units?: string }) : null,
     error: decode<PaymentRequired>(res.headers.get("PAYMENT-REQUIRED"))?.error,
   };
 };
 
-const first = await ask();
-check(
-  "unpaid, the API answers 402 with v2 requirements: the price, in USDC, to the provider",
-  first.status === 402 &&
-    first.asked?.x402Version === 2 &&
-    first.asked.accepts[0]?.amount === PRICE.toString() &&
-    first.asked.accepts[0]?.payTo === PAY_TO,
-);
-
-let last: Awaited<ReturnType<typeof payOnce>> | null = null;
-for (let n = 1; n <= 4; n++) {
-  const [a0, p0] = [await usdcOf(account), await usdcAt(PAY_TO)];
-  last = await payOnce();
-  const [a1, p1] = [await usdcOf(account), await usdcAt(PAY_TO)];
-  check(
-    `answer ${n}: paid over x402, settled, charged once for the price`,
-    last.status === 200 && Boolean(last.settled?.success) && a0 - a1 === PRICE && p1 - p0 === PRICE,
-    last.settled?.transaction ?? last.error ?? "",
-  );
+for (const target of ["the sample provider", "the API's own /x402/price"] as const) {
+  if (target !== "the sample provider") url = `${API}/x402/price`;
+  console.log(`\n  ${target}`);
+  const last_ = await story(target === "the sample provider");
+  if (last_ && "payment" in last_ && last_.payment) {
+    const replay = await fetch(url, { headers: { "PAYMENT-SIGNATURE": encode(last_.payment) } });
+    check("a payment already used buys nothing", replay.status === 402);
+  }
 }
 
-const a0 = await usdcOf(account);
-const fifth = await payOnce();
-check(
-  "past the day's budget, the settlement is refused by the network and nothing moves",
-  fifth.status === 402 && fifth.error === "PeriodLimitExceeded" && (await usdcOf(account)) === a0,
-  fifth.error ?? String(fifth.status),
-);
-
-if (last && "payment" in last && last.payment) {
-  const replay = await fetch(url, { headers: { "PAYMENT-SIGNATURE": encode(last.payment) } });
-  check("a payment already used buys nothing", replay.status === 402);
+async function story(firstHalf: boolean) {
+  const first = await ask();
+  check(
+    "unpaid, the API answers 402 with v2 requirements: the price, in USDC, to the provider",
+    first.status === 402 &&
+      first.asked?.x402Version === 2 &&
+      first.asked.accepts[0]?.amount === PRICE.toString() &&
+      first.asked.accepts[0]?.payTo === PAY_TO,
+  );
+  let last: Awaited<ReturnType<typeof payOnce>> | null = null;
+  for (let n = 1; n <= 4; n++) {
+    const [a0, p0] = [await usdcOf(account), await usdcAt(PAY_TO)];
+    last = await payOnce();
+    const [a1, p1] = [await usdcOf(account), await usdcAt(PAY_TO)];
+    const priced = firstHalf || ("body" in last && BigInt(last.body?.units ?? "0") > 0n);
+    check(
+      `answer ${n}: paid over x402, settled, charged once for the price`,
+      last.status === 200 &&
+        Boolean(last.settled?.success) &&
+        a0 - a1 === PRICE &&
+        p1 - p0 === PRICE &&
+        priced,
+      `${last.settled?.transaction ?? last.error ?? ""}${"body" in last && last.body?.price ? `  XLM at ${last.body.price}` : ""}`,
+    );
+  }
+  if (firstHalf) return last;
+  const a0 = await usdcOf(account);
+  const fifth = await payOnce();
+  check(
+    "past the day's budget, the settlement is refused by the network and nothing moves",
+    fifth.status === 402 && fifth.error === "PeriodLimitExceeded" && (await usdcOf(account)) === a0,
+    fifth.error ?? String(fifth.status),
+  );
+  return last;
 }
 
 server.stop(true);

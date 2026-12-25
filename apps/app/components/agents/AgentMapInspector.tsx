@@ -9,6 +9,7 @@ import { periodLabel, refillsLabel, ruleLines } from "../../lib/eldia/rules";
 import { StatusPill } from "../home/OverviewBlocks";
 import { Button } from "../ui";
 import { AgentCommand } from "./AgentCommand";
+import { AgentRunner } from "./AgentRunner";
 
 const usdc = (v: bigint) => formatUsdc(v);
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -25,11 +26,14 @@ export function AgentMapInspector({
   agent,
   account,
   balance = null,
+  onRunning,
 }: {
   agent: MapAgent | null;
   account: string;
   /** The account's USDC, for the panel before any agent card exists. */
   balance?: bigint | null;
+  /** Told when the agent starts and stops paying on the selected card. */
+  onRunning?: (running: boolean) => void;
 }) {
   const [tab, setTab] = useState<"details" | "run">("details");
   const nav = useNav();
@@ -109,7 +113,11 @@ export function AgentMapInspector({
       </div>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-        {tab === "details" ? <Details agent={agent} /> : <RunIt agent={agent} account={account} />}
+        {tab === "details" ? (
+          <Details agent={agent} />
+        ) : (
+          <RunIt agent={agent} account={account} onRunning={onRunning} />
+        )}
       </div>
     </aside>
   );
@@ -230,10 +238,19 @@ function Details({ agent }: { agent: MapAgent }) {
   );
 }
 
-function RunIt({ agent, account }: { agent: MapAgent; account: string }) {
+function RunIt({
+  agent,
+  account,
+  onRunning,
+}: {
+  agent: MapAgent;
+  account: string;
+  onRunning?: (running: boolean) => void;
+}) {
   return (
     <>
-      <Box label="Run the sample agent on this card">
+      <AgentRunner key={agent.id} account={agent.home} card={agent.card} onRunning={onRunning} />
+      <Box label="Or run it from a terminal">
         <AgentCommand account={account} card={agent.card} />
       </Box>
       <Box label="How it pays">

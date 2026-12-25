@@ -1,7 +1,7 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { AgentMapCanvas } from "../../../../components/agents/AgentMapCanvas";
 import { AgentMapInspector } from "../../../../components/agents/AgentMapInspector";
 import { Button, PageHeader } from "../../../../components/ui";
@@ -83,6 +83,8 @@ function AgentMapScreen() {
   const asked = params.get("card");
   const selected = map?.agents.find((a) => a.id === asked) ?? map?.agents[0] ?? null;
   const refused = map?.agents.reduce((n, a) => n + a.refused, 0) ?? 0;
+  const [running, setRunning] = useState(false);
+  const onRunning = useCallback((r: boolean) => setRunning(r), []);
 
   if (!isDesktop) return null;
   return (
@@ -119,12 +121,14 @@ function AgentMapScreen() {
             <AgentMapCanvas
               map={map}
               selected={selected?.id ?? null}
+              running={running ? (selected?.id ?? null) : null}
               hrefFor={(id) => `/agents/map?card=${encodeURIComponent(id)}`}
             />
             <AgentMapInspector
               agent={selected}
               account={account?.address ?? ""}
               balance={account ? BigInt(account.balance.units) : null}
+              onRunning={onRunning}
             />
           </>
         ) : (

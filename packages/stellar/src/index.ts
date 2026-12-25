@@ -9,3 +9,4 @@ export * from "./merchants";
 export * from "./passkey";
 export * from "./scval";
 export * from "./units";
+export * from "./x402";

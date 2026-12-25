@@ -147,7 +147,10 @@ export async function submitCall(body: unknown) {
   await checkCall(call);
   const auth = parseAuth(body);
   const r = await submit(call.contract, call.fn, call.args, auth);
-  void tellOwner(call, auth, r).catch(() => {});
+  // A refusal is recorded before the answer, so whoever reads the notices next finds it (an agent's
+  // screen reads them the moment it is refused). A payment's notice can follow its own answer.
+  const told = tellOwner(call, auth, r).catch(() => {});
+  if (!r.ok) await told;
   return r.ok ? { ...r, value: jsonable(r.value) } : r;
 }
 

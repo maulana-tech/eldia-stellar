@@ -83,6 +83,17 @@ The app sends a minimum 1% under it, so a price that moved further is refused by
 (`#507`), never broadcast. `GET /account/:address` includes `xlm` beside `balance`. Verified by
 `bun run live:swap`.
 
+## A paid API (x402)
+
+`src/paid.ts`: `GET /x402/price` is what the app's agent asks. Unpaid, a 402 with the requirements
+in `PAYMENT-REQUIRED` (0.50 USDC to the registry's software merchant); with a payment in
+`PAYMENT-SIGNATURE`, `checkShape` from `@eldia/stellar`, then `submitCall` like any card call, then
+the transfer to the provider read back from the transaction before the answer, the XLM price
+quoted by Soroswap. A signed payment is used once (in memory). CORS allows the
+`payment-signature` header and exposes `payment-required` and `payment-response`, or a browser
+cannot read the 402. A refusal's notice is recorded before the answer (`submitCall` waits for it),
+so the agent's screen finds it the moment it is refused. Verified by `bun run live:x402`.
+
 ## Other chains (CCTP)
 
 `src/cctp.ts`, with the encoding in `@eldia/stellar` (`cctp.ts`). `GET /cctp/fee?domain&amount` is

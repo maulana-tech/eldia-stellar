@@ -494,3 +494,18 @@ body {
     animation: none;
   }
 }
+
+/* The agent map: a card's lines move while its agent is paying. */
+@keyframes map-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.map-flow {
+  animation: map-flow 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-flow {
+    animation: none;
+  }
+}

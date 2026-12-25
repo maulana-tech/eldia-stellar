@@ -17,6 +17,7 @@ import { dep, env } from "./env";
 import { kycStart, kycStatus } from "./kyc";
 import { noticesFor, subscribe, unsubscribe, vapidPublicKey } from "./notices";
 import { docsHtml, openapi } from "./openapi";
+import { paidPrice } from "./paid";
 import { openPocket, pocketsOf } from "./pockets";
 import { cardsOf, historyOf, merchantNames, rulesOf } from "./reads";
 import { recoveryFor, request, signRequest, startRequest } from "./recovery";
@@ -31,7 +32,9 @@ function cors(req: Request): Record<string, string> {
   return {
     "access-control-allow-origin": allow,
     "access-control-allow-methods": "GET, POST, OPTIONS",
-    "access-control-allow-headers": "content-type",
+    // x402: the payment goes up in a header and the requirements and settlement come down in two.
+    "access-control-allow-headers": "content-type, payment-signature",
+    "access-control-expose-headers": "payment-required, payment-response",
     vary: "origin",
   };
 }
@@ -108,6 +111,9 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
     const out = await quote(BigInt(amount), path);
     return Response.json({ from, amountIn: amount, amountOut: out.toString(), path });
   },
+
+  /** A paid API over x402: 402 until a card's payment settles, then the XLM price. */
+  "/x402/price": paidPrice,
 
   /** Circle's CCTP: the fee to forward a burn, where a burn stands, and receiving one. */
   "/cctp/fee": async (req) => {

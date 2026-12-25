@@ -1,0 +1,74 @@
+// The agent itself, in the browser: it holds one card key and asks the API's paid endpoint, which
+// answers 402 with a price. It signs the payment with the card key alone and asks again; the
+// relayer settles it, and the card's rules are checked by the network. This is the same x402 v2
+// exchange as `apps/stellar-demo`'s command-line agent, from the same code in `@eldia/stellar`.
+
+import {
+  decode,
+  type Ed25519,
+  encode,
+  fromHex,
+  keyFromSeed,
+  NETWORK_ID,
+  type PaymentRequired,
+  payWithCard,
+  type Settled,
+  TESTNET,
+} from "@eldia/stellar";
+import { ELDIA_API_URL } from "./api";
+
+export const PAID_URL = `${ELDIA_API_URL}/x402/price`;
+
+/** What one request came to. */
+export type AgentAnswer =
+  | { kind: "paid"; price: string; amount: bigint; tx: string; payTo: string }
+  /** Refused by the network (a card rule's name) or by the API (its reason). */
+  | { kind: "refused"; code: string; amount: bigint | null }
+  | { kind: "failed"; reason: string };
+
+/** Where a request stands while it runs: shown as it moves. */
+export type AgentStep = "asking" | "priced" | "signing" | "settling";
+
+export const cardKey = (seedHex: string): Ed25519 => keyFromSeed(fromHex(seedHex));
+
+/** One paid request: ask, be told the price, pay with the card, ask again with the payment. */
+export async function askPaid(
+  card: { account: string; ruleId: number; key: Ed25519 },
+  onStep: (s: AgentStep, price?: bigint) => void = () => {},
+  url = PAID_URL,
+): Promise<AgentAnswer> {
+  onStep("asking");
+  const first = await fetch(url).catch(() => null);
+  if (!first) return { kind: "failed", reason: "The paid API did not answer." };
+  const asked = decode<PaymentRequired>(first.headers.get("PAYMENT-REQUIRED"));
+  if (first.status !== 402 || !asked) {
+    return { kind: "failed", reason: `The paid API answered ${first.status}, not 402.` };
+  }
+  const need = asked.accepts.find(
+    (a) => a.scheme === "exact" && a.network === NETWORK_ID && a.asset === TESTNET.usdc_sac,
+  );
+  if (!need)
+    return { kind: "failed", reason: "The paid API asks for a payment this card cannot make." };
+  const amount = BigInt(need.amount);
+  onStep("priced", amount);
+
+  onStep("signing", amount);
+  const pay = await payWithCard(ELDIA_API_URL, card, need, asked.resource);
+  if (!pay.ok) return { kind: "refused", code: pay.error, amount };
+
+  onStep("settling", amount);
+  const answer = await fetch(url, { headers: { "PAYMENT-SIGNATURE": encode(pay.payment) } }).catch(
+    () => null,
+  );
+  if (!answer) return { kind: "failed", reason: "The paid API did not answer." };
+  if (answer.status === 402) {
+    const why = decode<PaymentRequired>(answer.headers.get("PAYMENT-REQUIRED"))?.error;
+    return { kind: "refused", code: why ?? "refused", amount };
+  }
+  const settled = decode<Settled>(answer.headers.get("PAYMENT-RESPONSE"));
+  const body = (await answer.json().catch(() => null)) as { price?: string } | null;
+  if (!answer.ok || !settled?.success || !body?.price) {
+    return { kind: "failed", reason: `The paid API answered ${answer.status}.` };
+  }
+  return { kind: "paid", price: body.price, amount, tx: settled.transaction, payTo: need.payTo };
+}
