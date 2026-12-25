@@ -279,8 +279,8 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
   and takes any facilitator, but the reference one refuses a card payment twice over: on its
   default fee ceiling, and, with that raised, on `card_policy`'s own `card_spent` event, since it
   allows the token's `transfer` and nothing else.
-- **Bringing USDC in from another chain needs someone to burn it there.** The app shows the values
-  a burn must carry and completes it; it has no EVM wallet of its own to start one.
+- **Bringing USDC in from another chain needs an EVM wallet in the browser** (MetaMask or any that
+  injects `window.ethereum`) holding USDC there, or a burn made elsewhere with the values shown.
 - **Bank withdrawal is through the test anchor only**, whose bank is pretend. QRIS payout and a
   deposit from a bank are not built. A withdrawal whose anchor asks for a text or hash memo cannot
   be paid from a contract account, and the screen says so.

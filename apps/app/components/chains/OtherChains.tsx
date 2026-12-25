@@ -12,7 +12,7 @@ import {
   stellarForwardHook,
 } from "@eldia/stellar";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCardAccount } from "../../hooks/useCardAccount";
 import { useIsDesktop } from "../../hooks/useIsDesktop";
 import { useOwnerKey } from "../../hooks/useOwnerKey";
@@ -27,6 +27,13 @@ import {
   receiveCctp,
 } from "../../lib/eldia/api";
 import { OWNER_RULE } from "../../lib/eldia/cards";
+import {
+  type BurnStep,
+  burnToStellar,
+  connectOn,
+  injected,
+  usdcOn,
+} from "../../lib/eldia/evmWallet";
 import { Button, CopyButton, Keypad, PendingLabel, Segmented, TransactionStatus } from "../ui";
 import { AssetBox } from "../ui/AssetBox";
 import { cleanAmount } from "../ui/Keypad";
@@ -380,11 +387,163 @@ function Step({ done, label, href }: { done: boolean; label: string; href?: stri
   );
 }
 
+/** A burn on its way in, kept so that leaving the screen during Circle's wait does not lose it. */
+const PENDING_IN = "eldia.cctp-in.v1";
+
+/**
+ * Burns USDC on the other chain from the browser's EVM wallet, with the values the forwarder
+ * needs, and hands the burn's hash on. The wallet signs and pays the gas there. Keyed by chain:
+ * another chain is another balance, and the wallet must move there first.
+ */
+function WalletBurn({
+  domain,
+  account,
+  onBurned,
+}: {
+  domain: number;
+  account: string;
+  onBurned: (hash: string) => void;
+}) {
+  const isDesktop = useIsDesktop();
+  const chain = CCTP_CHAINS.find((c) => c.domain === domain) ?? CCTP_CHAINS[0];
+  const [from, setFrom] = useState<`0x${string}` | null>(null);
+  const [held, setHeld] = useState<bigint | null>(null);
+  const [amount, setAmount] = useState("0");
+  const [step, setStep] = useState<"connecting" | BurnStep | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [hasWallet, setHasWallet] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setHasWallet(injected() !== null));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  // CCTP has six decimals; the amount is typed in USDC like any other.
+  const typed = parseUsdc(amount) ?? 0n;
+  const six = typed / 10n;
+  const tooMuch = held !== null && six > held;
+
+  const connect = async () => {
+    const w = injected();
+    if (!w) return;
+    setError(null);
+    setStep("connecting");
+    try {
+      const a = await connectOn(w, domain);
+      setFrom(a);
+      setHeld(await usdcOn(w, domain, a));
+    } catch (e) {
+      setError((e as Error).message || "The wallet said no.");
+    } finally {
+      setStep(null);
+    }
+  };
+  const burn = async () => {
+    const w = injected();
+    if (!w || !from || six <= 0n) return;
+    setError(null);
+    try {
+      const hash = await burnToStellar(w, domain, from, account, six, setStep);
+      onBurned(hash);
+    } catch (e) {
+      setError((e as Error).message || "The wallet said no.");
+    } finally {
+      setStep(null);
+    }
+  };
+
+  if (!hasWallet) {
+    return (
+      <p className="mb-3 rounded-card border border-line bg-pill px-5 py-3.5 text-[12.5px] text-muted">
+        With a wallet such as MetaMask in this browser, you can burn USDC on {chain.name} from here.
+        Without one, burn it anywhere with the values below and paste the transaction.
+      </p>
+    );
+  }
+  return (
+    <div className="mb-4 flex flex-col">
+      <AssetBox
+        label={from ? `From your wallet on ${chain.name}` : `From a wallet on ${chain.name}`}
+        token="USDC"
+        footer={
+          <div className="text-[12.5px] text-muted">
+            {from
+              ? `${from.slice(0, 6)}…${from.slice(-4)} holds ${held === null ? "…" : formatUsdc(held * 10n)} USDC there. Its gas is paid there too.`
+              : "Your wallet signs and pays the gas on that chain. Eldia never holds its key."}
+          </div>
+        }
+      >
+        {from ? (
+          isDesktop ? (
+            <input
+              aria-label={`Amount to bring in from ${chain.name}`}
+              value={amount === "0" ? "" : amount}
+              onChange={(e) => setAmount(cleanAmount(e.target.value))}
+              placeholder="0"
+              inputMode="decimal"
+              autoComplete="off"
+              disabled={step !== null}
+              className={bigInput}
+            />
+          ) : (
+            <Keypad value={amount} onChange={setAmount} symbol="" unit="USDC" />
+          )
+        ) : (
+          <Button size="sm" block={false} onClick={() => void connect()} disabled={step !== null}>
+            {step === "connecting" ? "Asking the wallet…" : "Connect a wallet"}
+          </Button>
+        )}
+      </AssetBox>
+      {tooMuch ? (
+        <p className="mt-3 px-1 text-[12px] text-neg">That is more than the wallet holds there.</p>
+      ) : null}
+      {error ? <TransactionStatus status="failed" detail={error} className="mt-3" /> : null}
+      {from ? (
+        <div className="mt-3">
+          <Button disabled={step !== null || six <= 0n || tooMuch} onClick={() => void burn()}>
+            {step === "approving"
+              ? "Allowing Circle in the wallet…"
+              : step === "burning"
+                ? `Burning on ${chain.name}…`
+                : `Bring ${formatUsdc(six * 10n)} USDC in from ${chain.name}`}
+          </Button>
+        </div>
+      ) : null}
+      <p className="mt-4 px-1 text-[12.5px] font-medium text-muted">
+        Or paste a burn made elsewhere
+      </p>
+    </div>
+  );
+}
+
 function BringIn() {
   const { account } = useCardAccount();
   const [domain, setDomain] = useState<number>(26);
   const [hash, setHash] = useState("");
   const [asked, setAsked] = useState<string | null>(null);
+  // A burn left waiting for Circle, from before this screen was opened.
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      try {
+        const kept = JSON.parse(localStorage.getItem(PENDING_IN) ?? "null") as {
+          domain: number;
+          hash: string;
+        } | null;
+        if (kept) {
+          setDomain(kept.domain);
+          setHash(kept.hash);
+          setAsked(kept.hash);
+        }
+      } catch {
+        localStorage.removeItem(PENDING_IN);
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const ask = (h: string) => {
+    setHash(h);
+    setAsked(h);
+    localStorage.setItem(PENDING_IN, JSON.stringify({ domain, hash: h }));
+  };
   const valid = /^0x[0-9a-fA-F]{64}$/.test(hash);
   const chain = CCTP_CHAINS.find((c) => c.domain === domain) ?? CCTP_CHAINS[0];
 
@@ -401,6 +560,9 @@ function BringIn() {
     refetchInterval: (q) => (q.state.data?.status === "pending" ? 20_000 : false),
   });
   const r = receive.data;
+  useEffect(() => {
+    if (r?.status === "received" || receive.isError) localStorage.removeItem(PENDING_IN);
+  }, [r?.status, receive.isError]);
 
   if (r?.status === "received") {
     return (
@@ -426,6 +588,9 @@ function BringIn() {
   const waiting = Boolean(asked) && r?.status === "pending";
   return (
     <div className="flex flex-col">
+      {account && !waiting ? (
+        <WalletBurn key={domain} domain={domain} account={account.address} onBurned={ask} />
+      ) : null}
       <AssetBox
         label="From"
         side={<ChainSelect value={domain} onChange={setDomain} label="Chain" />}
@@ -473,7 +638,7 @@ function BringIn() {
         <Button
           disabled={!valid || waiting}
           onClick={() => {
-            setAsked(hash);
+            ask(hash);
             void receive.refetch();
           }}
         >

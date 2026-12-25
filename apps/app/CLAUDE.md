@@ -88,6 +88,17 @@ Routes:
 | `/settings`                               | the language: English, Chinese, Indonesian, Japanese, Korean, French                   |
 | `/report`                                 | **read only**, outside `AuthGate`: `/report#<account>`, CSV. No names, no numbers      |
 
+## Bringing USDC in from another chain
+
+`/chains`, Bring in. With a wallet in the browser (`window.ethereum`), `lib/eldia/evmWallet.ts`
+asks it, through EIP-1193 only, to move to the chain (adding it if the wallet does not know it),
+to allow Circle's TokenMessengerV2 when the allowance is short, and to burn with the forwarder as
+recipient and caller and this account in the hook; the hash then goes to `POST /cctp/receive` like
+a pasted one. The wallet signs and pays the gas there; nothing here holds its key. A burn waiting
+for Circle is kept in `eldia.cctp-in.v1`, so leaving the screen during the wait does not lose it.
+Checked on Arc testnet with a viem account standing in for the wallet: 0.50 USDC burned there
+arrived exactly.
+
 ## Languages
 
 `lib/i18n/messages.ts` holds the words in six languages, keyed by the English, and

@@ -23,11 +23,43 @@ export const CCTP = {
 } as const;
 
 /** The other chains, on testnet, that Circle forwards to from Stellar. */
+/**
+ * The chains Circle forwards to and from Stellar, with what a wallet on each needs: its chain id,
+ * an RPC, its native currency (Arc's gas is USDC), and Circle's USDC there. TokenMessengerV2 has
+ * the same address on each.
+ */
 export const CCTP_CHAINS = [
-  { domain: 0, name: "Ethereum Sepolia", explorer: "https://sepolia.etherscan.io/tx/" },
-  { domain: 6, name: "Base Sepolia", explorer: "https://sepolia.basescan.org/tx/" },
-  { domain: 26, name: "Arc testnet", explorer: "https://testnet.arcscan.app/tx/" },
+  {
+    domain: 0,
+    name: "Ethereum Sepolia",
+    explorer: "https://sepolia.etherscan.io/tx/",
+    chainId: 11155111,
+    rpc: "https://ethereum-sepolia-rpc.publicnode.com",
+    native: { name: "Sepolia Ether", symbol: "ETH", decimals: 18 },
+    usdc: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
+  },
+  {
+    domain: 6,
+    name: "Base Sepolia",
+    explorer: "https://sepolia.basescan.org/tx/",
+    chainId: 84532,
+    rpc: "https://sepolia.base.org",
+    native: { name: "Sepolia Ether", symbol: "ETH", decimals: 18 },
+    usdc: "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  },
+  {
+    domain: 26,
+    name: "Arc testnet",
+    explorer: "https://testnet.arcscan.app/tx/",
+    chainId: 5042002,
+    rpc: "https://arc-testnet.drpc.org",
+    native: { name: "USDC", symbol: "USDC", decimals: 18 },
+    usdc: "0x3600000000000000000000000000000000000000",
+  },
 ] as const;
+
+/** Circle's TokenMessengerV2, at one address on every EVM testnet above. */
+export const EVM_TOKEN_MESSENGER = "0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA";
 
 export type CctpDomain = (typeof CCTP_CHAINS)[number]["domain"];
 
