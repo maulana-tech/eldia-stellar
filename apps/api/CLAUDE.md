@@ -26,8 +26,9 @@ relayer authorising something itself:
   `set_limits` for a card account, and the account's own rule management
   (`add_context_rule`, `remove_context_rule`, `update_context_rule_name`,
   `update_context_rule_valid_until`), and recovery (`start_recovery`, `recover` on the account,
-  `cancel` on `recovery_policy`), and Soroswap's `swap_exact_tokens_for_tokens` with a one-hop
-  USDC/XLM path whose `to` is a card account, and Circle's CCTP: a USDC `approve` whose spender
+  `cancel` on `recovery_policy`), and Soroswap's `swap_exact_tokens_for_tokens` with one of the
+  paths `swapPath` in `@eldia/stellar` gives (USDC, XLM and EURC; USDC and EURC through XLM) whose
+  `to` is a card account, and Circle's CCTP: a USDC `approve` whose spender
   is the TokenMessengerMinter, and its `deposit_for_burn_with_hook` burning USDC to a chain Circle
   forwards to, with Circle's forwarding hook and no destination caller. "A card account" means its wasm hash is one of ours
   (`isCardAccount`: the current one or `card_account_wasm_previous`, since accounts keep the code
@@ -78,7 +79,8 @@ keeps its wait, and the new device asks again. Verified on testnet by `bun run l
 
 ## Conversion
 
-`GET /swap/quote?from=usdc|xlm&amount=<units>` is the router's `router_get_amounts_out`, simulated.
+`GET /swap/quote?from=usdc|xlm|eurc&to=...&amount=<units>` is the router's `router_get_amounts_out`
+along `swapPath(from, to)`, simulated (without `to`, USDC and XLM are each other's).
 The app sends a minimum 1% under it, so a price that moved further is refused by the router
 (`#507`), never broadcast. `GET /account/:address` includes `xlm` beside `balance`. Verified by
 `bun run live:swap`.

@@ -130,7 +130,8 @@ error names against the Rust and the deployment files.
 - `bun run --cwd apps/api live`: the HTTP story on testnet, including a two-device approval.
 - `bun run --cwd apps/api live:recovery`: recovery on testnet, through the wait to the old key refused,
   with a pocket that moves with the account.
-- `bun run --cwd apps/api live:swap`: Soroswap from the account, owner converts and back, card refused.
+- `bun run --cwd apps/api live:swap`: Soroswap from the account, owner converts and back, card refused,
+  then USDC to EURC and back through XLM, the direct pair refused.
 - `bun run --cwd apps/api live:merchant-pay`: a card pays a shop in XLM in one payment, charged once.
 - `bun run --cwd apps/api live:pockets`: a card with its own balance spends only that.
 - `bun run --cwd apps/api live:anchor`: SEP-45 sign-in to the test anchor, a SEP-24 withdrawal.

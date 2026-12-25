@@ -77,7 +77,7 @@ Routes:
 | `/contacts`                               | trusted contacts: name three, choose the wait, hand over their links                   |
 | `/guard`                                  | **a trusted contact's screen**, outside `AuthGate`: agree to a recovery                |
 | `/recover`                                | **lost device**, outside `AuthGate`: ask the contacts, wait, sign in                   |
-| `/swap`                                   | USDC and XLM through Soroswap, owner only, with a 1% minimum (`/convert` redirects)    |
+| `/swap`                                   | USDC, XLM and EURC through Soroswap (EURC through XLM), owner only, 1% minimum         |
 | `/request`                                | **get paid**: an amount and a note become a code; watches transfer events for it       |
 | `/pay`                                    | **a payment request opened**, outside `AuthGate`: pay with a held card or the account  |
 | `/reports`                                | the owner's report inside the app, with the link to send                               |

@@ -119,7 +119,7 @@ hashes to the hash above.
 - Swap from a `C...` account: **checked 2026-12-24.** Soroswap's testnet router
   `CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD` (from soroswap/core
   `public/testnet.contracts.json`) has a USDC/XLM pair at about 2.2 XLM per USDC; USDC/EURC quoted
-  1 USDC at 0.002 EURC, so it is not used. The account signs one rule id per auth context: two for
+  1 USDC at 0.002 EURC, so it is not used (EURC goes through XLM, below). The account signs one rule id per auth context: two for
   a swap.
 - x402: **checked 2026-12-25.** Version 2, `exact` on `stellar:testnet`. The public facilitator
   (`https://www.x402.org/facilitator`) verified a card's payment through simulation and refused it
@@ -139,14 +139,22 @@ hashes to the hash above.
 - Card events: **checked 2026-12-24.** `card_issued`, `card_frozen`, `card_limits_set`,
   `card_removed` and `card_spent` were already published by `card_policy`; the card's change
   history reads them.
-- EURC on Soroswap testnet: **checked 2026-12-24.** 100 XLM quoted 0.000011 EURC. Not used for
-  conversion; EURC is shown and sent when an account holds some (Circle's faucet).
+- EURC on Soroswap testnet: **checked 2026-12-24.** 100 XLM quoted 0.000011 EURC.
   The classic DEX was **checked 2026-12-25**: a strict-send path from 100 XLM finds 0.0000102 EURC,
   and from 10 USDC 0.0000005. So the relayer cannot buy EURC the way it buys USDC for the faucet;
-  Circle's faucet (a browser and a captcha) is the only source on testnet. `bun run --cwd apps/stellar-demo eurc-pool` opens the admin's EURC trustline
-  (done 2026-12-25, admin `GDS22OJXRVDVSDREX722LHWC6CTMDEQ3D7MB4HCTCZM3B76V4IOUIK3R`), and once
-  the faucet has paid that address, adds it with matching USDC to a Soroswap pool and reads a quote
-  back. Not yet run past the faucet.
+  Circle's faucet (a browser and a captcha, 20 EURC per address) is the only source on testnet.
+  **Fixed 2026-12-25.** Soroswap keeps one pool per pair, and both EURC pools were someone else's
+  at absurd prices: USDC/EURC `CDA3ZNR4KV2PDF7L7H2XBEOSFGUXUAAAJ2IKLNUSSOGOF33Z4YWMJPXI` at about
+  14,206 USDC to 1.7 EURC (hundreds of EURC to fix), XLM/EURC
+  `CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY` at 16,572 XLM to 0.23 EURC (about 38
+  to fix). `bun run --cwd apps/stellar-demo eurc-pool` sold 38.4 EURC from two faucet payments
+  (the admin, and the helper key `orbit-eurc` `GB6CSIX3SHAKNB6CP7NBK73UELSYNBSXKGTLRCSOI5QYWS3HJBVORSBL`
+  in the stellar CLI keystore) into XLM/EURC to bring it to 1.15 USDC per euro, and added the rest:
+  the pool holds 40.2 EURC and 103.7 XLM, and 1 USDC buys 0.847 EURC through XLM (0.870 at the
+  euro's price, the rest two 0.3% fees and price impact). So USDC and EURC swap through XLM
+  (`swapRoute` in `@eldia/stellar`), and the relayer refuses the direct pair. The pool is small:
+  a swap of a few EURC moves its price by a few percent. Anyone can move it again; `eurc-pool`
+  moves it back with more EURC.
 - A card paying a shop in XLM in one transaction: **built and checked 2026-12-24** with
   `merchant_pay` (`live:merchant-pay`, the demo's persona 4, `e2e/cardtools.live.spec.ts`). The
   earlier "two transactions" limit is gone: the swap's output goes to `merchant_pay`, which forwards

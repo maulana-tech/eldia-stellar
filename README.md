@@ -73,7 +73,7 @@ The same gap shows up in three places:
     freezing the card ends the plan.
 14. **And the everyday tools**: each card's changes (issued, frozen, limits set), a one-tap raise
     of its limit, saved payees, an Agents page with what every agent card spent per service and per
-    day, and EURC shown and sent when the account holds some.
+    day, and EURC: swapped to and from USDC, held, and sent.
 
 ## How it works
 
@@ -238,7 +238,7 @@ Checks:
 bun run test                          # unit tests, every workspace
 bun run --cwd apps/api live           # HTTP story on testnet, incl. a two-device approval
 bun run --cwd apps/api live:recovery  # recovery on testnet: contacts start, wait, finish, old key refused
-bun run --cwd apps/api live:swap      # Soroswap from the account: owner converts and back, card refused
+bun run --cwd apps/api live:swap      # Soroswap: owner converts and back, card refused, USDC to EURC through XLM
 bun run --cwd apps/api live:merchant-pay  # a card pays a shop in XLM, charged once, refusals, approval
 bun run --cwd apps/api live:pockets   # a card with its own balance spends only that
 bun run --cwd apps/api live:anchor    # SEP-45 sign-in to the test anchor and a SEP-24 withdrawal
@@ -273,8 +273,10 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
   asked again. A recovery already started on chain keeps its wait.
 - **A recovered account is found on that device only.** Its address comes from the old key, so a
   third device signs in through recovery again, not through a synced passkey.
-- **Shops are paid in USDC or XLM only, and converting is between those two.** Those are the pair with testnet liquidity on
-  Soroswap; the USDC/EURC pool there is close to empty.
+- **Shops are paid in USDC or XLM only. Swap is between USDC, XLM and EURC**, and USDC and EURC
+  go through XLM: Soroswap testnet's own USDC/EURC pool is priced at thousands of dollars to the
+  euro, and the XLM/EURC pool was brought to the euro's price with faucet EURC. It is a small pool
+  (about 40 EURC), so a large swap moves its price, and the 1% minimum refuses it.
 - **The agent's API is ours, and its facilitator is Eldia's relayer by default.** It speaks x402 v2
   and takes any facilitator, but the reference one refuses a card payment twice over: on its
   default fee ceiling, and, with that raised, on `card_policy`'s own `card_spent` event, since it
@@ -286,6 +288,4 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
   be paid from a contract account, and the screen says so.
 - **Notices and push subscriptions are kept in memory** on the API, like approvals. Without VAPID
   keys in the environment, a restart makes new ones and devices subscribe again.
-- **EURC has been read on testnet but not yet sent from a real balance**: the account shows and
-  sends it when it holds some (Circle's faucet gives testnet EURC).
 - **Testnet only.** The USDC is Circle's testnet USDC.
