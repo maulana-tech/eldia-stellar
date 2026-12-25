@@ -3,6 +3,7 @@ import { formatUsdc } from "@eldia/stellar";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AgentRunner } from "../../../components/agents/AgentRunner";
 import { DesktopAgents } from "../../../components/agents/DesktopAgents";
 import { Button, StatStrip } from "../../../components/ui";
 import { Panel } from "../../../components/ui/DesktopSidebar";
@@ -49,6 +50,10 @@ export default function AgentsPage() {
       ? agentReport(account.cards, merchants, activity.data, now)
       : null;
   const isDesktop = useIsDesktop();
+  const agentCards = (account?.cards ?? []).filter((c) => isAgentCard(c, merchants));
+  const [runOn, setRunOn] = useState<string | null>(null);
+  const idOf = (c: (typeof agentCards)[number]) => `${c.account ?? account?.address}.${c.ruleId}`;
+  const running = agentCards.find((c) => idOf(c) === runOn) ?? agentCards[0] ?? null;
 
   // Desktop is a dashboard of the same figures; the phone keeps the one column below.
   if (isDesktop) {
@@ -56,7 +61,7 @@ export default function AgentsPage() {
       <DesktopAgents
         report={r}
         account={account?.address ?? ""}
-        cards={(account?.cards ?? []).filter((c) => isAgentCard(c, merchants))}
+        cards={agentCards}
         entries={activity.data ?? []}
         now={now}
         loading={!account}
@@ -90,7 +95,7 @@ export default function AgentsPage() {
         <div className="mt-6 rounded-card border border-line bg-card px-5 py-5 lg:flex lg:flex-col lg:items-center lg:py-12 lg:text-center">
           <p className="text-[13.5px]">No agent cards yet.</p>
           <p className="mt-1 text-[13px] text-muted">
-            An AI agent card has a small daily limit and pays one software service.
+            An AI agent card has a small daily limit and pays the software services you choose.
           </p>
           <div className="mt-4">
             <Button
@@ -143,6 +148,37 @@ export default function AgentsPage() {
               </tbody>
             </table>
           </Panel>
+
+          {running && account ? (
+            <Panel
+              eyebrow="Run an agent"
+              sub="From this phone, with the card's key alone. The network decides each payment."
+            >
+              <div className="flex flex-col gap-3 px-4 pb-4 pt-1">
+                {agentCards.length > 1 ? (
+                  <label className="flex items-center justify-between gap-3 rounded-[8px] border border-line bg-pill px-3 py-2.5 text-[13px]">
+                    <span className="text-muted">Card</span>
+                    <select
+                      value={idOf(running)}
+                      onChange={(e) => setRunOn(e.target.value)}
+                      className="min-w-0 bg-transparent text-right font-semibold outline-none"
+                    >
+                      {agentCards.map((c) => (
+                        <option key={idOf(c)} value={idOf(c)}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                <AgentRunner
+                  key={idOf(running)}
+                  account={running.account ?? account.address}
+                  card={running}
+                />
+              </div>
+            </Panel>
+          ) : null}
 
           <Panel
             eyebrow="By service, per day"

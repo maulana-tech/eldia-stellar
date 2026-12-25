@@ -81,7 +81,7 @@ Routes:
 | `/request`                                | **get paid**: an amount and a note become a code; watches transfer events for it       |
 | `/pay`                                    | **a payment request opened**, outside `AuthGate`: pay with a held card or the account  |
 | `/reports`                                | the owner's report inside the app, with the link to send                               |
-| `/agents`                                 | every agent card's spending, per card, per service and per day                         |
+| `/agents`                                 | every agent card's spending, per card, per service and per day; on a phone, run one    |
 | `/agents/map`                             | **desktop only**: a canvas of the agent cards, their money, payments and services      |
 | `/withdraw`                               | cash out: SEP-45 sign-in to the anchor, its SEP-24 screen in a popup, then the USDC    |
 | `/chains`                                 | USDC to and from other chains through Circle's CCTP: send out, and bring a burn in     |
