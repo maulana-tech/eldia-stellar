@@ -6,8 +6,26 @@
   "ignoreCommand": "npx turbo-ignore @eldia/app",
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "x-forwarded-host",
+          "value": "eldia-app-nu.vercel.app"
+        }
+      ],
+      "destination": "https://eldia-money.vercel.app/",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
-      "has": [{ "type": "header", "key": "x-forwarded-host", "value": "eldia-app-nu.vercel.app" }],
+      "has": [
+        {
+          "type": "header",
+          "key": "x-forwarded-host",
+          "value": "eldia-app-nu.vercel.app"
+        }
+      ],
       "destination": "https://eldia-money.vercel.app/:path*",
       "permanent": false
     }
