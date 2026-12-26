@@ -1,5 +1,5 @@
 // Paying a bank QR code through Gaian, against Gaian's sandbox and testnet, as far as it can go
-// without a person's identity check. Starts its own API with the Gaian keys from the root `.env`.
+// without a person's identity check. Starts its own API with the Gaian keys from its env or the root `.env`.
 // Creates one sandbox Gaian user per run; moves no money.
 //
 //   bun run live:gaian
@@ -9,7 +9,7 @@
 // Gaian's reason, in our words), and an order cannot be placed from a price that was never given.
 // What it cannot prove, and says: a whole payment, which needs an approved identity check.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gaianDigest, newKey, toHex } from "@eldia/stellar";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -25,15 +25,26 @@ const check = (label: string, ok: boolean, detail = "") => {
   console.log(`${ok ? "  ok  " : "  FAIL"} ${label}${detail ? `  ${detail}` : ""}`);
 };
 
-// The Gaian keys from the root .env, handed to the API it starts, never printed.
-const rootEnv = Object.fromEntries(
-  readFileSync(join(import.meta.dir, "../../../.env"), "utf8")
-    .split("\n")
-    .map((l) => l.match(/^(GAIAN_[A-Z_]+)=(.*)$/))
-    .filter((m): m is RegExpMatchArray => m !== null)
-    .map((m) => [m[1], (m[2] ?? "").replace(/^"|"$/g, "")]),
-);
-if (!rootEnv.GAIAN_API_KEY) throw new Error("no GAIAN_API_KEY in the root .env");
+// The Gaian keys, handed to the API it starts and never printed: from this process's own env when
+// it has them (on a server, `set -a; . /etc/eldia/api.env; set +a` first), else from the root .env.
+const ROOT_ENV = join(import.meta.dir, "../../../.env");
+const fromFile = existsSync(ROOT_ENV)
+  ? Object.fromEntries(
+      readFileSync(ROOT_ENV, "utf8")
+        .split("\n")
+        .map((l) => l.match(/^(GAIAN_[A-Z_]+)=(.*)$/))
+        .filter((m): m is RegExpMatchArray => m !== null)
+        .map((m) => [m[1], (m[2] ?? "").replace(/^"|"$/g, "")]),
+    )
+  : {};
+const rootEnv: Record<string, string> = process.env.GAIAN_API_KEY
+  ? Object.fromEntries(
+      ["GAIAN_API_URL", "GAIAN_API_KEY", "GAIAN_API_SECRET"]
+        .filter((k) => process.env[k])
+        .map((k) => [k, process.env[k] as string]),
+    )
+  : fromFile;
+if (!rootEnv.GAIAN_API_KEY) throw new Error("no GAIAN_API_KEY in this env or in the root .env");
 
 const proc = Bun.spawn(["bun", "src/index.ts"], {
   cwd: join(import.meta.dir, ".."),

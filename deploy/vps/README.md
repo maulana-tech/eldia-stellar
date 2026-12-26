@@ -94,7 +94,8 @@ Lalu isi `/etc/eldia/api.env` (`nano /etc/eldia/api.env`):
 - **`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`**: minta pasangan yang sudah dipakai ke Lana, atau buat
   baru dengan `cd /opt/eldia/apps/api && sudo -u eldia bunx web-push generate-vapid-keys`. Pasangan
   baru berarti langganan notifikasi lama tidak berlaku lagi.
-- **`GAIAN_API_KEY` / `GAIAN_API_SECRET`**: dari Lana. Kosong berarti "Pay a QR code" mati.
+- **`GAIAN_API_KEY` / `GAIAN_API_SECRET`**: dari Lana. Kosong berarti "Pay a QR code" mati. Cara
+  menyalakan dan mengeceknya: [`GAIAN.md`](GAIAN.md).
 - **`KYC_URL`**: biarkan `http://127.0.0.1:3003` kalau KYC dipasang, kosongkan kalau tidak.
 - **`CORS_ORIGIN`**: sudah berisi `https://eldia-money.vercel.app`, domain tempat app dibuka (di
   `/app`). Ganti kalau domainnya pindah.
