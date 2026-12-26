@@ -33,7 +33,7 @@ Order once unlocked:
 
 ```
 ChatDemoSection    typed transcript, buying a coffee
-SpendSection       copy top-left, product shot bleeding off the right
+SpendSection       pinned: a hand raises a phone paying a shop's QR code (QrPhoneSection), Eldia's notices around it
 ReachSection       pinned while it scrolls through 8 places in a curved WebGL carousel (`ui/curved-lens-carousel.tsx`, photos in `public/places/`); the page scroll sets the slide
 FeaturesSection    four columns, hairline rule, icon card each
 MoreSection        what else the account does (MORE): sticky heading, numbered hairline rows
@@ -90,6 +90,14 @@ autoplaying. `InsightsSection` does this.
 `ui/geo-globe-land.ts`, dots generated once from `dotted-map`, and the routes in
 `CounterSection.tsx` are illustrative, not traffic. The carousel's photos are
 Unsplash, kept locally; its slides' copy is in `PLACES_SLIDES` in `App.tsx`.
+
+**The QR section's phone screen is HTML, not a picture** (`components/QrPhoneSection.tsx`).
+`public/hand-phone.webp` is an Unsplash photo (Airalo, Unsplash License) cut out, with its screen
+painted black; the screen is laid over it at `SCREEN` (percent of the picture) and scaled from a
+345px layout. Scroll picks the step (scan, price, paying, paid), each arriving by a short
+transition. The notices use the API's own sentences (`apps/api/src/notices.ts`) and the
+registry's shop names; the amounts and the shop are an illustration. `public/sample-qr.svg`
+reads "Eldia sample QR. Not a payment code." Changing the photo means measuring `SCREEN` again.
 
 **File extensions must match the bytes.** Next sets `Content-Type` from the
 extension. Two icons arrived as WebP named `.avif` and were renamed; check with

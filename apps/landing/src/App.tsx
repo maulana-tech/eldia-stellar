@@ -16,6 +16,7 @@ import { AgentSection } from "./components/AgentSection";
 import { ClosingFooter } from "./components/ClosingFooter";
 import { CounterSection } from "./components/CounterSection";
 import { InsightsSection } from "./components/InsightsSection";
+import { QrPhoneSection } from "./components/QrPhoneSection";
 import FUIBentoGridDark from "./components/ui/bento";
 import CombinedFeaturedSection from "./components/ui/combined-featured-section";
 import CurvedLensCarousel from "./components/ui/curved-lens-carousel";
@@ -714,56 +715,40 @@ function ChatDemoSection() {
 }
 
 /**
- * Geometry measured off kolo.xyz at 1636x898, which is the layout this was asked
- * to match: a full-viewport section, copy in the top-left corner, and the product
- * shot absolutely placed at `right: 0; bottom: 0` occupying 74% of the width. The
- * image sits flush to the right edge rather than bleeding past it. Positioning is
- * against the section, not the centred `max-w-5xl` container the rest of the page
- * uses, which is what puts the copy in the corner. Below `md` it all returns to
- * normal flow.
+ * Sending a card, and paying a shop's QR code abroad: the copy in the top-left corner, the phone
+ * that pays it beside it. The phone and its steps are `QrPhoneSection`.
  */
 function SpendSection() {
   const t = useT();
   return (
-    <section className="relative overflow-hidden py-16 sm:py-24 md:min-h-screen md:pb-0 md:pt-[120px]">
-      <div className={GUTTER}>
-        <div className="relative z-[1] max-w-3xl">
-          <Reveal>
-            <h2
-              className="font-light text-[#18161B]"
-              style={{
-                fontSize: "clamp(2.1rem, 6vw, 4.25rem)",
-                lineHeight: 0.98,
-                letterSpacing: "-0.03em",
-              }}
-            >
-              {t("Send money.")}
-              <br />
-              {t("Keep a say in it.")}
-            </h2>
-          </Reveal>
-
-          {/* Wide enough that the sentence lands on two lines, never three. */}
-          <Reveal delay={0.08}>
-            <p className="mt-[30px] text-[15px] leading-relaxed text-[#18161B]/60 sm:text-base">
-              {t(
-                "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date, and you can freeze it whenever you need to.",
-              )}
-            </p>
-          </Reveal>
-        </div>
-      </div>
-
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {/* biome-ignore lint/performance/noImgElement: static asset that must paint the moment the step appears; next/image defers it */}
-      <img
-        src="/buy-anything-with-eldia.avif"
-        alt={t("A phone held up to a contactless card reader")}
-        width={2424}
-        height={1700}
-        className="mt-12 w-full px-5 sm:px-10 md:absolute md:bottom-0 md:right-0 md:mt-0 md:w-[74%] md:px-0"
-      />
-    </section>
+    <QrPhoneSection
+      gutter={GUTTER}
+      heading={
+        <Reveal>
+          <h2
+            className="font-light text-[#18161B]"
+            style={{
+              fontSize: "clamp(2.1rem, 6vw, 4.25rem)",
+              lineHeight: 0.98,
+              letterSpacing: "-0.03em",
+            }}
+          >
+            {t("Send money.")}
+            <br />
+            {t("Or pay a QR abroad.")}
+          </h2>
+        </Reveal>
+      }
+      body={
+        <Reveal delay={0.08}>
+          <p className="mt-[30px] max-w-[560px] text-[15px] leading-relaxed text-[#18161B]/60 sm:text-base">
+            {t(
+              "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date. And when a shop abroad only shows a QR code, scan it: Gaian pays them in their money, from your USDC.",
+            )}
+          </p>
+        </Reveal>
+      }
+    />
   );
 }
 

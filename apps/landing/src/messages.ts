@@ -17,10 +17,12 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Not There": "那里不行",
     "You:": "您：",
     "Send money.": "把钱汇出去。",
-    "Keep a say in it.": "仍由您做主。",
-    "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date, and you can freeze it whenever you need to.":
-      "转账一到账就收不回了。卡片不一样：限额、商店和截止日期由您设定，需要时随时可以冻结。",
-    "A phone held up to a contactless card reader": "一部手机靠近非接触式读卡器",
+    "Or pay a QR abroad.": "或在国外扫码付款。",
+    "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date. And when a shop abroad only shows a QR code, scan it: Gaian pays them in their money, from your USDC.":
+      "转账一到账就收不回了。卡片不一样：限额、商店和截止日期由您设定。在国外遇到只出示二维码的商店，扫一下就行：Gaian 用当地货币付给对方，钱从您的 USDC 里出。",
+    "A hand holding a phone that pays a shop's QR code with Eldia":
+      "一只手拿着手机，用 Eldia 支付商店的二维码",
+    "Show the next step": "显示下一步",
     "The rules go with the card": "规则随卡而行",
     "Send it abroad.": "汇往海外。",
     "Keep the limits.": "限额不变。",
@@ -356,11 +358,12 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Not There": "Tidak di Sana",
     "You:": "Anda:",
     "Send money.": "Kirim uang.",
-    "Keep a say in it.": "Tetap pegang kendali.",
-    "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date, and you can freeze it whenever you need to.":
-      "Transfer langsung lepas begitu diterima. Kartu tidak: Anda menetapkan batas, toko, dan tanggal berakhirnya, dan Anda bisa membekukannya kapan saja.",
-    "A phone held up to a contactless card reader":
-      "Ponsel didekatkan ke mesin pembaca kartu nirkontak",
+    "Or pay a QR abroad.": "Atau bayar QR di luar negeri.",
+    "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date. And when a shop abroad only shows a QR code, scan it: Gaian pays them in their money, from your USDC.":
+      "Transfer langsung lepas begitu diterima. Kartu tidak: Anda menetapkan batas, toko, dan tanggal berakhirnya. Dan saat toko di luar negeri hanya punya kode QR, pindai saja: Gaian membayarnya dalam mata uang mereka, dari USDC Anda.",
+    "A hand holding a phone that pays a shop's QR code with Eldia":
+      "Tangan memegang ponsel yang membayar kode QR toko dengan Eldia",
+    "Show the next step": "Tampilkan langkah berikutnya",
     "The rules go with the card": "Aturannya ikut bersama kartu",
     "Send it abroad.": "Kirim ke luar negeri.",
     "Keep the limits.": "Batasnya tetap berlaku.",
@@ -714,10 +717,12 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Not There": "あちらでは払えない",
     "You:": "あなた：",
     "Send money.": "お金を送る。",
-    "Keep a say in it.": "使い道にも目を配る。",
-    "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date, and you can freeze it whenever you need to.":
-      "送金は、届いた瞬間に手を離れます。カードは違います。上限、使えるお店、有効期限を決められ、必要なときはいつでも凍結できます。",
-    "A phone held up to a contactless card reader": "非接触カードリーダーにかざしたスマートフォン",
+    "Or pay a QR abroad.": "海外ではQRで払う。",
+    "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date. And when a shop abroad only shows a QR code, scan it: Gaian pays them in their money, from your USDC.":
+      "送金は、届いた瞬間に手を離れます。カードは違います。上限、使えるお店、有効期限を決められます。海外のお店がQRコードしか出していなくても、読み取るだけ。Gaianが現地の通貨で支払い、代金はあなたのUSDCから出ます。",
+    "A hand holding a phone that pays a shop's QR code with Eldia":
+      "Eldiaでお店のQRコードを支払うスマートフォンを持つ手",
+    "Show the next step": "次のステップを表示",
     "The rules go with the card": "ルールはカードと一緒に届きます",
     "Send it abroad.": "海外へ送る。",
     "Keep the limits.": "上限はそのままに。",
@@ -1064,10 +1069,12 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Not There": "저기서는 안 됩니다",
     "You:": "나:",
     "Send money.": "돈을 보내세요.",
-    "Keep a say in it.": "쓰임새는 내가 정합니다.",
-    "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date, and you can freeze it whenever you need to.":
-      "송금은 도착하는 순간 끝입니다. 카드는 다릅니다. 한도, 매장, 종료일을 직접 정하고, 필요할 때 언제든 동결할 수 있습니다.",
-    "A phone held up to a contactless card reader": "비접촉 카드 단말기에 휴대폰을 대고 있는 모습",
+    "Or pay a QR abroad.": "해외에선 QR로 냅니다.",
+    "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date. And when a shop abroad only shows a QR code, scan it: Gaian pays them in their money, from your USDC.":
+      "송금은 도착하는 순간 끝입니다. 카드는 다릅니다. 한도, 매장, 종료일을 직접 정합니다. 해외 매장이 QR 코드만 내밀어도 스캔하면 됩니다. Gaian이 현지 통화로 대신 내고, 돈은 내 USDC에서 나갑니다.",
+    "A hand holding a phone that pays a shop's QR code with Eldia":
+      "Eldia로 매장의 QR 코드를 결제하는 휴대폰을 든 손",
+    "Show the next step": "다음 단계 보기",
     "The rules go with the card": "규칙은 카드와 함께 갑니다",
     "Send it abroad.": "해외로 보내세요.",
     "Keep the limits.": "한도는 그대로입니다.",
@@ -1413,11 +1420,12 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Not There": "pas là-bas",
     "You:": "Vous :",
     "Send money.": "Envoyez de l'argent.",
-    "Keep a say in it.": "Gardez votre mot à dire.",
-    "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date, and you can freeze it whenever you need to.":
-      "Un virement est parti dès qu'il arrive. Une carte, non : vous fixez la limite, les commerces et la date de fin, et vous pouvez la geler dès que vous en avez besoin.",
-    "A phone held up to a contactless card reader":
-      "Un téléphone présenté devant un terminal de paiement sans contact",
+    "Or pay a QR abroad.": "Ou payez un QR à l'étranger.",
+    "A transfer is gone the moment it lands. A card is not: you set the limit, the shops and the end date. And when a shop abroad only shows a QR code, scan it: Gaian pays them in their money, from your USDC.":
+      "Un virement est parti dès qu'il arrive. Une carte, non : vous fixez la limite, les commerces et la date de fin. Et quand un commerce à l'étranger n'affiche qu'un QR code, scannez-le : Gaian le paie dans sa monnaie, avec vos USDC.",
+    "A hand holding a phone that pays a shop's QR code with Eldia":
+      "Une main tient un téléphone qui paie le QR code d'un commerce avec Eldia",
+    "Show the next step": "Afficher l'étape suivante",
     "The rules go with the card": "Les règles suivent la carte",
     "Send it abroad.": "Envoyez à l'étranger.",
     "Keep the limits.": "Gardez les limites.",
