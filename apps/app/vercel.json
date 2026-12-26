@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "bun install",
+  "buildCommand": "test -e .env || rm -f .env; next build",
+  "ignoreCommand": "npx turbo-ignore @eldia/app"
+}

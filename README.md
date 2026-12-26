@@ -431,6 +431,40 @@ bun run --cwd apps/api live:restart   # an approval waits through an API restart
 bun run --cwd apps/app e2e:live       # browser story on testnet, owner and holder in two browsers
 ```
 
+## Deploying
+
+**The three web apps go on Vercel**, one project each, imported from this repository with its
+Root Directory set to the app. Each has a `vercel.json` (Next.js, `bun install`, and
+`turbo-ignore`, so a push that does not touch an app does not rebuild it). Leave "Include files
+outside the Root Directory" on: the app builds `packages/stellar` from source and the docs read
+markdown from the repository.
+
+| Project | Root Directory | Environment                                                                   |
+| ------- | -------------- | ----------------------------------------------------------------------------- |
+| app     | `apps/app`     | `NEXT_PUBLIC_ELDIA_API_URL` (the API's public URL), `NEXT_PUBLIC_LANDING_URL` |
+| landing | `apps/landing` | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_REPO_URL`                                 |
+| docs    | `apps/docs`    | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_REPO_URL`                                 |
+
+`NEXT_PUBLIC_*` values are inlined at build time, so changing one needs a redeploy. The app's
+`vercel.json` removes `apps/app/.env` before building when it points nowhere: it is a symlink to
+the root `.env`, which is not in the repository, and Next stops on a dangling one.
+
+**The API and the identity service do not go on Vercel.** Both are long-running Bun servers: the
+API keeps one sequence number for the relayer, runs the standing-order scheduler and the six-hourly
+event reader, and keeps its state in SQLite files that must survive a restart. They need a host
+that runs a process with a disk (a small VM, or a container service with a volume). For the API:
+
+- `NODE_ENV=production`, `PORT`, and `CARD_SECRET` and `SCHEDULE_SECRET` (it refuses to start
+  without them).
+- `RELAYER_SECRET`: without it the relayer is a fresh friendbot key on every start.
+- `CORS_ORIGIN`: the app's Vercel URL.
+- `EVENTS_DB_PATH`, `STATE_DB_PATH`, `SCHEDULES_DB_PATH` on the disk.
+- `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`, or every push subscription resets on a restart.
+- `GAIAN_API_KEY` / `GAIAN_API_SECRET` for Pay a QR code, `KYC_URL` for the identity service.
+
+The identity service needs `DIDIT_*`, `KYC_CALLBACK_URL` (its own public URL) and `KYC_DB_PATH`
+on the disk.
+
 ## What it does not do yet
 
 The three that depend on someone outside the project (the EURC pool, the test anchor, the reference
