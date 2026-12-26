@@ -1,8 +1,8 @@
-# Tiga hambatan dari luar, dan cara menyelesaikannya
+# Empat hambatan dari luar, dan cara menyelesaikannya
 
-Ketiganya tercatat di README, bagian "What it does not do yet". Hanya yang pertama bisa diselesaikan
-sendiri sepenuhnya. Dua lainnya terbuka di mainnet atau menunggu perubahan dari pihak luar, jadi untuk
-lomba cukup ditulis jujur.
+Keempatnya tercatat di README, bagian "What it does not do yet". Hanya yang pertama bisa diselesaikan
+sendiri sepenuhnya. Yang lain terbuka di mainnet atau menunggu pihak luar, jadi untuk lomba cukup
+ditulis jujur.
 
 ## 1. Pool EURC di testnet kecil
 
@@ -21,6 +21,11 @@ menolaknya. Ini masalah testnet, bukan kode.
 
 **Rekomendasi.** (a), ditambah kalimat (c) di README. Untuk demo, swap kecil sudah cukup. Pool baru (b)
 hanya mengganti satu pool buatan dengan pool buatan lain.
+
+**Status.** Klaim berikutnya sempat ditolak faucet Circle ("Limit exceeded", coba lagi 2 jam kemudian).
+Yang tersisa: klaim 2 x 20 EURC ke `orbit-eurc`
+(`GB6CSIX3SHAKNB6CP7NBK73UELSYNBSXKGTLRCSOI5QYWS3HJBVORSBL`), lalu
+`bun run --cwd apps/stellar-demo eurc-pool`.
 
 ## 2. Bank lewat anchor hanya pura-pura
 
@@ -56,8 +61,39 @@ facilitator mana pun bisa dipakai begitu event dari policy diterima. Usulan ke u
 publik, jadi isinya ditunjukkan ke Lana dulu sebelum dikirim, lalu tautannya dicantumkan di README.
 Pilihan (b) tidak sepadan dengan risikonya.
 
+## 4. Bayar QR bank lewat Gaian belum pernah lunas sampai akhir
+
+**Masalahnya.** Fitur "Pay a QR code" sudah dibangun dan diuji sejauh sandbox Gaian mengizinkan:
+permintaan bertanda tangan, bukti pemilik, membaca QR contoh sandbox, dan penolakan harga sebelum cek
+identitas (`bun run --cwd apps/api live:gaian`, 14 langkah lolos). Satu pembayaran utuh, dari harga
+sampai Gaian membayar toko, belum pernah terjadi, karena tiga hal di sisi Gaian:
+
+1. Harga dan pesanan hanya diberikan untuk pengguna yang cek identitasnya disetujui. Di sandbox,
+   persetujuan itu belum didapat.
+2. Sandbox saat ini tidak mencantumkan kurs untuk negara mana pun, jadi harga tidak bisa dibuat.
+3. QR contoh dari sandbox hanya VietQR. QRIS (Indonesia) belum pernah dibaca, jadi belum terbukti.
+
+Kenapa dompet Stellar sendiri yang membayar, bukan akun Eldia: Gaian menerima USDC dari alamat `G...`
+dengan memo teks, dan akun kontrak tidak bisa mengirim memo. Ini keputusan desain, bukan hambatan.
+
+**Pilihan.**
+
+| Pilihan                                                                                                    | Untung                                   | Rugi                                                           |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------- |
+| (a) Minta Gaian menyetujui satu akun uji di sandbox dan mengisi kurs, lalu tulis `live:gaian` sampai lunas | Terbukti utuh, satu tes menutup semuanya | Bergantung pada Gaian, dan permintaannya keluar atas nama Lana |
+| (b) Tes dengan respons Gaian yang direkam (harga, pesanan, verifikasi)                                     | Alur aplikasi teruji tanpa menunggu      | Hanya membuktikan kode kita, bukan bahwa Gaian membayar        |
+| (c) Biarkan, dan tulis jujur di README bahwa pembayaran utuh belum terbukti (sudah ditulis)                | Tidak ada pekerjaan                      | Di demo, langkah setelah cek identitas tidak bisa ditunjukkan  |
+
+**Rekomendasi.** (c) sudah berlaku, ditambah (a). Pesan ke Gaian ditulis sebagai draf dan ditunjukkan
+ke Lana dulu sebelum dikirim. (b) boleh ditambahkan kalau waktu tersisa, tetapi tidak boleh disebut
+sebagai bukti pembayaran. Perlu diingat: layar ponsel di landing adalah ilustrasi
+(toko di Jakarta, 45,000 IDR), padahal QRIS belum terbukti. Kalau itu ditanyakan, jawabannya poin 3 di
+atas. Pilihan lain, ganti tokonya ke Vietnam supaya sama dengan QR yang sudah terbaca di sandbox.
+
 ## Urutan kerja yang diusulkan
 
-1. Isi pool XLM/EURC (1a) dan tambahkan kalimat mainnet di README (1c).
-2. Tulis draf usulan untuk facilitator (3a), tunjukkan ke Lana, kirim setelah disetujui.
-3. Riset anchor dengan sandbox partner (2), hanya kalau waktu tersisa.
+1. Isi pool XLM/EURC (1a) setelah batas faucet lewat, dan tambahkan kalimat mainnet di README (1c).
+2. Tulis draf pesan ke Gaian (4a) dan draf usulan untuk facilitator (3a), tunjukkan ke Lana, kirim
+   setelah disetujui.
+3. Begitu Gaian menyetujui akun uji: perpanjang `live:gaian` sampai pesanan lunas, coba QRIS.
+4. Riset anchor dengan sandbox partner (2), hanya kalau waktu tersisa.
