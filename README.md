@@ -473,8 +473,8 @@ on the disk.
 
 ## What it does not do yet
 
-The three that depend on someone outside the project (the EURC pool, the test anchor, the reference
-x402 facilitator) and how each could be solved are in
+The four that depend on someone outside the project (the EURC pool, the test anchor, the reference
+x402 facilitator, Gaian's sandbox) and how each could be solved are in
 [`docs/stellar/BLOCKERS.md`](docs/stellar/BLOCKERS.md).
 
 - **A standing order's card key is on Eldia's server.** That is the one key the server holds that
@@ -490,8 +490,10 @@ x402 facilitator) and how each could be solved are in
   third device signs in through recovery again, not through a synced passkey.
 - **Shops are paid in USDC or XLM only. Swap is between USDC, XLM and EURC**, and USDC and EURC
   go through XLM: Soroswap testnet's own USDC/EURC pool is priced at thousands of dollars to the
-  euro, and the XLM/EURC pool was brought to the euro's price with faucet EURC. It is a small pool
-  (about 40 EURC), so a large swap moves its price, and the 1% minimum refuses it.
+  euro, and the XLM/EURC pool is brought to the euro's price with faucet EURC
+  (`bun run --cwd apps/stellar-demo eurc-pool`). It is a small pool that anyone on testnet can
+  trade, so a large swap moves its price, the 1% minimum refuses it, and someone else's trade can
+  leave it far from the euro until the script is run again.
 - **The agent's API is ours, and its facilitator is Eldia's relayer by default.** It speaks x402 v2
   and takes any facilitator, but the reference one refuses a card payment twice over: on its
   default fee ceiling, and, with that raised, on `card_policy`'s own `card_spent` event, since it
@@ -505,7 +507,7 @@ x402 facilitator) and how each could be solved are in
 - **Bringing USDC in from another chain needs an EVM wallet in the browser** (MetaMask or any that
   injects `window.ethereum`) holding USDC there, or a burn made elsewhere with the values shown.
 - **Bank withdrawal and bank deposit are through the test anchor only**, whose bank is pretend.
-  QRIS is not built: it needs Gaian sandbox credentials we do not have. A withdrawal whose anchor
+  QRIS through Gaian is the item above. A withdrawal whose anchor
   asks for a text or hash memo cannot be paid from a contract account, and the screen says so.
 - **Web push needs VAPID keys in the environment** to survive a restart. Without them the API makes a
   pair at start, and after a restart every device subscribes again. Approval and recovery requests,

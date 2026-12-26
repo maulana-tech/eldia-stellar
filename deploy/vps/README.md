@@ -79,8 +79,9 @@ chown root:eldia /etc/eldia/*.env && chmod 640 /etc/eldia/*.env
 Lalu isi `/etc/eldia/api.env` (`nano /etc/eldia/api.env`):
 
 - **`CARD_SECRET` dan `SCHEDULE_SECRET`**: masing-masing `openssl rand -hex 32`. API menolak jalan
-  tanpa keduanya. Simpan baik-baik: `CARD_SECRET` menurunkan nomor setiap kartu, jadi kalau diganti,
-  semua nomor kartu ikut berganti.
+  tanpa keduanya. Simpan baik-baik di luar VPS: `CARD_SECRET` menurunkan nomor setiap kartu, jadi
+  kalau diganti, semua nomor kartu ikut berganti, dan tanpa `SCHEDULE_SECRET` yang sama
+  `schedules.db` tidak bisa dibuka.
 - **`RELAYER_SECRET`**: kunci testnet yang membayar biaya transaksi. Buat dan isi saldonya:
 
   ```sh
@@ -89,11 +90,18 @@ Lalu isi `/etc/eldia/api.env` (`nano /etc/eldia/api.env`):
   curl "https://friendbot.stellar.org?addr=<baris pertama, G...>"
   ```
 
-  Baris kedua (`S...`) adalah `RELAYER_SECRET`.
+  Baris kedua (`S...`) adalah `RELAYER_SECRET`. Baris pertama (`G...`) adalah alamat publiknya:
+  kirim ke Lana supaya saldo XLM-nya bisa dipantau.
 
-- **`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`**: minta pasangan yang sudah dipakai ke Lana, atau buat
-  baru dengan `cd /opt/eldia/apps/api && sudo -u eldia bunx web-push generate-vapid-keys`. Pasangan
-  baru berarti langganan notifikasi lama tidak berlaku lagi.
+  **`RELAYER_SECRET` tidak boleh diganti setelah API dipakai.** Alamat setiap akun dihitung dari
+  kunci relayer (relayer yang men-deploy akun, dengan salt dari kunci pemilik). Kalau kuncinya
+  diganti, pemilik yang login lagi mendapat alamat lain, yaitu akun baru yang kosong, dan akun
+  lamanya tidak ditemukan lagi. Kalau saldo XLM-nya habis, isi lagi lewat friendbot, jangan ganti
+  kuncinya.
+
+- **`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`**: pasangan yang sudah dipakai, dari Lana. Pasangan baru
+  (`cd /opt/eldia/apps/api && sudo -u eldia bunx web-push generate-vapid-keys`) hanya kalau yang lama
+  hilang, karena pasangan baru berarti langganan notifikasi lama tidak berlaku lagi.
 - **`GAIAN_API_KEY` / `GAIAN_API_SECRET`**: dari Lana. Kosong berarti "Pay a QR code" mati. Cara
   menyalakan dan mengeceknya: [`GAIAN.md`](GAIAN.md).
 - **`KYC_URL`**: biarkan `http://127.0.0.1:3003` kalau KYC dipasang, kosongkan kalau tidak.
@@ -131,10 +139,16 @@ systemctl reload caddy
 curl -s https://api.<domain>/config
 ```
 
+`Caddyfile` punya dua blok, `api.example.com` dan `kyc.example.com`. Ganti `api.example.com` dengan
+`api.<domain>`. Kalau KYC dipasang, ganti juga `kyc.example.com` dengan `kyc.<domain>`. Kalau KYC
+tidak dipasang, hapus seluruh blok `kyc.example.com { ... }`: kalau dibiarkan, Caddy terus mencoba
+mengambil sertifikat untuk domain yang tidak ada.
+
 Caddy mengambil sertifikat sendiri pada permintaan pertama. Kalau gagal, hampir selalu karena DNS
 belum menunjuk ke VPS atau port 80/443 tertutup: `journalctl -u caddy -n 50 --no-pager`.
 
-Untuk KYC, hanya `/kyc/webhook` yang dibuka ke publik. Jalur lain dipanggil API lewat `127.0.0.1`.
+Untuk KYC, hanya `/kyc/webhook` yang dibuka ke publik. Jalur lain dipanggil API lewat `127.0.0.1`,
+jadi `curl -s -o /dev/null -w "%{http_code}\n" https://kyc.<domain>/` memang menjawab `404`.
 
 ## 6. Sambungkan ke yang lain
 
@@ -164,9 +178,31 @@ paling penting `schedules.db` (kunci standing order, terkunci dengan `SCHEDULE_S
 `state.db` (permintaan approval dan recovery yang belum selesai). `events.db` bisa dibangun ulang,
 tetapi hanya sejauh RPC masih menyimpan event (7 hari).
 
+Buat skrip cadangan, lalu jalankan sekali untuk mencobanya:
+
 ```sh
+cat > /usr/local/bin/eldia-backup <<'EOF'
+#!/bin/sh
+set -eu
 mkdir -p /root/backup
-for f in events state schedules; do sqlite3 /var/lib/eldia/$f.db ".backup /root/backup/$f-$(date +%F).db"; done
+d=$(date +%F)
+for f in events state schedules; do
+  sqlite3 /var/lib/eldia/$f.db ".backup /root/backup/$f-$d.db"
+done
+if [ -f /var/lib/eldia/kyc.sqlite ]; then
+  sqlite3 /var/lib/eldia/kyc.sqlite ".backup /root/backup/kyc-$d.sqlite"
+fi
+find /root/backup -type f -mtime +14 -delete
+EOF
+chmod 755 /usr/local/bin/eldia-backup
+/usr/local/bin/eldia-backup && ls -la /root/backup
+```
+
+Jadwalkan setiap hari pukul 03:00 waktu server. Cadangan yang lebih tua dari 14 hari dihapus
+skripnya sendiri.
+
+```sh
+echo '0 3 * * * root /usr/local/bin/eldia-backup' > /etc/cron.d/eldia-backup
 ```
 
 `.backup` aman dijalankan saat API hidup. Salin file cadangan ke luar VPS, bersama `/etc/eldia/*.env`:
