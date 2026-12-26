@@ -1,11 +1,12 @@
 import { formatUsdc, MERCHANTS } from "@eldia/stellar";
 import { scValToNative, type xdr } from "@stellar/stellar-sdk";
 import webpush from "web-push";
+import { kept } from "./kept";
 
 /**
  * What the owner hears about without opening the app: a card paid, a card was refused, a payment
- * waits for approval. Kept in memory, like approvals: a restart forgets them, and nothing on chain
- * depends on them. Each one can also go out as a web push to every device that asked for it.
+ * waits for approval. Kept in SQLite (`kept.ts`) with the push subscriptions, so a restart keeps
+ * both; nothing on chain depends on them. Each one can also go out as a web push to every device that asked for it.
  *
  * A refusal is only ever seen here. It is decided in simulation and never broadcast, so there is
  * no event for it on chain; the relayer is the one place that knows a card tried and was stopped.
@@ -27,6 +28,11 @@ export type Notice = {
 const KEEP = 50;
 const notices = new Map<string, Notice[]>();
 const subscriptions = new Map<string, webpush.PushSubscription[]>();
+for (const [a, l] of kept.all<[string, Notice[]]>("notices")) notices.set(a, l);
+for (const [a, l] of kept.all<[string, webpush.PushSubscription[]]>("push"))
+  subscriptions.set(a, l);
+const keepNotices = (a: string) => kept.put("notices", a, [a, notices.get(a) ?? []]);
+const keepPush = (a: string) => kept.put("push", a, [a, subscriptions.get(a) ?? []]);
 
 /** Why a card was stopped, short enough for a notification line. */
 const WHY: Record<string, string> = {
@@ -113,6 +119,7 @@ export function notify(n: Omit<Notice, "id" | "at">): Notice {
   const list = notices.get(n.account) ?? [];
   list.unshift(notice);
   notices.set(n.account, list.slice(0, KEEP));
+  keepNotices(n.account);
   const payload = JSON.stringify({ title: notice.title, body: notice.body, url: "/home" });
   for (const sub of subscriptions.get(n.account) ?? []) {
     send(sub, payload).catch((e: { statusCode?: number }) => {
@@ -135,6 +142,7 @@ export function subscribe(account: string, sub: unknown): void {
   }
   const list = (subscriptions.get(account) ?? []).filter((x) => x.endpoint !== s.endpoint);
   subscriptions.set(account, [...list, s].slice(-5));
+  keepPush(account);
 }
 
 export function unsubscribe(account: string, endpoint: string): void {
@@ -142,6 +150,7 @@ export function unsubscribe(account: string, endpoint: string): void {
     account,
     (subscriptions.get(account) ?? []).filter((x) => x.endpoint !== endpoint),
   );
+  keepPush(account);
 }
 
 export const subscribedAccounts = () =>

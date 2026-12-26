@@ -8,9 +8,10 @@ import {
   payloadOf,
   toHex,
 } from "@eldia/stellar";
-import { Address, Keypair, StrKey, type xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, StrKey, xdr } from "@stellar/stellar-sdk";
 import { isCardAccount, prepare, RelayError, read, submit } from "./chain";
 import { dep, PASSPHRASE } from "./env";
+import { kept } from "./kept";
 import { pocketsOf } from "./pockets";
 import { rulesOf } from "./reads";
 import { type Call, jsonable } from "./relay";
@@ -25,8 +26,8 @@ import { type Call, jsonable } from "./relay";
  * signs the same digest, and the server puts the signatures into one entry when there are enough.
  *
  * It holds signatures, never keys, and cannot finish anything alone: with too few guardians the
- * policy refuses exactly as it would on its own. In memory only; a restart drops waiting requests,
- * and the on-chain delay, once started, is not affected by that.
+ * policy refuses exactly as it would on its own. Each request is kept in SQLite (`kept.ts`) as it
+ * changes, so a restart keeps the signatures already given; the on-chain delay is never affected.
  */
 
 type NativeSigner = [string, string, Uint8Array];
@@ -70,6 +71,55 @@ type Request = Part & {
 
 const requests = new Map<string, Request>();
 const MAX_REQUESTS = 200;
+
+/** A part as JSON: entry and call as XDR, signatures as hex keyed by the contact's key. */
+type StoredPart = Omit<Part, "call" | "entry" | "signatures"> & {
+  call: { contract: string; fn: string; args: string[] };
+  entry: string;
+  signatures: Record<string, string>;
+};
+type Stored = StoredPart &
+  Pick<Request, "id" | "step" | "newOwner" | "createdAt"> & { pockets: StoredPart[] };
+
+const partOut = (p: Part): StoredPart => ({
+  ...p,
+  call: { ...p.call, args: p.call.args.map((a) => a.toXDR("base64")) },
+  entry: p.entry.toXDR("base64"),
+  signatures: Object.fromEntries([...p.signatures].map(([k, v]) => [k, toHex(v)])),
+});
+const partIn = (p: StoredPart): Part => ({
+  ...p,
+  call: { ...p.call, args: p.call.args.map((a) => xdr.ScVal.fromXDR(a, "base64")) },
+  entry: xdr.SorobanAuthorizationEntry.fromXDR(p.entry, "base64"),
+  signatures: new Map(Object.entries(p.signatures).map(([k, v]) => [k, fromHex(v)])),
+});
+
+const store = (r: Request) =>
+  kept.put("recovery", r.id, {
+    ...partOut(r),
+    id: r.id,
+    step: r.step,
+    newOwner: r.newOwner,
+    createdAt: r.createdAt,
+    pockets: r.pockets.map(partOut),
+  } satisfies Stored);
+
+/** Older than two days is past the day contacts have to sign: not read back. */
+const STALE_MS = 2 * 24 * 3600 * 1000;
+for (const s of kept.all<Stored>("recovery")) {
+  if (Date.now() - s.createdAt > STALE_MS) {
+    kept.drop("recovery", s.id);
+    continue;
+  }
+  requests.set(s.id, {
+    ...partIn(s),
+    id: s.id,
+    step: s.step,
+    newOwner: s.newOwner,
+    createdAt: s.createdAt,
+    pockets: s.pockets.map(partIn),
+  });
+}
 /** About a day of ledgers: how long guardians have to sign one request. */
 const SIGN_LEDGERS = 17_280;
 
@@ -167,10 +217,13 @@ export async function startRequest(body: unknown) {
 
   // One waiting request per account and step: asking again replaces the last one.
   for (const [id, r] of requests) {
-    if (r.account === account && r.step === step && r.status === "pending") requests.delete(id);
+    if (r.account === account && r.step === step && r.status === "pending") {
+      requests.delete(id);
+      kept.drop("recovery", id);
+    }
   }
   const id = crypto.randomUUID();
-  requests.set(id, {
+  const request: Request = {
     id,
     account,
     step,
@@ -183,7 +236,9 @@ export async function startRequest(body: unknown) {
     createdAt: Date.now(),
     status: "pending",
     pockets,
-  });
+  };
+  requests.set(id, request);
+  store(request);
   return { ok: true, id, pockets: pockets.length };
 }
 
@@ -320,11 +375,13 @@ export async function signRequest(id: string, body: unknown) {
   const forPockets = await pocketSignatures(r, pub, b.pockets);
   r.signatures.set(b.publicKey, signature);
   for (const [part, sig] of forPockets) part.signatures.set(b.publicKey, sig);
+  store(r);
   if (r.signatures.size < r.setup.threshold) {
     return { ok: true, sent: false, signed: r.signatures.size, threshold: r.setup.threshold };
   }
 
   const res = await send(r);
+  store(r);
   if (!res.ok) return jsonable(res);
   // The account moved; its pockets follow, each refused or sent on its own.
   const pockets = [];
@@ -333,6 +390,7 @@ export async function signRequest(id: string, body: unknown) {
     const pr = await send(part);
     pockets.push({ account: part.account, sent: pr.ok, hash: pr.ok ? pr.hash : null });
   }
+  store(r);
   return { ok: true, sent: true, hash: res.hash, pockets };
 }
 

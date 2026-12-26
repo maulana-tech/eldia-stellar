@@ -10,6 +10,7 @@ import {
 import { Keypair, StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { RelayError, server, submit } from "./chain";
 import { dep, PASSPHRASE } from "./env";
+import { kept } from "./kept";
 import { approvalText, notify } from "./notices";
 import { rulesOf } from "./reads";
 import { type Call, checkCall, jsonable, parseCall } from "./relay";
@@ -24,8 +25,8 @@ import { type Call, checkCall, jsonable, parseCall } from "./relay";
  * are the two signatures put into one auth entry and sent, and the card policy checks both on chain.
  *
  * The server holds signatures, never keys, and cannot finish a payment by itself: without the
- * owner's signature the entry is refused exactly as it was the first time. Memory only, on purpose:
- * a restart drops pending requests, and the holder simply asks again.
+ * owner's signature the entry is refused exactly as it was the first time. Each request is kept in
+ * SQLite (`kept.ts`) as it changes, so a restart keeps the ones waiting; the expiry still ends them.
  */
 
 type Pending = {
@@ -46,6 +47,45 @@ type Pending = {
 
 const pending = new Map<string, Pending>();
 const MAX_PENDING = 200;
+
+/** A request as JSON: entry and call as XDR, signatures as hex, the amount as a decimal string. */
+type Stored = Omit<Pending, "call" | "entry" | "cardSignature" | "amount"> & {
+  call: { contract: string; fn: string; args: string[] };
+  entry: string;
+  cardSignature: { publicKey: string; signature: string };
+  amount: string;
+};
+
+const store = (p: Pending) =>
+  kept.put("approval", p.id, {
+    ...p,
+    call: { ...p.call, args: p.call.args.map((a) => a.toXDR("base64")) },
+    entry: p.entry.toXDR("base64"),
+    cardSignature: {
+      publicKey: toHex(p.cardSignature.publicKey),
+      signature: toHex(p.cardSignature.signature),
+    },
+    amount: p.amount.toString(),
+  } satisfies Stored);
+
+/** Requests older than two days are past any expiry they could have: they are not read back. */
+const STALE_MS = 2 * 24 * 3600 * 1000;
+for (const s of kept.all<Stored>("approval")) {
+  if (Date.now() - s.createdAt > STALE_MS) {
+    kept.drop("approval", s.id);
+    continue;
+  }
+  pending.set(s.id, {
+    ...s,
+    call: { ...s.call, args: s.call.args.map((a) => xdr.ScVal.fromXDR(a, "base64")) },
+    entry: xdr.SorobanAuthorizationEntry.fromXDR(s.entry, "base64"),
+    cardSignature: {
+      publicKey: fromHex(s.cardSignature.publicKey),
+      signature: fromHex(s.cardSignature.signature),
+    },
+    amount: BigInt(s.amount),
+  });
+}
 
 /** About a day of ledgers: how long an approval request stays signable. */
 const APPROVAL_LEDGERS = 17_280;
@@ -108,7 +148,7 @@ export async function startApproval(body: unknown) {
   if (pending.size >= MAX_PENDING) throw new RelayError("too many requests are waiting");
 
   const id = crypto.randomUUID();
-  pending.set(id, {
+  const request: Pending = {
     id,
     ...p,
     call,
@@ -117,7 +157,9 @@ export async function startApproval(body: unknown) {
     amount: scValToNative(call.args[2] as xdr.ScVal) as bigint,
     createdAt: Date.now(),
     status: "pending",
-  });
+  };
+  pending.set(id, request);
+  store(request);
   const card = (await rulesOf(account)).find((x) => x.id === b.ruleId)?.name ?? "A card";
   const to = String(scValToNative(call.args[1] as xdr.ScVal));
   notify({
@@ -194,6 +236,7 @@ export async function approve(id: string, body: unknown) {
     p.status = "failed";
     p.reason = r.refused.detail;
   }
+  store(p);
   // A refused passkey assertion leaves the request waiting: the owner can try again, and the
   // payment itself was never sent.
   return jsonable(r.ok ? { ok: true, hash: r.hash } : r);
@@ -203,5 +246,6 @@ export function decline(id: string) {
   const p = pending.get(id);
   if (p?.status !== "pending") throw new RelayError("no such request waiting");
   p.status = "declined";
+  store(p);
   return { ok: true };
 }
