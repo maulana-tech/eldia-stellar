@@ -16,6 +16,11 @@ export const STORAGE = {
    * No secret: the wallet keeps its key and signs each time.
    */
   stellarWallet: "eldia.stellar-wallet.v1",
+  /**
+   * A Stellar wallet that pays bank QR codes for an account it does not own (an account owned by a
+   * passkey or this browser's key): `{ address, id, name }`. It only ever signs its own payments.
+   */
+  payingWallet: "eldia.paying-wallet.v1",
   /** The card account this device opened. Derivable from the key, kept to skip a round trip. */
   wallet: "eldia.wallet",
   walletName: "eldia.wallet.name",

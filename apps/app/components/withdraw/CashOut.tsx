@@ -14,8 +14,9 @@ import { useSignedCall } from "../../hooks/useSignedCall";
 import { CONTRACTS, PASSPHRASE } from "../../lib/eldia/api";
 import { OWNER_RULE, transferCall } from "../../lib/eldia/cards";
 import { anchorUnits, payoutAddress, withdrawStep } from "../../lib/eldia/withdraw";
-import { Button, Card, PendingLabel, TransactionStatus } from "../ui";
+import { Button, Card, PendingLabel, Segmented, TransactionStatus } from "../ui";
 import { SubHeader } from "../ui/SubHeader";
+import { QrPay } from "./QrPay";
 
 type Session = { token: string; id: string; url: string };
 
@@ -36,6 +37,7 @@ export function CashOut() {
   const [tx, setTx] = useState<AnchorTransaction | null>(null);
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [way, setWay] = useState<"To a bank" | "Pay a QR code">("To a bank");
 
   useEffect(() => {
     if (!session) return;
@@ -93,9 +95,20 @@ export function CashOut() {
     void send.run(transferCall(account.address, to, amount), account.address, OWNER_RULE, [owner]);
   };
 
+  if (way === "Pay a QR code") {
+    return (
+      <div className="flex flex-1 flex-col pb-4">
+        <SubHeader title="Cash out" />
+        <Ways way={way} onChange={setWay} />
+        <QrPay account={account.address} owner={owner} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col pb-4">
       <SubHeader title="Cash out" />
+      <Ways way={way} onChange={setWay} />
       <p className="mx-1 lg:mx-0 mb-4 text-[13px] text-muted">
         USDC to a bank account, through an anchor: a company that pays out in local money. You tell
         the anchor your bank details on its own screen, Eldia never sees them. This is the test
@@ -182,6 +195,26 @@ export function CashOut() {
         </>
       )}
     </div>
+  );
+}
+
+/** The two ways out: a bank through an anchor, or a bank's QR code through Gaian. */
+function Ways({
+  way,
+  onChange,
+}: {
+  way: "To a bank" | "Pay a QR code";
+  onChange: (w: "To a bank" | "Pay a QR code") => void;
+}) {
+  return (
+    <Segmented
+      options={["To a bank", "Pay a QR code"] as const}
+      value={way}
+      onChange={onChange}
+      label="How to cash out"
+      variant="period"
+      className="mb-4"
+    />
   );
 }
 

@@ -151,3 +151,27 @@ export async function signWalletTransaction(w: StellarWallet, xdr: string): Prom
   });
   return signedTxXdr;
 }
+
+/**
+ * A wallet that pays for an account it does not own: a bank QR code through Gaian, which takes
+ * USDC only from a `G...` wallet with a memo. Only its address is read here; it signs each payment
+ * itself, so nothing about it needs checking until then.
+ */
+export async function connectPayingWallet(id: string): Promise<StellarWallet> {
+  const k = await kit();
+  k.setWallet(id);
+  const { address } = await k.getAddress();
+  const name = (await walletChoices()).find((w) => w.id === id)?.name ?? "Stellar wallet";
+  const w = { address, id, name };
+  window.localStorage.setItem(STORAGE.payingWallet, JSON.stringify(w));
+  return w;
+}
+
+export function loadPayingWallet(): StellarWallet | null {
+  const w = readJson<StellarWallet | null>(STORAGE.payingWallet, null);
+  return w && typeof w.address === "string" && typeof w.id === "string" ? w : null;
+}
+
+export function forgetPayingWallet(): void {
+  window.localStorage.removeItem(STORAGE.payingWallet);
+}

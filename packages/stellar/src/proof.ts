@@ -66,3 +66,13 @@ export const standingOrderDigest = (o: StandingOrder): Uint8Array =>
       ),
     ),
   );
+
+/**
+ * Paying a bank's QR code through Gaian, from this account. One signature covers every Gaian step
+ * for this account for the proof window (the verification link, reading a QR, a quote, the order,
+ * the payment), so a passkey is asked once, not five times. It names the account and the time, and
+ * nothing else: what each step does is held to Gaian's own answers, and the wallet that pays still
+ * signs the payment itself.
+ */
+export const gaianDigest = (address: string, at: number): Uint8Array =>
+  new Uint8Array(hash(Buffer.from(`eldia:gaian:v1:${address}:${at}`, "utf8")));

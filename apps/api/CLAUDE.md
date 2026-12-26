@@ -61,8 +61,11 @@ the owner are on different devices, so `src/approvals.ts` assembles the payment 
 3. `POST /approvals/:id/approve` with the owner's signature: verified, combined with the card's into
    one entry, sent. The policy checks both on chain.
 
-The server keeps signatures, never keys, and cannot finish a payment alone. Requests are **in memory
-only**: a restart drops them and the holder asks again. The expiry is about a day of ledgers.
+The server keeps signatures, never keys, and cannot finish a payment alone. Requests are kept in
+SQLite (`src/kept.ts`, `STATE_DB_PATH`, default `apps/api/data/state.db`, memory under `bun test`)
+each time they change, and read back at start, so a restart keeps them; older than two days they
+are dropped. The expiry is about a day of ledgers. `bun run live:restart` starts the API itself,
+asks for an approval, restarts it, and approves.
 
 ## Recovery: a threshold of trusted contacts, on different devices
 
@@ -75,8 +78,8 @@ signed, all signatures go into one entry and it is sent. Threshold, wait and key
 `recovery_policy`'s to enforce on chain; a request that breaks them is refused there with a
 `recovery_policy` code (`TooEarly`, `NotEnoughGuardians`, `WrongOwner`, `NoRecovery`).
 
-In memory, like approvals. A restart drops waiting requests; a recovery already started on chain
-keeps its wait, and the new device asks again. Verified on testnet by `bun run live:recovery`.
+Kept in SQLite like approvals, with the contacts' signatures, so a restart keeps a half-signed
+request; a recovery already started on chain keeps its wait either way. Verified on testnet by `bun run live:recovery`.
 
 ## Conversion
 
@@ -158,12 +161,14 @@ and once the account's call is sent each pocket with enough signatures is sent a
 
 ## Notices
 
-`src/notices.ts`, in memory like approvals. The relayer records a card's payment (sent or refused,
+`src/notices.ts`, kept in SQLite like approvals (the last 50 per account, and the push
+subscriptions). The relayer records a card's payment (sent or refused,
 from `submitCall`) and each approval request, for the account's owner. A refusal exists only here:
 it is decided in simulation and never broadcast. `GET /account/:address/notices`; `POST` and
 `DELETE /account/:address/push` keep a browser's web push subscription, and each notice is pushed
 to every one. VAPID keys come from `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`, or are made at start
-(and subscriptions then reset with the server). `/config` gives the public key. Wording lives in
+(and subscriptions then reset with the server). The root `.env` has a pair; it is read when the API
+is started with the root `bun run dev`. `/config` gives the public key. Wording lives in
 that file and is Lana's.
 
 ## Accounts
@@ -218,3 +223,23 @@ the same period is refused by the card). Verified by
 The card number is derived, not stored: `HMAC(CARD_SECRET, account#rule)` gives a Luhn-valid PAN on
 BIN `9924`. Rotating `CARD_SECRET` reissues every number. Without `CARD_SECRET` the server uses a
 fixed dev value and says so; in production it refuses to start.
+
+## Paying a bank's QR code (Gaian)
+
+`src/gaian.ts` (the client and the kept state) and `src/gaianRules.ts` (pure: reading Gaian's
+answers and checking its transaction). Gaian pays a QR in local money and takes USDC on Stellar
+from a `G...` wallet with a text memo, which a contract account cannot send. So the person's own
+wallet pays: the owner wallet when one owns the account, else one connected only to pay (the app's
+`eldia.paying-wallet.v1`). The app moves the USDC from the account to that wallet as an ordinary
+owner transfer, then `POST .../gaian/order` returns Gaian's unsigned transaction **only after
+`checkPayment`** finds it is exactly one USDC payment from that wallet, to the deposit address,
+for the quoted amount, with the order's memo and a time limit no later than the order's; `pay`
+checks what the wallet signed again before sending it through Horizon and asking Gaian to verify
+(200 even on failure, its `status` decides). Every route but `GET /gaian` needs the owner's proof
+over `gaianDigest`; one signature covers the steps for the proof window. Kept in SQLite: the
+account's Gaian user id, each price (an order is built only from a price this account was given,
+used once) and each order. The identity check is Gaian's own page; no personal data reaches us.
+Off without `GAIAN_API_KEY` / `GAIAN_API_SECRET` (`GAIAN_API_URL` defaults to the sandbox).
+`bun run live:gaian` proves the signing, the owner proof, reading the sandbox VietQR and the
+refusal before an identity check. **Not proven: a whole payment**, which needs one sandbox
+identity check approved; the sandbox also lists no rates right now.

@@ -1,6 +1,7 @@
 import {
   CCTP,
   formatUsdc,
+  gaianDigest,
   isStellarAddress,
   isSwapAsset,
   MERCHANTS,
@@ -30,6 +31,16 @@ import {
   xlmBalanceOf,
 } from "./chain";
 import { dep, env } from "./env";
+import {
+  pay as gaianPay,
+  quote as gaianQuote,
+  gaianStatus,
+  ordersOf,
+  placeOrder,
+  readQr,
+  verification,
+  verificationLink,
+} from "./gaian";
 import { kycStart, kycStatus } from "./kyc";
 import { noticesFor, subscribe, unsubscribe, vapidPublicKey } from "./notices";
 import { docsHtml, openapi } from "./openapi";
@@ -85,6 +96,30 @@ const now = () => Math.floor(Date.now() / 1000);
 
 const scheduleJson = (s: Schedule) => ({ ...s, amount: s.amount.toString() });
 
+/**
+ * A Gaian route for one account: the owner's proof over `gaianDigest`, then `act`. One signature
+ * covers every step for the proof window, so a passkey is asked once for the whole payment.
+ */
+const gaianRoute =
+  (act: (account: string, body: Record<string, unknown>) => Promise<unknown>): Handler =>
+  async (req) => {
+    const address = await accountParam(req);
+    if (typeof address !== "string") return address;
+    const proof = await ownerSigned(
+      req,
+      address,
+      (at) => gaianDigest(address, at),
+      Date.now(),
+      "pay a QR code through Gaian",
+    );
+    if (!proof.ok) return bad(proof.error, proof.status);
+    const body =
+      req.method === "POST"
+        ? (((await req.json().catch(() => ({}))) ?? {}) as Record<string, unknown>)
+        : {};
+    return Response.json(await act(address, body));
+  };
+
 const routes: Record<string, Handler | Record<string, Handler>> = {
   "/health": () => Response.json({ ok: true }),
   "/openapi.json": () => Response.json(openapi),
@@ -105,6 +140,23 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
     }),
 
   "/merchants": () => Response.json({ merchants: MERCHANTS }),
+
+  /** Whether paying a bank's QR code through Gaian is on here, and Gaian's indicative rates. */
+  "/gaian": async () => Response.json(await gaianStatus()),
+  /** The account's identity check with Gaian, per country. See `src/gaian.ts`. */
+  "/account/:address/gaian": { GET: gaianRoute((a) => verification(a)) },
+  /** A fresh link to Gaian's own identity page. */
+  "/account/:address/gaian/verify": { POST: gaianRoute((a) => verificationLink(a)) },
+  /** Who a QR code pays, and whether this account may pay it yet. */
+  "/account/:address/gaian/qr": { POST: gaianRoute((a, b) => readQr(a, b.qr)) },
+  /** Gaian's price for paying a QR this much from a wallet, kept for the order. */
+  "/account/:address/gaian/quote": { POST: gaianRoute((a, b) => gaianQuote(a, b)) },
+  /** The order for a kept price: Gaian's payment, checked, for the wallet to sign. */
+  "/account/:address/gaian/order": { POST: gaianRoute((a, b) => placeOrder(a, b)) },
+  /** What the wallet signed: checked again, sent, and matched by Gaian. */
+  "/account/:address/gaian/pay": { POST: gaianRoute((a, b) => gaianPay(a, b)) },
+  /** This account's QR payments, the open ones read again from Gaian. */
+  "/account/:address/gaian/orders": { GET: gaianRoute((a) => ordersOf(a)) },
 
   "/accounts": {
     /** Opens (or finds) the card account owned by a device key, a passkey or a Stellar wallet. */

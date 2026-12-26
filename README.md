@@ -427,6 +427,7 @@ bun run --cwd apps/api live:x402      # an agent card pays over x402 v2 until it
 bun run --cwd apps/api live:cctp      # USDC to Arc through Circle's CCTP and back, read on both chains
 bun run --cwd apps/api live:wallet    # an account owned by a Stellar wallet: pays, issues, others refused
 bun run --cwd apps/api live:wallet-funds # that wallet gets test XLM and USDC and moves them in
+bun run --cwd apps/api live:restart   # an approval waits through an API restart, then is paid once
 bun run --cwd apps/app e2e:live       # browser story on testnet, owner and holder in two browsers
 ```
 
@@ -445,8 +446,6 @@ x402 facilitator) and how each could be solved are in
   way back).
 - **A card link is a bearer card.** Whoever has the link can spend within the rules until the owner
   freezes or removes it.
-- **Approval and recovery requests are kept in memory** on the API; a restart drops them and they are
-  asked again. A recovery already started on chain keeps its wait.
 - **A recovered account is found on that device only.** Its address comes from the old key, so a
   third device signs in through recovery again, not through a synced passkey.
 - **Shops are paid in USDC or XLM only. Swap is between USDC, XLM and EURC**, and USDC and EURC
@@ -457,11 +456,19 @@ x402 facilitator) and how each could be solved are in
   and takes any facilitator, but the reference one refuses a card payment twice over: on its
   default fee ceiling, and, with that raised, on `card_policy`'s own `card_spent` event, since it
   allows the token's `transfer` and nothing else.
+- **Paying a bank QR code (Gaian) has not paid anyone yet.** Cash out, Pay a QR code reads the QR
+  and asks Gaian for a price, but Gaian quotes only after its identity check passes, and no sandbox
+  check has been approved yet; the sandbox lists no countries' rates right now either. Its one test
+  QR is a Vietnamese VietQR, so Indonesia's QRIS is not tried. The payment comes from a Stellar
+  wallet of the person's own, because Gaian needs a text memo and a contract account cannot send
+  one; an owner with a passkey connects a wallet just to pay.
 - **Bringing USDC in from another chain needs an EVM wallet in the browser** (MetaMask or any that
   injects `window.ethereum`) holding USDC there, or a burn made elsewhere with the values shown.
 - **Bank withdrawal and bank deposit are through the test anchor only**, whose bank is pretend.
   QRIS is not built: it needs Gaian sandbox credentials we do not have. A withdrawal whose anchor
   asks for a text or hash memo cannot be paid from a contract account, and the screen says so.
-- **Notices and push subscriptions are kept in memory** on the API, like approvals. Without VAPID
-  keys in the environment, a restart makes new ones and devices subscribe again.
+- **Web push needs VAPID keys in the environment** to survive a restart. Without them the API makes a
+  pair at start, and after a restart every device subscribes again. Approval and recovery requests,
+  notices and push subscriptions themselves are kept in SQLite and survive a restart
+  (`bun run --cwd apps/api live:restart`).
 - **Testnet only.** The USDC is Circle's testnet USDC.

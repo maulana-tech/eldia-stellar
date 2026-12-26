@@ -1,5 +1,6 @@
 import {
   cardViewDigest,
+  gaianDigest,
   keyFromSeed,
   NETWORK,
   type SigningKey,
@@ -564,7 +565,10 @@ export const fundWallet = (wallet: string) =>
 /** A transaction for the wallet itself to sign: test USDC bought with its XLM, or a move in. */
 export const prepareWalletTx = (
   wallet: string,
-  body: { kind: "buy" } | { kind: "deposit"; asset: WalletAsset; account: string; amount: string },
+  body:
+    | { kind: "buy" }
+    | { kind: "trust"; asset: "usdc" | "eurc" }
+    | { kind: "deposit"; asset: WalletAsset; account: string; amount: string },
 ) => request<{ xdr: string }>(`/wallet/${wallet}/prepare`, post(body));
 
 /** Sends what the wallet signed, once the API has checked it is one it builds. */
@@ -573,3 +577,106 @@ export const submitWalletTx = (xdr: string) =>
     "/wallet/submit",
     post({ xdr }),
   );
+
+// ---- paying a bank's QR code through Gaian ----------------------------------------------------
+
+export type GaianStatus =
+  | { available: false; reason: string }
+  | {
+      available: true;
+      sandbox: boolean;
+      rates: { country: string; name: string; currency: string; perUsdc: string }[];
+    };
+export type GaianMarket = {
+  country: string;
+  name: string;
+  status: "APPROVED" | "PENDING" | "NOT_STARTED" | "REJECTED";
+  ready: boolean;
+  words: string;
+};
+export type GaianQr = {
+  country: string;
+  countryName: string;
+  beneficiaryName: string | null;
+  bankName: string | null;
+  amount: string | null;
+  currency: string | null;
+  ready: boolean;
+  words: string;
+};
+export type GaianQuote = {
+  quoteId: string;
+  country: string;
+  countryName: string;
+  beneficiaryName: string | null;
+  bankName: string | null;
+  fiatAmount: string;
+  fiatCurrency: string;
+  /** What the wallet pays, USDC base units. */
+  units: string;
+  feeUsd: string;
+  expiresAt: number;
+  wallet: string;
+  /** What the wallet holds now, base units; null when it cannot hold USDC yet. */
+  walletUsdc: string | null;
+};
+export type GaianOrder = {
+  orderId: string;
+  createdAt: number;
+  countryName: string;
+  beneficiaryName: string | null;
+  fiatAmount: string;
+  fiatCurrency: string;
+  units: string;
+  status: number;
+  terminal: boolean;
+  paid: boolean;
+  sentence: string;
+  hash: string | null;
+};
+
+export const getGaianStatus = () => request<GaianStatus>("/gaian");
+
+// One owner signature covers every Gaian step for a few minutes, so a passkey is asked once.
+const GAIAN_PROOF_MS = 4 * 60_000;
+let gaianProof: { address: string; at: number; headers: Record<string, string> } | null = null;
+async function gaianHeaders(address: string, owner: SigningKey) {
+  if (
+    !gaianProof ||
+    gaianProof.address !== address ||
+    Date.now() - gaianProof.at > GAIAN_PROOF_MS
+  ) {
+    gaianProof = {
+      address,
+      at: Date.now(),
+      headers: await signedBy(owner, (at) => gaianDigest(address, at)),
+    };
+  }
+  return gaianProof.headers;
+}
+
+async function gaianCall<T>(address: string, owner: SigningKey, path: string, body?: unknown) {
+  const headers = { "content-type": "application/json", ...(await gaianHeaders(address, owner)) };
+  return request<T>(
+    `/account/${address}/gaian${path}`,
+    body === undefined ? { headers } : { method: "POST", headers, body: JSON.stringify(body) },
+  );
+}
+
+export const getGaianVerification = (address: string, owner: SigningKey) =>
+  gaianCall<{ linked: boolean; markets: GaianMarket[] }>(address, owner, "");
+export const gaianVerificationLink = (address: string, owner: SigningKey) =>
+  gaianCall<{ url: string }>(address, owner, "/verify", {});
+export const readGaianQr = (address: string, owner: SigningKey, qr: string) =>
+  gaianCall<GaianQr>(address, owner, "/qr", { qr });
+export const getGaianQuote = (
+  address: string,
+  owner: SigningKey,
+  body: { qr: string; amount: string; wallet: string },
+) => gaianCall<GaianQuote>(address, owner, "/quote", body);
+export const placeGaianOrder = (address: string, owner: SigningKey, quoteId: string) =>
+  gaianCall<{ orderId: string; xdr: string }>(address, owner, "/order", { quoteId });
+export const payGaianOrder = (address: string, owner: SigningKey, orderId: string, xdr: string) =>
+  gaianCall<GaianOrder>(address, owner, "/pay", { orderId, xdr });
+export const getGaianOrders = (address: string, owner: SigningKey) =>
+  gaianCall<GaianOrder[]>(address, owner, "/orders");

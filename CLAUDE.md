@@ -163,6 +163,10 @@ error names against the Rust and the deployment files.
   stranger's signature turned away, not paid while frozen, nothing more once stopped.
 - `bun run --cwd apps/api live:billing`: a subscription card charged by its service, refused a second
   time in the period, charged again after it, refused when frozen.
+- `bun run --cwd apps/api live:gaian`: Gaian's sandbox as far as it goes without an identity check:
+  signed requests, the owner's proof, the sandbox QR read, a price refused until the check passes.
+- `bun run --cwd apps/api live:restart`: an approval request, its notice and a push subscription
+  through an API restart, then the approval paid exactly once.
 - `bun run --cwd apps/app e2e:live`: the browser stories on testnet: cards, approval, passkey,
   recovery stopped by the owner, a shop paid from its code that then converts, a trip card whose
   lowered limit the chain enforces, a shop paid in XLM, agent cards, a card with its own balance,
