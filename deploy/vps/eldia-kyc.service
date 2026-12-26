@@ -1,0 +1,23 @@
+# The identity service (Didit). Optional: without it the API treats every account as unchecked.
+# Copy to /etc/systemd/system/, then: systemctl daemon-reload && systemctl enable --now eldia-kyc
+[Unit]
+Description=Eldia identity check (Didit)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=eldia
+Group=eldia
+WorkingDirectory=/opt/eldia/apps/kyc
+EnvironmentFile=/etc/eldia/kyc.env
+ExecStart=/usr/local/bin/bun src/index.ts
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/eldia
+
+[Install]
+WantedBy=multi-user.target

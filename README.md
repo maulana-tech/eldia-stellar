@@ -433,7 +433,7 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
 
 ## Deploying
 
-**The three web apps go on Vercel**, one project each, imported from this repository with its
+**The three web apps are on Vercel** (`eldia-app`, `eldia-landing`, `eldia-docs`), one project each, imported from this repository with its
 Root Directory set to the app. Each has a `vercel.json` (Next.js, `bun install`, and
 `turbo-ignore`, so a push that does not touch an app does not rebuild it). Leave "Include files
 outside the Root Directory" on: the app builds `packages/stellar` from source and the docs read
@@ -452,7 +452,8 @@ the root `.env`, which is not in the repository, and Next stops on a dangling on
 **The API and the identity service do not go on Vercel.** Both are long-running Bun servers: the
 API keeps one sequence number for the relayer, runs the standing-order scheduler and the six-hourly
 event reader, and keeps its state in SQLite files that must survive a restart. They need a host
-that runs a process with a disk (a small VM, or a container service with a volume). For the API:
+that runs a process with a disk. `deploy/vps/` has what a VPS needs: systemd units, a Caddyfile for
+HTTPS, env templates and an update script, with the steps in `deploy/vps/README.md`. For the API:
 
 - `NODE_ENV=production`, `PORT`, and `CARD_SECRET` and `SCHEDULE_SECRET` (it refuses to start
   without them).

@@ -1,0 +1,24 @@
+# The relayer and read API. Copy to /etc/systemd/system/, then:
+#   systemctl daemon-reload && systemctl enable --now eldia-api
+[Unit]
+Description=Eldia API (relayer and reads)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=eldia
+Group=eldia
+WorkingDirectory=/opt/eldia/apps/api
+EnvironmentFile=/etc/eldia/api.env
+ExecStart=/usr/local/bin/bun src/index.ts
+Restart=always
+RestartSec=3
+# The code is read only; only the SQLite files may be written.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/eldia
+
+[Install]
+WantedBy=multi-user.target

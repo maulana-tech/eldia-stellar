@@ -1,0 +1,18 @@
+# Copy to /etc/caddy/Caddyfile and replace example.com with the real domain (or <ip>.sslip.io).
+# Caddy fetches and renews the HTTPS certificates itself; ports 80 and 443 must be open.
+
+api.example.com {
+	encode gzip
+	reverse_proxy 127.0.0.1:3001
+}
+
+# Only Didit's webhook is public. /kyc/status and /kyc/session are for the API, which calls them
+# on 127.0.0.1; opened to the world, anyone could start an identity session on our account.
+kyc.example.com {
+	handle /kyc/webhook {
+		reverse_proxy 127.0.0.1:3003
+	}
+	handle {
+		respond 404
+	}
+}
