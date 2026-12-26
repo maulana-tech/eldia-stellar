@@ -9,7 +9,7 @@ menjalankan penjadwal standing order dan pembaca event tiap enam jam, dan menyim
 SQLite yang harus tetap ada setelah restart.
 
 ```
-browser ── https ──▶ eldia-app-nu.vercel.app            (Vercel)
+browser ── https ──▶ eldia-money.vercel.app, app di /app  (Vercel)
    │
    └──── https ──▶ api.<domain>  ──▶ Caddy ──▶ 127.0.0.1:3001  eldia-api   (VPS)
                                                     │
@@ -18,14 +18,14 @@ Didit ── https ──▶ kyc.<domain>/kyc/webhook ──▶ 127.0.0.1:3003  
 
 File di folder ini:
 
-| File                 | Ke mana di VPS                            | Isinya                                        |
-| -------------------- | ----------------------------------------- | --------------------------------------------- |
-| `eldia-api.service`  | `/etc/systemd/system/`                    | menjalankan API, hidup lagi kalau mati        |
-| `eldia-kyc.service`  | `/etc/systemd/system/`                    | sama, untuk layanan identitas                 |
-| `Caddyfile`          | `/etc/caddy/Caddyfile`                    | HTTPS otomatis, meneruskan ke port lokal      |
-| `api.env.example`    | `/etc/eldia/api.env` (diisi)              | env API, tanpa nilai rahasia                  |
-| `kyc.env.example`    | `/etc/eldia/kyc.env` (diisi)              | env layanan identitas                         |
-| `deploy.sh`          | dijalankan dari repo                      | tarik `main`, pasang ulang, restart, cek      |
+| File                | Ke mana di VPS               | Isinya                                   |
+| ------------------- | ---------------------------- | ---------------------------------------- |
+| `eldia-api.service` | `/etc/systemd/system/`       | menjalankan API, hidup lagi kalau mati   |
+| `eldia-kyc.service` | `/etc/systemd/system/`       | sama, untuk layanan identitas            |
+| `Caddyfile`         | `/etc/caddy/Caddyfile`       | HTTPS otomatis, meneruskan ke port lokal |
+| `api.env.example`   | `/etc/eldia/api.env` (diisi) | env API, tanpa nilai rahasia             |
+| `kyc.env.example`   | `/etc/eldia/kyc.env` (diisi) | env layanan identitas                    |
+| `deploy.sh`         | dijalankan dari repo         | tarik `main`, pasang ulang, restart, cek |
 
 ## 0. Yang perlu ada dulu
 
@@ -90,12 +90,14 @@ Lalu isi `/etc/eldia/api.env` (`nano /etc/eldia/api.env`):
   ```
 
   Baris kedua (`S...`) adalah `RELAYER_SECRET`.
+
 - **`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`**: minta pasangan yang sudah dipakai ke Lana, atau buat
   baru dengan `cd /opt/eldia/apps/api && sudo -u eldia bunx web-push generate-vapid-keys`. Pasangan
   baru berarti langganan notifikasi lama tidak berlaku lagi.
 - **`GAIAN_API_KEY` / `GAIAN_API_SECRET`**: dari Lana. Kosong berarti "Pay a QR code" mati.
 - **`KYC_URL`**: biarkan `http://127.0.0.1:3003` kalau KYC dipasang, kosongkan kalau tidak.
-- **`CORS_ORIGIN`**: sudah berisi alamat app di Vercel. Ganti kalau app pindah domain.
+- **`CORS_ORIGIN`**: sudah berisi `https://eldia-money.vercel.app`, domain tempat app dibuka (di
+  `/app`). Ganti kalau domainnya pindah.
 
 Nilai rahasia (kunci Gaian, VAPID, Didit) dikirim lewat jalur pribadi, jangan lewat chat grup atau
 issue GitHub, dan jangan pernah di-commit.
@@ -171,12 +173,12 @@ tanpa `SCHEDULE_SECRET` yang sama, `schedules.db` tidak bisa dibuka.
 
 ## Kalau ada yang salah
 
-| Gejala                                   | Penyebab yang paling mungkin                                      |
-| ---------------------------------------- | ----------------------------------------------------------------- |
-| `502` dari `https://api.<domain>`        | `eldia-api` mati: `journalctl -u eldia-api -n 50 --no-pager`      |
-| API mati dengan `CARD_SECRET is required` | env belum diisi, atau `EnvironmentFile` tidak terbaca (hak akses) |
-| `attempt to write a readonly database`   | path database bukan di `/var/lib/eldia`, atau pemiliknya bukan `eldia` |
-| App terbuka tapi tidak bisa membuat akun | `NEXT_PUBLIC_ELDIA_API_URL` belum diisi, atau app belum di-deploy ulang |
-| Error CORS di konsol browser             | `CORS_ORIGIN` tidak sama persis dengan alamat app                 |
-| Pembayaran gagal karena biaya            | saldo XLM relayer habis: isi lagi lewat friendbot                 |
-| Semua akun terbaca "unchecked"           | `KYC_URL` kosong atau `eldia-kyc` mati                            |
+| Gejala                                    | Penyebab yang paling mungkin                                            |
+| ----------------------------------------- | ----------------------------------------------------------------------- |
+| `502` dari `https://api.<domain>`         | `eldia-api` mati: `journalctl -u eldia-api -n 50 --no-pager`            |
+| API mati dengan `CARD_SECRET is required` | env belum diisi, atau `EnvironmentFile` tidak terbaca (hak akses)       |
+| `attempt to write a readonly database`    | path database bukan di `/var/lib/eldia`, atau pemiliknya bukan `eldia`  |
+| App terbuka tapi tidak bisa membuat akun  | `NEXT_PUBLIC_ELDIA_API_URL` belum diisi, atau app belum di-deploy ulang |
+| Error CORS di konsol browser              | `CORS_ORIGIN` tidak sama persis dengan alamat app                       |
+| Pembayaran gagal karena biaya             | saldo XLM relayer habis: isi lagi lewat friendbot                       |
+| Semua akun terbaca "unchecked"            | `KYC_URL` kosong atau `eldia-kyc` mati                                  |

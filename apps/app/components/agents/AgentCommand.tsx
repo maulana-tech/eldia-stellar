@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { appOrigin } from "../../lib/basePath";
 import { cardLink, issuedSeed } from "../../lib/device";
 import type { IssuedCard } from "../../lib/eldia/api";
 import { Button } from "../ui";
@@ -25,7 +26,7 @@ export function AgentCommand({
   const seed = card ? issuedSeed(home, card.ruleId) : null;
   const link =
     card && seed && typeof window !== "undefined"
-      ? cardLink(window.location.origin, {
+      ? cardLink(appOrigin(), {
           account: home,
           ruleId: card.ruleId,
           seed,

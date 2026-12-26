@@ -1,3 +1,4 @@
+import { BASE_PATH } from "./basePath";
 import { dropPush, getConfig, savePush } from "./eldia/api";
 
 /**
@@ -21,14 +22,14 @@ export function keyBytes(base64url: string): Uint8Array {
 
 async function registration() {
   return (
-    (await navigator.serviceWorker.getRegistration("/")) ??
-    (await navigator.serviceWorker.register("/sw.js", { scope: "/" }))
+    (await navigator.serviceWorker.getRegistration(`${BASE_PATH}/`)) ??
+    (await navigator.serviceWorker.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` }))
   );
 }
 
 export async function pushIsOn(): Promise<boolean> {
   if (!pushSupported() || Notification.permission !== "granted") return false;
-  const reg = await navigator.serviceWorker.getRegistration("/");
+  const reg = await navigator.serviceWorker.getRegistration(`${BASE_PATH}/`);
   return Boolean(await reg?.pushManager.getSubscription());
 }
 
@@ -56,7 +57,7 @@ export async function turnOnPush(address: string): Promise<string | null> {
 
 export async function turnOffPush(address: string): Promise<void> {
   if (!pushSupported()) return;
-  const reg = await navigator.serviceWorker.getRegistration("/");
+  const reg = await navigator.serviceWorker.getRegistration(`${BASE_PATH}/`);
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
   await dropPush(address, sub.endpoint);

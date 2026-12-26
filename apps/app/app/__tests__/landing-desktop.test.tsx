@@ -15,21 +15,22 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-test("desktop gets a page with all three beats, not the phone's tour", async () => {
+test("desktop gets the way in alone, not the phone's tour or the landing's story", async () => {
   render(<Landing />);
-  expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Open your account" }),
+  ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
-  for (const title of [
-    "Dollars that stay dollars",
-    "A card for each person you trust",
-    "The rules hold without you",
-  ]) {
-    expect(screen.getByRole("heading", { level: 2, name: title })).toBeInTheDocument();
-  }
+  expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  expect(screen.getByRole("button", { name: "Use my Stellar wallet" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Lost your device?" })).toHaveAttribute(
     "href",
     "/recover",
+  );
+  expect(screen.getByRole("link", { name: "What is Eldia?" })).toHaveAttribute(
+    "href",
+    "http://localhost:3002",
   );
 });
 

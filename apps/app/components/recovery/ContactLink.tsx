@@ -1,11 +1,12 @@
 "use client";
 import QRCode from "react-qr-code";
+import { appOrigin } from "../../lib/basePath";
 import { type GuardianLink, guardLink } from "../../lib/guardian";
 import { CopyButton } from "../ui";
 
 /** One trusted contact's link, to hand over the way a card is: scanned, or sent as a link. */
 export function ContactLink({ link }: { link: GuardianLink }) {
-  const url = guardLink(typeof window === "undefined" ? "" : window.location.origin, link);
+  const url = guardLink(appOrigin(), link);
   return (
     <div className="rounded-card border border-line bg-card p-4 text-center">
       <div className="mx-auto w-fit rounded-[12px] bg-white p-3">

@@ -433,17 +433,22 @@ bun run --cwd apps/app e2e:live       # browser story on testnet, owner and hold
 
 ## Deploying
 
-**The three web apps are on Vercel** (`eldia-app`, `eldia-landing`, `eldia-docs`), one project each, imported from this repository with its
-Root Directory set to the app. Each has a `vercel.json` (Next.js, `bun install`, and
+**The three web apps are on Vercel** (`eldia-app`, `eldia-landing`, `eldia-docs`), one project each,
+imported from this repository with its Root Directory set to the app. **One domain holds the landing
+and the app**: https://eldia-money.vercel.app is the landing, and its `/app/...` is passed on to the
+app's project (`APP_ZONE_URL`), which is built with `basePath: "/app"`. So the passkeys, the push
+worker and every link the app hands out belong to that one domain. A visit to the app project's own
+address is sent there too (`apps/app/vercel.json`), and `eldia-landing.vercel.app` redirects to it.
+The docs are at https://eldia-docs.vercel.app. Each has a `vercel.json` (Next.js, `bun install`, and
 `turbo-ignore`, so a push that does not touch an app does not rebuild it). Leave "Include files
 outside the Root Directory" on: the app builds `packages/stellar` from source and the docs read
 markdown from the repository.
 
-| Project | Root Directory | Environment                                                                   |
-| ------- | -------------- | ----------------------------------------------------------------------------- |
-| app     | `apps/app`     | `NEXT_PUBLIC_ELDIA_API_URL` (the API's public URL), `NEXT_PUBLIC_LANDING_URL` |
-| landing | `apps/landing` | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_REPO_URL`                                 |
-| docs    | `apps/docs`    | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_REPO_URL`                                 |
+| Project | Root Directory | Environment                                                                                                 |
+| ------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| app     | `apps/app`     | `NEXT_PUBLIC_BASE_PATH=/app`, `NEXT_PUBLIC_ELDIA_API_URL` (the API's public URL), `NEXT_PUBLIC_LANDING_URL` |
+| landing | `apps/landing` | `APP_ZONE_URL` (the app project's address), `NEXT_PUBLIC_APP_URL` (`.../app`), `NEXT_PUBLIC_REPO_URL`       |
+| docs    | `apps/docs`    | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_REPO_URL`                                                               |
 
 `NEXT_PUBLIC_*` values are inlined at build time, so changing one needs a redeploy. The app's
 `vercel.json` removes `apps/app/.env` before building when it points nowhere: it is a symlink to

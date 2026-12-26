@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
+import { publicPath } from "../../lib/basePath";
 import { LANDING_URL } from "../../lib/landingUrl";
 import { useT } from "../../providers/LanguageProvider";
 
@@ -182,7 +183,7 @@ export function DesktopSidebar({
           className="flex h-14 shrink-0 items-center justify-center gap-2 border-b border-line px-4"
         >
           <Image
-            src="/brand/eldia-mark.svg"
+            src={publicPath("/brand/eldia-mark.svg")}
             alt=""
             aria-hidden
             width={22}

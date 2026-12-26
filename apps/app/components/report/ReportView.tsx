@@ -3,6 +3,7 @@ import { formatUsdc } from "@eldia/stellar";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { CATEGORY_LABEL, useMerchants } from "../../hooks/useMerchants";
+import { appOrigin } from "../../lib/basePath";
 import { otherHoldings } from "../../lib/eldia/amount";
 import { explorerTx, getAccount, getActivity, spendable } from "../../lib/eldia/api";
 import { POLL_IDLE } from "../../lib/eldia/polling";
@@ -46,8 +47,7 @@ export function ReportView({ address }: { address: string }) {
     refetchInterval: POLL_IDLE,
   });
 
-  const url =
-    address && typeof window !== "undefined" ? `${window.location.origin}/report#${address}` : "";
+  const url = address && typeof window !== "undefined" ? `${appOrigin()}/report#${address}` : "";
   const name = (a: string) => merchants.find((m) => m.address === a)?.name ?? `${a.slice(0, 4)}…`;
   const a = account.data;
   const items = activity.data ?? [];

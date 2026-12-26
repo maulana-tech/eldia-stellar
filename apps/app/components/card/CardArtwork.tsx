@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { publicPath } from "../../lib/basePath";
 import { DigitSwap } from "../motion/digit-swap";
 
 /**
@@ -71,7 +72,7 @@ export function CardArtwork({
 
       <span className="absolute right-[6%] top-[11%] flex items-center gap-1.5">
         <Image
-          src="/brand/eldia-mark.svg"
+          src={publicPath("/brand/eldia-mark.svg")}
           alt=""
           aria-hidden
           width={22}

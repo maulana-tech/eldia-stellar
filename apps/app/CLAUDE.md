@@ -44,10 +44,10 @@ column under the top bar, the account's figures and payments beside it in the wi
 the form rather than the bottom of the window), and `SubHeader` becomes a left-aligned title at
 `lg`. Every page's content is centred at 1440px at most, so a wide window adds margin on both sides. **No phone controls on desktop**: `Keypad` renders a typed amount field there (`AmountField`, with
 the unit, what is available and 10%/50%/Max), a fluid `Segmented` sizes to its labels, and a
-`Button` of size `lg` drops to 44px. The landing (`/`) on desktop is a page (`components/landing/DesktopLanding.tsx`):
-the dashboard's header width, a hero beside a preview, and the tour's three beats as tiles. It is
-the way in, not the marketing site: that is `apps/landing`, which the sidebar's logo opens. The
-phone keeps the swiped tour. The desktop Overview is four tiles, a tile per card with its latest payments
+`Button` of size `lg` drops to 44px. The app's `/` on desktop is the way in and nothing else (`components/landing/DesktopLanding.tsx`):
+a card, "Open your account", the three ways in, "Lost your device?", and "What is Eldia?" to the
+marketing site, `apps/landing`, which the sidebar's logo also opens. The product's story is told
+there only, so the two never repeat each other. The phone keeps the swiped tour. The desktop Overview is four tiles, a tile per card with its latest payments
 (`OverviewBlocks`), a table of limits, the account's own card on the left, larger and with no panel
 or title (`CardFolderPanel size="large"`), who the cards paid most beside it, then a table of payments; `/cards` on desktop is the same tiles and table. Get paid's form on desktop is Swap's tinted boxes
 (`AssetBox`), one for the amount and one for the note. Get paid and
@@ -251,6 +251,14 @@ then dies at the face check with `NotAllowedError`. The verdict comes by webhook
 sheet polls our backend. Without `KYC_URL` on the API every account reads as `unchecked`.
 
 ## Things that bite
+
+**On Vercel the app lives at `/app`** under the landing's domain (`NEXT_PUBLIC_BASE_PATH`, passed to
+`basePath`); locally it is at `/`. `Link` and `router.push` add the prefix themselves; anything else
+does not. A `next/image` or `<img>` src goes through `publicPath()`, a link handed to someone (a card,
+a contact, a payment request, a report) through `appOrigin()`, both in `lib/basePath.ts`, and the
+service worker resolves its paths against its own scope. A plain `<a href="/...">` to one of our
+pages is a 404 there: use `Link`. `next start` reads `next.config.ts` again, so the variable is
+needed when serving as well as when building.
 
 **`@eldia/stellar` is TypeScript source**, listed in `transpilePackages` in `next.config.ts`. Remove
 that and the build fails on the first import.

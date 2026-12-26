@@ -3,5 +3,13 @@
   "framework": "nextjs",
   "installCommand": "bun install",
   "buildCommand": "test -e .env || rm -f .env; next build",
-  "ignoreCommand": "npx turbo-ignore @eldia/app"
+  "ignoreCommand": "npx turbo-ignore @eldia/app",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "header", "key": "x-forwarded-host", "value": "eldia-app-nu.vercel.app" }],
+      "destination": "https://eldia-money.vercel.app/:path*",
+      "permanent": false
+    }
+  ]
 }

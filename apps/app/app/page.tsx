@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
@@ -10,6 +11,7 @@ import { Button, CoinBadge, Toast } from "../components/ui";
 import type { TokenSym } from "../components/ui/CoinBadge";
 import { useIsDesktop } from "../hooks/useIsDesktop";
 import { useWallet } from "../hooks/useWallet";
+import { publicPath } from "../lib/basePath";
 import { STORAGE } from "../lib/storage";
 import type { ConnectMode } from "../lib/wallet";
 import { USER_CLOSED_MODAL, WalletError } from "../lib/wallet-error";
@@ -104,9 +106,9 @@ export default function Landing() {
     setMode("connect");
   };
 
-  // A window wide enough for the dashboard gets a page, not the phone's swiped tour. The tour's
-  // three beats are on it, so skipping the tour skips nothing.
-  if (isDesktop) return <DesktopLanding beats={TOUR} error={error} onConnect={onConnect} />;
+  // A window wide enough for the dashboard gets the way in alone, not the phone's swiped tour:
+  // the story is the landing's, which it links to.
+  if (isDesktop) return <DesktopLanding error={error} onConnect={onConnect} />;
 
   if (mode === "connect") {
     return <ConnectScreen error={error} onBack={() => setMode("tour")} onConnect={onConnect} />;
@@ -242,12 +244,12 @@ function ConnectScreen({
           <Button variant="outline" onClick={() => onConnect("existing")}>
             I already have an account
           </Button>
-          <a
+          <Link
             href="/recover"
             className="mt-1 text-center text-[13.5px] font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
           >
             Lost your device?
-          </a>
+          </Link>
         </div>
         <Toast open={!!error} message={error ?? ""} />
       </div>
@@ -267,7 +269,7 @@ function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`${styles.brand} ${compact ? styles.brandCompact : ""}`}>
       <Image
-        src="/brand/eldia-mark.svg"
+        src={publicPath("/brand/eldia-mark.svg")}
         alt=""
         aria-hidden
         width={44}

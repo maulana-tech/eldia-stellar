@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { useCardAccount } from "../../hooks/useCardAccount";
 import { useIsDesktop } from "../../hooks/useIsDesktop";
+import { appOrigin } from "../../lib/basePath";
 import { type ActivityEntry, explorerTx, getActivity, getConfig } from "../../lib/eldia/api";
 import { POLL_ACTIVE } from "../../lib/eldia/polling";
 import { flowSummary } from "../../lib/eldia/spending";
@@ -180,7 +181,7 @@ function Asking({
   paid: ActivityEntry | undefined;
   onReset: () => void;
 }) {
-  const url = payLink(typeof window === "undefined" ? "" : window.location.origin, request);
+  const url = payLink(appOrigin(), request);
   return (
     <>
       {paid ? (

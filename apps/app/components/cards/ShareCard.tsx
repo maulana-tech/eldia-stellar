@@ -1,5 +1,6 @@
 "use client";
 import QRCode from "react-qr-code";
+import { appOrigin } from "../../lib/basePath";
 import { cardLink, type HeldCard } from "../../lib/device";
 import { CopyButton } from "../ui";
 
@@ -12,7 +13,7 @@ import { CopyButton } from "../ui";
  * that is taken back.
  */
 export function ShareCard({ card }: { card: HeldCard }) {
-  const link = cardLink(typeof window === "undefined" ? "" : window.location.origin, card);
+  const link = cardLink(appOrigin(), card);
   return (
     <div className="rounded-card border border-line bg-card p-4 text-center">
       <div className="mx-auto w-fit rounded-[12px] bg-white p-3">

@@ -99,6 +99,11 @@ transition. The notices use the API's own sentences (`apps/api/src/notices.ts`) 
 registry's shop names; the amounts and the shop are an illustration. `public/sample-qr.svg`
 reads "Eldia sample QR. Not a payment code." Changing the photo means measuring `SCREEN` again.
 
+**On Vercel this site holds the app too.** `next.config.ts` passes every `/app/...` request to the
+app's own Vercel project (`APP_ZONE_URL`), which is built with `basePath: "/app"`, so the domain
+https://eldia-money.vercel.app is both. Unset locally: nothing is passed on, and the app runs on
+:3000. `NEXT_PUBLIC_APP_URL` (the "Get Eldia Card" buttons) is `https://eldia-money.vercel.app/app`.
+
 **File extensions must match the bytes.** Next sets `Content-Type` from the
 extension. Two icons arrived as WebP named `.avif` and were renamed; check with
 `file` before adding an asset, not by trusting the name.
