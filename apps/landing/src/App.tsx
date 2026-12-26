@@ -56,6 +56,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "How it works", target: SECTION_STEPS },
   { label: "Agents", target: SECTION_AGENTS },
   { label: "FAQ", target: SECTION_FAQ },
+  { label: "Docs", href: "https://eldia-docs.vercel.app/"},
 ];
 
 /**

@@ -7,6 +7,7 @@ import type { Lang } from "./i18n";
  */
 export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
   zh: {
+    "Docs": "文档",
     "Cards With Rules": "有规则的卡片",
     "The Network Keeps": "由网络来守护",
     "Give your family, your staff or your AI agent a card that only pays where you allow, up to the limit you set. When a card breaks its rules, the payment is refused before any money moves.":
@@ -348,6 +349,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Waiting for one more": "还需一人同意",
   },
   id: {
+    "Docs": "Dokumentasi",
     "Cards With Rules": "Kartu dengan Aturan",
     "The Network Keeps": "Dijaga oleh Jaringan",
     "Give your family, your staff or your AI agent a card that only pays where you allow, up to the limit you set. When a card breaks its rules, the payment is refused before any money moves.":
@@ -707,6 +709,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Waiting for one more": "Menunggu satu lagi",
   },
   ja: {
+    "Docs": "ドキュメント",
     "Cards With Rules": "ルールのあるカード",
     "The Network Keeps": "守るのはネットワーク",
     "Give your family, your staff or your AI agent a card that only pays where you allow, up to the limit you set. When a card breaks its rules, the payment is refused before any money moves.":
@@ -1059,6 +1062,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Waiting for one more": "あと 1 人を待っています",
   },
   ko: {
+    "Docs": "문서",
     "Cards With Rules": "규칙이 있는 카드",
     "The Network Keeps": "네트워크가 지킵니다",
     "Give your family, your staff or your AI agent a card that only pays where you allow, up to the limit you set. When a card breaks its rules, the payment is refused before any money moves.":
@@ -1410,6 +1414,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Waiting for one more": "한 명 더 기다리는 중",
   },
   fr: {
+    "Docs": "Documentation",
     "Cards With Rules": "Des cartes avec des règles",
     "The Network Keeps": "que le réseau fait respecter",
     "Give your family, your staff or your AI agent a card that only pays where you allow, up to the limit you set. When a card breaks its rules, the payment is refused before any money moves.":
