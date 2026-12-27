@@ -44,10 +44,16 @@ column under the top bar, the account's figures and payments beside it in the wi
 the form rather than the bottom of the window), and `SubHeader` becomes a left-aligned title at
 `lg`. Every page's content is centred at 1440px at most, so a wide window adds margin on both sides. **No phone controls on desktop**: `Keypad` renders a typed amount field there (`AmountField`, with
 the unit, what is available and 10%/50%/Max), a fluid `Segmented` sizes to its labels, and a
-`Button` of size `lg` drops to 44px. The app's `/` on desktop is the way in and nothing else (`components/landing/DesktopLanding.tsx`):
-a card, "Open your account", the three ways in, "Lost your device?", and "What is Eldia?" to the
-marketing site, `apps/landing`, which the sidebar's logo also opens. The product's story is told
-there only, so the two never repeat each other. The phone keeps the swiped tour. The desktop Overview is four tiles, a tile per card with its latest payments
+`Button` of size `lg` drops to 44px. The app's `/` is the way in and nothing else, on a phone and a desktop alike
+(`components/landing/Entry.tsx`): the landing's own hero picture (the card over the sky,
+`public/brand/hero-sky.webp`), "Open your account", the three ways in, "Lost your device?", and
+"What is Eldia?" to the marketing site, `apps/landing`, which the sidebar's logo also opens. There
+is no tour any more, Lana's choice: the product's story is told on the landing only, so the two
+never repeat each other. **The app follows the landing's look**: its face is Geist (`lib/fonts.ts`),
+the accent is the landing's sky (`#2b78b8`, soft `#dcebf7`), the greys carry a little of that blue,
+page titles and Home's balance are in the landing's light display weight, the mark is `Wordmark`
+(ELDIA in small capitals), the selected place in the sidebar is ink like the landing's nav pill, and
+the card artwork is the landing card's slate with a warm chip. The desktop Overview is four tiles, a tile per card with its latest payments
 (`OverviewBlocks`), a table of limits, the account's own card on the left, larger and with no panel
 or title (`CardFolderPanel size="large"`), who the cards paid most beside it, then a table of payments; `/cards` on desktop is the same tiles and table. Get paid's form on desktop is Swap's tinted boxes
 (`AssetBox`), one for the amount and one for the note. Get paid and

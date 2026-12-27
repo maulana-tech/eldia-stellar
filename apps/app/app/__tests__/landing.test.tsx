@@ -18,7 +18,6 @@ beforeEach(() => {
   replace.mockReset();
   connect.mockReset();
   localStorage.clear();
-  localStorage.setItem("eldia.onboarding.done", "1");
 });
 
 test("navigates to /home after a successful connect", async () => {

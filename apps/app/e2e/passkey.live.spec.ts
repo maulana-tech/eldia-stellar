@@ -33,7 +33,6 @@ test("a passkey opens the account, approves a staff payment, and signs in on a s
   const owner = await authenticator(ownerContext, page);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Skip" }).click();
   await page.getByRole("button", { name: "Open account" }).first().click();
   await page.waitForURL(/\/home$/);
   // The account is owned by the passkey, not a browser key.
@@ -86,7 +85,6 @@ test("a passkey opens the account, approves a staff payment, and signs in on a s
     });
   }
   await second.goto("/");
-  await second.getByRole("button", { name: "Skip" }).click();
   await second.getByRole("button", { name: "I already have an account" }).click();
   await second.waitForURL(/\/home$/);
   await expect(

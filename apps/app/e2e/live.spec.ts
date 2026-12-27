@@ -14,7 +14,6 @@ test("issue a family card, pay with it from a second device, get refused where i
 }) => {
   // Owner: onboarding, then the account.
   await page.goto("/");
-  await page.getByRole("button", { name: "Skip" }).click();
   await page.getByRole("button", { name: "Open account" }).first().click();
   await page.waitForURL(/\/home$/);
   const home = page.getByTestId("home-mobile");
@@ -92,7 +91,6 @@ test("a staff payment over the threshold waits for the owner, who approves it fr
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Skip" }).click();
   await page.getByRole("button", { name: "Open account" }).first().click();
   await page.waitForURL(/\/home$/);
   await page.goto("/deposit");

@@ -5,19 +5,21 @@
   --color-ink-2: #2b3033;
   --color-muted: #808080;
   --color-faint: #a6a6a6;
-  --color-bg: #f2f2f2;
-  --color-card: #f8f8f8;
-  --color-pill: #f0f0f0;
+  /* Greys with a breath of the landing's sky in them, so the app sits under the same light. */
+  --color-bg: #f1f4f7;
+  --color-card: #f9fafc;
+  --color-pill: #edf1f5;
   --color-pill-ink: #505050;
-  --color-line: #e6e6e6;
-  --color-line-2: #dedede;
+  --color-line: #e3e8ee;
+  --color-line-2: #d9dfe6;
   --color-pos: #16a34a;
   --color-neg: #c0453b;
   --color-warn: #b45309;
   --color-warn-soft: #fbf1e2;
   /* The dashboard's accents, from the desktop layout: a figure's colour, a status pill's ground. */
-  --color-accent: #2f6bff;
-  --color-accent-soft: #e8efff;
+  /* The landing's sky: its one colour, for a figure, a link, a selected state. */
+  --color-accent: #2b78b8;
+  --color-accent-soft: #dcebf7;
   --color-violet: #8b5cf6;
   --color-ok: #0a7d3e;
   --color-ok-soft: #e3f5ea;
@@ -32,8 +34,7 @@
   --radius-sheet: 16px;
   --radius-field: 8px;
 
-  --font-sans:
-    var(--font-switzer), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-geist), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-dot: var(--font-doto), ui-monospace, monospace;
 
   /* Aliases for the vendored beUI card-folder (components/motion/), which is written against
@@ -385,13 +386,13 @@ body {
    override the @theme variables Tailwind publishes on :root, so every utility follows. */
 @media (min-width: 1024px) {
   :root {
-    --color-bg: #f6f6f7;
+    --color-bg: #f4f6f9;
     --color-card: #ffffff;
-    --color-pill: #f1f1f3;
-    --color-line: #e7e7ea;
-    --color-line-2: #c9c9cf;
-    --color-muted: #6b6b73;
-    --color-ink: #111113;
+    --color-pill: #eef2f6;
+    --color-line: #e4e8ee;
+    --color-line-2: #c8cfd8;
+    --color-muted: #6a7079;
+    --color-ink: #18161b;
   }
 }
 

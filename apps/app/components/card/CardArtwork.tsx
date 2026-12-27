@@ -43,7 +43,7 @@ export function CardArtwork({
   const issued = value !== MASKED_NUMBER;
 
   return (
-    <span className="relative block h-full w-full overflow-hidden bg-[linear-gradient(135deg,#2b2d2b_0%,#17181a_46%,#0b0c0d_100%)] text-white">
+    <span className="relative block h-full w-full overflow-hidden bg-[linear-gradient(135deg,#5a5f65_0%,#45494e_46%,#34373b_100%)] text-white">
       <svg aria-hidden="true" viewBox="0 0 640 404" className="absolute inset-0 h-full w-full">
         <title>Card texture</title>
         {CONTOUR_RADII.map((radius, index) => (
@@ -62,7 +62,7 @@ export function CardArtwork({
       <span className="absolute inset-0 bg-[radial-gradient(circle_at_78%_8%,rgb(255_255_255/0.12),transparent_34%)]" />
 
       {/* Chip. Same contact pattern as the beUI reference, in Eldia's warmer metal. */}
-      <span className="absolute left-[7%] top-[13%] h-[19%] w-[12.5%] overflow-hidden rounded-[18%] border border-black/30 bg-[linear-gradient(135deg,#f0ece2_0%,#b6b2a8_45%,#e2ded2_100%)]">
+      <span className="absolute left-[7%] top-[13%] h-[19%] w-[12.5%] overflow-hidden rounded-[18%] border border-black/30 bg-[linear-gradient(135deg,#f6ecc4_0%,#dcc785_45%,#f1e3ad_100%)]">
         <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-black/30" />
         <span className="absolute inset-x-0 top-1/3 h-px bg-black/30" />
         <span className="absolute inset-x-0 bottom-1/3 h-px bg-black/30" />

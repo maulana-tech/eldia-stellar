@@ -35,7 +35,7 @@ export function SubHeader({ title, onBack }: { title: string; onBack?: () => voi
             <path d="M15 6l-6 6 6 6" />
           </svg>
         </button>
-        <h1 className="text-lg font-semibold lg:text-[24px] lg:font-semibold lg:leading-none lg:tracking-[-.02em]">
+        <h1 className="text-lg font-semibold lg:text-[30px] lg:font-normal lg:leading-none lg:tracking-[-.035em]">
           {title}
         </h1>
       </div>

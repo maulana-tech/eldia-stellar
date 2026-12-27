@@ -17,7 +17,7 @@ export function CardHero({ account }: { account: EldiaAccount | null }) {
     <div className="py-[26px]">
       <div className="text-[15px] font-medium text-muted">Balance</div>
       {account === null ? (
-        <div className="mt-2 text-[clamp(26px,8vw,34px)] font-semibold leading-tight tracking-[-.02em]">
+        <div className="mt-2 text-[clamp(26px,8vw,34px)] font-light leading-tight tracking-[-.03em]">
           —
         </div>
       ) : (
@@ -26,7 +26,7 @@ export function CardHero({ account }: { account: EldiaAccount | null }) {
           format={(n) =>
             `${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`
           }
-          className="mt-2 block whitespace-nowrap text-[clamp(32px,12vw,54px)] font-semibold leading-none tracking-[-.02em] [font-variant-numeric:tabular-nums]"
+          className="mt-2 block whitespace-nowrap text-[clamp(34px,12.5vw,58px)] font-light leading-none tracking-[-.045em] [font-variant-numeric:tabular-nums]"
         />
       )}
       {otherHoldings(account) ? (

@@ -12,35 +12,15 @@ export async function shot(page: Page, name: string): Promise<void> {
 /** Land in the app with a stubbed wallet connected. The stub signs without a popup. */
 export async function connectWallet(page: Page): Promise<void> {
   await page.goto("/");
-  // With a session already stored, the landing auto-forwards to /home before the button
-  // ever renders: that path is itself proof the fix works. Only click when onboarding is actually
-  // shown. `goto` resolves on HTML load, well before hydration flips the landing past its `null`
-  // SSR shell, so a one-shot `isVisible()` right after `goto` reads false even when the button is
-  // about to appear (no stored session, the common case): race whichever settles first instead.
-  // On desktop the landing has two (the hero's and the testnet section's): the hero's is first.
-  const connect = page.getByRole("button", { name: "Open account" }).first();
+  // With a session already stored, the way in forwards to /home before the button renders.
+  // `goto` resolves on HTML load, before hydration replaces the splash, so race whichever
+  // settles first rather than reading `isVisible()` once.
+  const connect = page.getByRole("button", { name: "Open account" });
   const showsButton = await Promise.race([
     connect.waitFor({ state: "visible" }).then(() => true),
-    page
-      .getByRole("button", { name: "Skip" })
-      .waitFor({ state: "visible" })
-      .then(() => false),
     page.waitForURL(/\/home$/).then(() => false),
   ]).catch(() => false);
-
-  if (!showsButton && !/\/home$/.test(page.url())) {
-    const skip = page.getByRole("button", { name: "Skip" });
-    if (await skip.isVisible()) {
-      await skip.click();
-    }
-  }
-
-  if (showsButton) {
-    await connect.click();
-  } else if (!/\/home$/.test(page.url())) {
-    await expect(connect).toBeVisible();
-    await connect.click();
-  }
+  if (showsButton) await connect.click();
   await expect(page).toHaveURL(/\/home$/);
 }
 

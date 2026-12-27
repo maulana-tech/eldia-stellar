@@ -1,13 +1,12 @@
-import { Doto } from "next/font/google";
-import localFont from "next/font/local";
+import { Doto, Geist } from "next/font/google";
 
-export const switzer = localFont({
-  src: [
-    { path: "../public/fonts/Switzer-Regular.woff2", weight: "400", style: "normal" },
-    { path: "../public/fonts/Switzer-Medium.woff2", weight: "500", style: "normal" },
-    { path: "../public/fonts/Switzer-Semibold.woff2", weight: "600", style: "normal" },
-  ],
-  variable: "--font-switzer",
+/**
+ * The app's face is the landing's, Geist, so the two read as one product. Self-hosted by Next at
+ * build time, like Doto below. Variable, so the landing's light display weight is there too.
+ */
+export const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
   display: "swap",
 });
 

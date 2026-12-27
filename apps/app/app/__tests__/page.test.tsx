@@ -9,17 +9,25 @@ vi.mock("../../hooks/useWallet", () => ({ useWallet: () => useWallet() }));
 
 afterEach(() => vi.clearAllMocks());
 
-beforeEach(() => localStorage.clear());
-
-test("shows onboarding when hydrated and disconnected for a new user", async () => {
+test("a new visitor gets the way in at once, with no tour before it", async () => {
   useWallet.mockReturnValue({ address: null, hydrated: true, connect: vi.fn() });
   render(<Landing />);
-  expect(await screen.findByRole("button", { name: "Next" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Open account" })).not.toBeInTheDocument();
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Open your account" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Use my Stellar wallet" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Lost your device?" })).toHaveAttribute(
+    "href",
+    "/recover",
+  );
+  for (const link of screen.getAllByRole("link", { name: "What is Eldia?" }))
+    expect(link).toHaveAttribute("href", "http://localhost:3002");
   expect(replace).not.toHaveBeenCalled();
 });
 
-test("renders nothing and does not forward while hydrating", () => {
+test("renders a splash and does not forward while hydrating", () => {
   useWallet.mockReturnValue({ address: undefined, hydrated: false, connect: vi.fn() });
   render(<Landing />);
   expect(screen.getByLabelText("Loading Eldia")).toBeInTheDocument();
@@ -27,21 +35,15 @@ test("renders nothing and does not forward while hydrating", () => {
   expect(replace).not.toHaveBeenCalled();
 });
 
-test("shows connect screen when onboarding was already completed", async () => {
-  localStorage.setItem("eldia.onboarding.done", "1");
-  useWallet.mockReturnValue({ address: null, hydrated: true, connect: vi.fn() });
+test("both ways in open the account, a new one or an existing one", async () => {
+  const connect = vi.fn().mockResolvedValue(undefined);
+  useWallet.mockReturnValue({ address: null, hydrated: true, connect });
   render(<Landing />);
-  expect(await screen.findByRole("button", { name: "Open account" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
-});
-
-test("skip jumps to connect screen and back returns to onboarding", async () => {
-  useWallet.mockReturnValue({ address: null, hydrated: true, connect: vi.fn() });
-  render(<Landing />);
-  fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
-  expect(await screen.findByRole("button", { name: "Open account" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(await screen.findByRole("button", { name: "Next" })).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "Open account" }));
+  await waitFor(() => expect(connect).toHaveBeenCalledWith("new"));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/home"));
+  fireEvent.click(screen.getByRole("button", { name: "I already have an account" }));
+  await waitFor(() => expect(connect).toHaveBeenCalledWith("existing"));
 });
 
 test("forwards to /home when a session is hydrated", async () => {

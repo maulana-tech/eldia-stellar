@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { doto, switzer } from "../lib/fonts";
+import { doto, geist } from "../lib/fonts";
 import { LanguageProvider } from "../providers/LanguageProvider";
 import { QueryProvider } from "../providers/QueryProvider";
 import { ToastProvider } from "../providers/ToastProvider";
@@ -19,7 +19,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${switzer.variable} ${doto.variable} h-full antialiased`}>
+    <html lang="en" className={`${geist.variable} ${doto.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <QueryProvider>
           <WalletProvider>

@@ -14,7 +14,6 @@ test("a trip card's spending, read back, and a lowered limit the chain enforces"
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Skip" }).click();
   await page.getByRole("button", { name: "Open account" }).first().click();
   await page.waitForURL(/\/home$/);
   await page.getByTestId("home-mobile").getByRole("button", { name: "Add money" }).click();

@@ -5,7 +5,7 @@ import type { AgentDaily } from "../../lib/eldia/agents";
 import { Segmented } from "../ui";
 
 /** One colour per agent card, in the order the cards are listed. Five, then they repeat. */
-const COLOURS = ["#111316", "#2f6bff", "#8b5cf6", "#b45309", "#0a7d3e"];
+const COLOURS = ["#111316", "#2b78b8", "#8b5cf6", "#b45309", "#0a7d3e"];
 export const SPANS = ["7 days", "30 days"] as const;
 export type Span = (typeof SPANS)[number];
 export const spanDays = (s: Span) => (s === "7 days" ? 7 : 30);

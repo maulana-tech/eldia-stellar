@@ -27,7 +27,6 @@ export const STORAGE = {
   walletId: "eldia.wallet.id",
   /** Set while signed in. Logging out clears this and keeps the key. */
   session: "eldia.session.v1",
-  onboardingDone: "eldia.onboarding.done",
   /** Card keys this device issued, so the owner can show the link again: `{ "account#rule": seed }`. */
   issued: "eldia.issued.v1",
   /** Cards somebody gave this device: `HeldCard[]`. */

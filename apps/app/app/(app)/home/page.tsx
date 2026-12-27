@@ -10,7 +10,15 @@ import { DesktopOverview } from "../../../components/home/DesktopOverview";
 import { MoreSheet } from "../../../components/home/MoreSheet";
 import { Notices } from "../../../components/home/Notices";
 import { RecoveryAlert } from "../../../components/recovery/RecoveryAlert";
-import { ActionPill, ActionRow, Button, Card, Skeleton, Toast } from "../../../components/ui";
+import {
+  ActionPill,
+  ActionRow,
+  Button,
+  Card,
+  Skeleton,
+  Toast,
+  Wordmark,
+} from "../../../components/ui";
 import { useCardAccount } from "../../../hooks/useCardAccount";
 import { useKycStart } from "../../../hooks/useKycStart";
 import { useNav } from "../../../hooks/useNav";
@@ -55,6 +63,10 @@ function MobileHome() {
 
   return (
     <div>
+      {/* The landing's mark on top, so the phone app opens on the same name the site does. */}
+      <div className="pt-1">
+        <Wordmark size={24} />
+      </div>
       <div className="stagger">
         {loading ? (
           <div className="py-[30px]">

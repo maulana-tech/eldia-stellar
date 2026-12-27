@@ -129,7 +129,11 @@ export function AccountMenu() {
         <button
           type="button"
           role="menuitem"
-          onClick={() => setConfirming(true)}
+          onClick={() => {
+            // The menu closes first: left open, it would sit over the dialog asking the question.
+            setOpen(false);
+            setConfirming(true);
+          }}
           className="flex w-full items-center gap-[13px] rounded-[8px] px-3 py-2.5 text-left font-semibold text-neg hover:bg-pill"
         >
           <svg

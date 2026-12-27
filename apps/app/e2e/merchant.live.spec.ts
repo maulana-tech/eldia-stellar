@@ -8,7 +8,6 @@ import { expect, test } from "@playwright/test";
 test("a shop is paid from its code, and converts USDC to XLM", async ({ browser, page }) => {
   const open = async (p: typeof page) => {
     await p.goto("/");
-    await p.getByRole("button", { name: "Skip" }).click();
     await p.getByRole("button", { name: "Open account" }).first().click();
     await p.waitForURL(/\/home$/);
     await p.getByTestId("home-mobile").getByRole("button", { name: "Add money" }).click();

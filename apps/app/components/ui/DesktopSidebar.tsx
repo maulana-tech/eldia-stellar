@@ -1,12 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { publicPath } from "../../lib/basePath";
 import { LANDING_URL } from "../../lib/landingUrl";
 import { useT } from "../../providers/LanguageProvider";
+import { Wordmark } from "./Wordmark";
 
 /**
  * The desktop navigation: a white column the full height of the window with a hairline on its
@@ -205,21 +204,7 @@ export function DesktopSidebar({
           href={LANDING_URL}
           className="flex h-14 shrink-0 items-center justify-center gap-2 border-b border-line px-4"
         >
-          <Image
-            src={publicPath("/brand/eldia-mark.svg")}
-            alt=""
-            aria-hidden
-            width={22}
-            height={22}
-            unoptimized
-            priority
-            className="h-[22px] w-[22px]"
-          />
-          <span
-            className={`text-[16px] font-bold tracking-[-0.02em] ${collapsed ? "sr-only" : ""}`}
-          >
-            Eldia
-          </span>
+          <Wordmark size={22} hideWord={collapsed} />
         </a>
         {search && !collapsed ? <div className="p-3">{search}</div> : <div className="h-3" />}
         <nav
@@ -248,7 +233,7 @@ export function DesktopSidebar({
                           collapsed ? "justify-center px-0" : "px-2.5"
                         } ${
                           active
-                            ? "bg-pill font-medium text-ink"
+                            ? "bg-ink font-medium text-white"
                             : "text-muted hover:bg-surface-2 hover:text-ink"
                         }`}
                       >

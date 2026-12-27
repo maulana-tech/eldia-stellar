@@ -28,7 +28,7 @@ export function PageHeader({
   return (
     <div className={cn("flex items-start justify-between gap-4 lg:items-end", className)}>
       <div className="min-w-0">
-        <h1 className="text-[26px] font-semibold leading-none tracking-[-.02em] lg:text-[24px] lg:font-semibold lg:tracking-[-.02em]">
+        <h1 className="text-[30px] font-normal leading-none tracking-[-.035em] lg:text-[30px]">
           {title}
         </h1>
         {description ? (

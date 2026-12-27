@@ -14,7 +14,6 @@ test("two contacts start a recovery from their links, and the owner stops it fro
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Skip" }).click();
   await page.getByRole("button", { name: "Open account" }).first().click();
   await page.waitForURL(/\/home$/);
 
