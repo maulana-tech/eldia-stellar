@@ -1,61 +1,30 @@
-import { marked } from "marked";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PAGES, pageBySlug, REPO, readPage } from "../../lib/pages";
-import { Mermaid } from "../Mermaid";
+import { Article } from "../../components/Article";
+import { ALL_PAGES, pageFor } from "../../lib/catalog";
+import { renderPage } from "../../lib/load";
 
-/** Every page is known at build time, so all of them are static. */
+/** Every page is built ahead of time from the catalog; anything else is a 404. */
+export const dynamicParams = false;
+
 export function generateStaticParams() {
-  return PAGES.map((p) => ({ slug: p.slug === "" ? [] : [p.slug] }));
+  return ALL_PAGES.map((p) => ({ slug: p.slug === "" ? [] : [p.slug] }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }) {
-  const page = pageBySlug((await params).slug?.[0] ?? "");
-  if (!page) return {};
-  return { title: page.title, description: page.blurb };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug?: string[] }>;
+}): Promise<Metadata> {
+  const page = pageFor((await params).slug?.[0] ?? "");
+  return page
+    ? { title: page.slug ? page.title : { absolute: "Eldia docs" }, description: page.summary }
+    : {};
 }
 
-/**
- * One document, read from the file it already lives in.
- *
- * `marked` runs here rather than in the browser: the markdown is known at build time and shipping a
- * parser to every reader to re-derive HTML that cannot change is work nobody needs to do twice.
- *
- * `dangerouslySetInnerHTML` is the honest name for what this does, and the input is worth naming
- * too. It is not user content. It is markdown from this repository, rendered at build time from
- * files that go through review, so the trust boundary is the same one that protects the code.
- */
 export default async function DocPage({ params }: { params: Promise<{ slug?: string[] }> }) {
-  const slug = (await params).slug?.[0] ?? "";
-  const page = pageBySlug(slug);
+  const parts = (await params).slug ?? [];
+  const page = parts.length <= 1 ? pageFor(parts[0] ?? "") : undefined;
   if (!page) notFound();
-
-  const html = await marked.parse(readPage(page), { gfm: true, async: true });
-
-  return (
-    <article>
-      <p className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-faint">
-        {page.title}
-      </p>
-      {/* biome-ignore lint/security/noDangerouslySetInnerHtml: build-time markdown from this repository, not user input */}
-      <div className="doc" dangerouslySetInnerHTML={{ __html: html }} />
-      <Mermaid />
-
-      <p className="mt-14 border-t border-line pt-5 text-[12.5px] text-faint">
-        This page is{" "}
-        {REPO ? (
-          <a
-            href={`${REPO}/${page.source}`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-muted underline decoration-faint underline-offset-[3px] hover:text-ink"
-          >
-            {page.source}
-          </a>
-        ) : (
-          <code>{page.source}</code>
-        )}{" "}
-        in the repository. It is read from there, not copied, so the two cannot disagree.
-      </p>
-    </article>
-  );
+  return <Article rendered={await renderPage(page)} />;
 }
