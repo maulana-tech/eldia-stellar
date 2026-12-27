@@ -49,6 +49,8 @@ test("a shop is paid from its code, and converts USDC to XLM", async ({ browser,
     timeout: 30_000,
   });
   await page.getByRole("button", { name: "Swap 2.00 USDC" }).click();
+  // Swap ends in a review that reads the price again before anything is signed.
+  await page.getByRole("button", { name: "Confirm and swap" }).click();
   await expect(page.getByText("2.00 USDC swapped to XLM.")).toBeVisible({ timeout: 60_000 });
   await page.goto("/home");
   const home = page.getByTestId("home-mobile");

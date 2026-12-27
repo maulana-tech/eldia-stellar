@@ -174,7 +174,9 @@ error names against the Rust and the deployment files.
 - `bun run --cwd apps/app e2e:live`: the browser stories on testnet: cards, approval, passkey,
   recovery stopped by the owner, a shop paid from its code that then converts, a trip card whose
   lowered limit the chain enforces, a shop paid in XLM, agent cards, a card with its own balance,
-  alerts for a payment and a refusal, a cash-out the test anchor pays, and a deposit it sends.
+  alerts for a payment and a refusal, a cash-out the test anchor pays, a deposit it sends, and
+  the everyday story from the landing's Get Eldia Card: a payment, a standing order, Trade both ways,
+  a pool added to and withdrawn from, Fund and Portfolio (`e2e/everyday.live.spec.ts`).
 
 ## Per-directory notes
 

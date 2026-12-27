@@ -61,11 +61,27 @@ export type PoolActivity = {
 };
 /** Dollars per whole unit. An API from before an asset was added leaves it out: unknown. */
 export type Prices = Partial<Record<SwapAsset, string | null>>;
+/**
+ * The market's own prices from Reflector's testnet oracle, beside the pools'. A reference only:
+ * a swap pays what the pool pays. An API from before it was added leaves it out.
+ */
+export type Reference = { prices: Prices; at: string | null; source: "reflector" };
 export type PoolsView = {
   pools: PoolRow[];
   totals: { tvlUsd: string; volume24hUsd: string; volume7dUsd: string; fees7dUsd: string };
   prices: Prices;
+  reference?: Reference;
 };
+
+/**
+ * How far a pool's price sits from the market's, in basis points (positive: the pool is dearer),
+ * or null when either is unknown. Pure.
+ */
+export function offMarketBps(pool: string | null | undefined, market: string | null | undefined) {
+  if (pool == null || market == null) return null;
+  const m = BigInt(market);
+  return m > 0n ? changeBps(m, BigInt(pool)) : null;
+}
 /**
  * Under this much held, in dollars (base units), a pool's yearly fees are not shown: a few trades
  * over a small pool read as thousands of percent, which says nothing about a year.

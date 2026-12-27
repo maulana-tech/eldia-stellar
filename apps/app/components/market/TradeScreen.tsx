@@ -16,6 +16,7 @@ import {
   MARKETS,
   type Market,
   NAME,
+  offMarketBps,
   type Prices,
   pct,
   price,
@@ -100,12 +101,7 @@ export function TradeScreen() {
         </div>
       </div>
 
-      {market === "eurc" ? (
-        <p className="rounded-card border border-warn/30 bg-warn-soft px-4 py-2.5 text-[12.5px] text-warn">
-          EURC is priced by one small testnet pool against XLM, and anyone can trade it there. Its
-          price is often far from a euro.
-        </p>
-      ) : null}
+      <MarketRate pool={now} reference={pools.data?.reference?.prices[market]} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
@@ -687,5 +683,31 @@ function PairPicker({
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The market's price from Reflector's oracle beside the pool's, and how far apart they are. A
+ * testnet pool is priced by whoever traded it last and nobody trades it back, so this is how a
+ * reader learns the pool's price is not the world's. The wording is Lana's.
+ */
+function MarketRate({ pool, reference }: { pool: string | null; reference?: string | null }) {
+  const off = offMarketBps(pool, reference);
+  if (reference == null || off === null) return null;
+  const far = off > 500n || off < -500n;
+  const way = off > 0n ? "above" : "below";
+  return (
+    <p
+      className={`rounded-card border px-4 py-2.5 text-[12.5px] ${
+        far ? "border-warn/30 bg-warn-soft text-warn" : "border-line bg-card text-muted"
+      }`}
+    >
+      Market price ${price(reference)}, from the Reflector oracle.{" "}
+      {off === 0n
+        ? "This pool trades at it."
+        : `This testnet pool is ${pct(off < 0n ? -off : off)} ${way} it${
+            far ? ", because nobody on testnet trades it back to the market" : ""
+          }. A trade here pays the pool's price.`}
+    </p>
   );
 }

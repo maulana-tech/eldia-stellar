@@ -51,6 +51,8 @@ export const TESTNET = {
   soroswap_usdc_aqua_pair: "CARBQ6K22KZJUDM6RRDZHWES4BMOYATCVZQ3VDHD7QMI5XPY5VNFQPJF",
   soroswap_usdc_gold_pair: "CCTOGLAEB26TIHBPOBZ6YGDEDTCIVAKH6MRQAGZJPPFDGOOXGVXRF4RW",
   soroswap_usdc_ustry_pair: "CDBA6TSDRLM27GRIN6MMLKMBE5EFGCT4SIPZSHSRTW2G7UWLDJJ722EF",
+  /** Reflector's testnet oracle of market prices in USD (14 decimals), XLM, EURC and USDC among them. Not ours. */
+  reflector_market_oracle: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
 } as const;
 
 export type Deployments = { [K in keyof typeof TESTNET]: string };

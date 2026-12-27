@@ -221,6 +221,10 @@ the screen says the swap went through. On the pool page the price is a smooth ar
 price either way, from the reserves; and the add form has Full range and Custom: Custom opens Shield's
 range panel filled in as a Soroswap pool is (0 to no limit, the same liquidity everywhere) and says
 why no other range can be set; the deposit is full range either way.
+Under Trade's figures, the market's own price from Reflector's testnet oracle (`reference` on
+`/market/pools`, `apps/api/src/reference.ts`) and how far the pool is from it, in the warning
+colour past 5%: a testnet pool drifts because nobody trades it back. A reference only; a trade pays
+the pool's price. Its wording is Lana's.
 Trade follows Shield's: a pair button with a Switch pair list, the day's figures, a taller chart
 (420px, Reset view), everyone's trades as direction and price per asset, and beside them the order
 panel (Buy and Sell in green and red, the market's asset on top, USDC under it with 25/50/75/Max,

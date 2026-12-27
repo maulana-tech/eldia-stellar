@@ -36,6 +36,7 @@ import {
   usd,
 } from "./marketRules";
 import { events } from "./reads";
+import { referencePrices } from "./reference";
 
 const pools = () => poolsOf(dep);
 
@@ -168,6 +169,7 @@ export async function poolsView() {
       fees7dUsd: sum("fees7dUsd"),
     },
     prices: pricesJson(prices),
+    reference: await referencePrices(),
   };
 }
 

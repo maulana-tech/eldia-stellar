@@ -116,7 +116,11 @@ for (let i = 0; i < 60; i++) {
   if ((ANCHOR_FINAL as readonly string[]).includes(tx.status)) break;
   await Bun.sleep(3000);
 }
-check("the anchor reports the deposit completed", tx.status === "completed", tx.status);
+check(
+  "the anchor reports the deposit completed",
+  tx.status === "completed",
+  `${tx.status} ${(tx as { message?: string }).message ?? ""} ${(tx as { stellar_transaction_id?: string }).stellar_transaction_id ?? ""}`,
+);
 check("to this account, a contract address, with no memo", tx.to === account, tx.to);
 const out = units(tx.amount_out);
 check(
