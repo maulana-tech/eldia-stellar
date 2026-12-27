@@ -1,4 +1,4 @@
-import { formatUsdc } from "@eldia/stellar";
+import { formatUsdc, SWAP_ASSETS, SWAP_NAME, type SwapAsset } from "@eldia/stellar";
 
 /** Base units to a full decimal string, no float in between. */
 function formatUnits(value: bigint, decimals: number): string {
@@ -61,24 +61,29 @@ export function trimTo(value: bigint, decimals: number, places: number): string 
 }
 
 /**
- * What else the account holds besides USDC, as one line: "And 4.43 XLM" or "And 4.43 XLM and
- * 2.00 EURC". Null when it holds nothing else, so the line is not there at all.
+ * What else the account holds besides USDC, as one line: "And 4.43 XLM", "And 4.43 XLM and
+ * 2.00 EURC", "And 4.43 XLM, 2.00 EURC and 100.00 AQUA". Null when it holds nothing else, so the
+ * line is not there at all.
  */
 export function otherHoldings(
   a:
     | {
         xlm?: { units: string };
         eurc?: { units: string };
+        holdings?: Partial<Record<SwapAsset, string>>;
       }
     | null
     | undefined,
 ): string | null {
   const parts: string[] = [];
-  for (const [held, code] of [
-    [a?.xlm, "XLM"],
-    [a?.eurc, "EURC"],
-  ] as const) {
-    if (held && BigInt(held.units) > 0n) parts.push(`${formatUsdc(BigInt(held.units))} ${code}`);
+  for (const asset of SWAP_ASSETS) {
+    if (asset === "usdc") continue;
+    const u =
+      a?.holdings?.[asset] ??
+      (asset === "xlm" ? a?.xlm?.units : asset === "eurc" ? a?.eurc?.units : undefined);
+    if (u && BigInt(u) > 0n) parts.push(`${formatUsdc(BigInt(u))} ${SWAP_NAME[asset]}`);
   }
-  return parts.length ? `And ${parts.join(" and ")}` : null;
+  if (!parts.length) return null;
+  const last = parts.pop() as string;
+  return `And ${parts.length ? `${parts.join(", ")} and ${last}` : last}`;
 }

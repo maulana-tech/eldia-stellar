@@ -1,5 +1,5 @@
 "use client";
-import { formatUsdc, lessBps, parseUsdc } from "@eldia/stellar";
+import { formatUsdc, lessBps, marketPool, parseUsdc } from "@eldia/stellar";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useCardAccount } from "../../hooks/useCardAccount";
@@ -16,6 +16,7 @@ import {
   MARKETS,
   type Market,
   NAME,
+  type Prices,
   pct,
   price,
   type Range,
@@ -40,7 +41,7 @@ const ago = (iso: string, now: number) => {
 };
 
 /**
- * Trade: one market at a time, XLM or EURC in dollars. Its price over a range, the last day's
+ * Trade: one market at a time, any asset a pool prices (`MARKETS`), in dollars. Its price over a range, the last day's
  * figures, a panel to buy or sell it against USDC, and everyone's trades in that pool under the
  * chart; the account's own are in Portfolio. Buying and selling are the same Soroswap swap as Swap, signed by
  * the owner; a card cannot reach the router.
@@ -85,7 +86,7 @@ export function TradeScreen() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-card border border-line bg-card px-4 py-3">
-        <PairPicker market={market} onChange={setMarket} />
+        <PairPicker market={market} onChange={setMarket} prices={pools.data?.prices} />
         <div className="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-5">
           <Figure label="Price" value={now === null ? "…" : `$${price(now)}`} big />
           <Figure
@@ -129,8 +130,9 @@ export function TradeScreen() {
             <Table
               head={["", "Price", NAME[market], "Value", "When"]}
               empty={trades.isLoading ? "Reading the pool" : "No trades in this pool yet"}
-              rows={(trades.data?.trades ?? []).map((t) => ({
-                key: `${t.tx}-${t.at}-${t.baseAmount}`,
+              rows={(trades.data?.trades ?? []).map((t, n) => ({
+                // One transaction can swap in the same pool more than once.
+                key: `${t.tx}-${n}`,
                 href: explorerTx(t.tx),
                 cells: [
                   <span key="s" className="flex items-center gap-1.5 font-medium">
@@ -582,9 +584,18 @@ function AccountCard({
 
 /**
  * The market, as Shield's pair button: both coins, the pair, its fee, and a list to switch to the
- * other. EURC has no USDC pool of its own on testnet, so it goes through XLM and says so.
+ * others, each with its price. An asset priced in another (EURC in XLM) goes through that one, and
+ * says so.
  */
-function PairPicker({ market, onChange }: { market: Market; onChange: (m: Market) => void }) {
+function PairPicker({
+  market,
+  onChange,
+  prices,
+}: {
+  market: Market;
+  onChange: (m: Market) => void;
+  prices?: Prices;
+}) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -600,7 +611,10 @@ function PairPicker({ market, onChange }: { market: Market; onChange: (m: Market
       document.removeEventListener("keydown", key);
     };
   }, [open]);
-  const fee = (m: Market) => (m === "xlm" ? "0.30% fee" : "Through XLM, 0.30% a pool");
+  const fee = (m: Market) => {
+    const { quote } = marketPool(m);
+    return quote === "usdc" ? "0.30% fee" : `Through ${NAME[quote]}, 0.30% a pool`;
+  };
   const coins = (m: Market) => (
     <span className="flex shrink-0">
       <CoinBadge token={NAME[m]} size={30} />
@@ -639,7 +653,7 @@ function PairPicker({ market, onChange }: { market: Market; onChange: (m: Market
       {open ? (
         <div className="absolute left-0 top-[calc(100%+8px)] z-40 w-[300px] rounded-card border border-line bg-card p-1.5">
           <div className="px-2.5 pb-1.5 pt-1 text-[12px] text-muted">Switch pair</div>
-          <ul aria-label="Pair">
+          <ul aria-label="Pair" className="max-h-[360px] overflow-y-auto">
             {MARKETS.map((m) => (
               <li key={m}>
                 <button
@@ -658,7 +672,14 @@ function PairPicker({ market, onChange }: { market: Market; onChange: (m: Market
                     <span className="block text-[14px] font-semibold">{NAME[m]}/USD</span>
                     <span className="block text-[12px] text-muted">{fee(m)}</span>
                   </span>
-                  {m === market ? <span className="text-[12px] text-muted">Active</span> : null}
+                  <span className="shrink-0 text-right">
+                    <span className="block text-[13px] font-medium tabular-nums">
+                      {prices?.[m] == null ? "…" : `$${price(prices[m] as string)}`}
+                    </span>
+                    {m === market ? (
+                      <span className="block text-[11.5px] text-muted">Active</span>
+                    ) : null}
+                  </span>
                 </button>
               </li>
             ))}

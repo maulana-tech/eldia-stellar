@@ -62,7 +62,9 @@ this card or not), pays over x402 with `payWithCard`
 from `@eldia/stellar`, and shows each answer or the network's refusal; the card's lines on the
 canvas move (`.map-flow`) while it pays. Every paid API is on the canvas once there is an agent
 card; one no card here may pay is dashed and has no line. A browser that did not issue the card has no key and says
-so. The panel's boxes are Swap's tinted ones, and before any agent card it shows the account. A
+so, and takes the card's link pasted instead (`seedFromLink`: the same account and rule, and a seed
+that makes the card's key on chain), kept then as if issued here. `seedFor` finds a key issued here
+or held here (`eldia.held.v1`) and drops one that does not make the card's key. The panel's boxes are Swap's tinted ones, and before any agent card it shows the account. A
 refusal notice names a rule and no account, so it is only placed on a main-account card. A phone
 is sent to `/agents`.
 
@@ -78,9 +80,9 @@ Routes:
 | `/contacts`                               | trusted contacts: name three, choose the wait, hand over their links                     |
 | `/guard`                                  | **a trusted contact's screen**, outside `AuthGate`: agree to a recovery                  |
 | `/recover`                                | **lost device**, outside `AuthGate`: ask the contacts, wait, sign in                     |
-| `/swap`                                   | USDC, XLM and EURC through Soroswap (EURC through XLM), owner only, a review             |
-| `/trade`                                  | XLM/USD and EURC/USD: a chart from the pools' events, buy or sell, the market's trades   |
-| `/pools`, `/pools/[id]`                   | the two Soroswap pools: held, volume, fees; add to a share or withdraw part of it        |
+| `/swap`                                   | any two of `SWAP_ASSETS` through Soroswap, along the fewest pools, owner only, a review  |
+| `/trade`                                  | each of `MARKETS` in dollars: a chart from the pools' events, buy or sell, its trades    |
+| `/pools`, `/pools/[id]`                   | the five Soroswap pools: held, volume, fees; add to a share or withdraw part of it       |
 | `/portfolio`                              | the account in dollars: assets, pocket money, pool shares, its whole history, CSV        |
 | `/fund`                                   | Shield's Fund page: USDC from another chain to Stellar, then every other way in          |
 | `/request`                                | **get paid**: an amount and a note become a code; watches transfer events for it         |
@@ -182,6 +184,16 @@ limit left and what the card's account holds, which for a pocket card is its own
 funds it, then issues the card there.
 
 ## Markets
+
+**Assets and pools are one table**, in `@eldia/stellar`: `SWAP_ASSETS` (USDC, XLM, EURC, AQUA, GOLD,
+USTRY), and `POOLS` (each pair in its own token order, the asset it prices and what in). A swap
+follows the fewest pools (`swapRoute`), a market is each pool's base (`MARKETS`, `marketPool`), and
+the app's names, badges and holdings read from those, so adding an asset is a line in each table and
+its ids in the deployments. AQUA, GOLD and USTRY were the deepest of Soroswap testnet's 1,445 pairs
+against the USDC an account holds. Each coin's mark is its issuer's own (`public/tokens`): AQUA from
+aqua.network's stellar.toml, USTRY from its testnet issuer's (sand.etherfuse.com); GOLD's issuer
+publishes nothing, so `CoinBadge` letters it. An API from before an asset was added leaves it out of
+`prices` and `holdings`, and the screen reads that as unknown, not zero.
 
 `components/market/`, read from the API's `/market/*` (`lib/eldia/market.ts`). The maximum price
 move is one setting for the device (`useSlippage`, `eldia.slippage.v1`, 1% unless changed, at most

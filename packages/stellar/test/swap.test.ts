@@ -9,6 +9,11 @@ describe("swap routes", () => {
     expect(swapRoute("usdc", "xlm")).toEqual(["usdc", "xlm"]);
     expect(swapRoute("xlm", "eurc")).toEqual(["xlm", "eurc"]);
     expect(() => swapRoute("xlm", "xlm")).toThrow();
+    // AQUA, GOLD and USTRY pool against USDC only, so they meet XLM and EURC through it.
+    expect(swapRoute("usdc", "aqua")).toEqual(["usdc", "aqua"]);
+    expect(swapRoute("aqua", "xlm")).toEqual(["aqua", "usdc", "xlm"]);
+    expect(swapRoute("gold", "eurc")).toEqual(["gold", "usdc", "xlm", "eurc"]);
+    expect(swapRoute("aqua", "ustry")).toEqual(["aqua", "usdc", "ustry"]);
   });
 
   test("every route, both ways, is a path the relayer pays for", () => {
@@ -19,6 +24,8 @@ describe("swap routes", () => {
 
   test("anything else is not", () => {
     expect(isSwapPath([d.usdc_sac, d.eurc_sac])).toBe(false);
+    expect(isSwapPath([d.aqua_sac, d.xlm_sac])).toBe(false);
+    expect(isSwapPath([d.aqua_sac, d.usdc_sac, d.xlm_sac])).toBe(true);
     expect(isSwapPath([d.usdc_sac, d.xlm_sac, d.usdc_sac])).toBe(false);
     expect(isSwapPath([d.usdc_sac, d.xlm_sac, d.eurc_sac, d.xlm_sac])).toBe(false);
     expect(isSwapPath([d.usdc_sac, d.card_policy])).toBe(false);

@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { appOrigin } from "../../lib/basePath";
-import { cardLink, issuedSeed } from "../../lib/device";
+import { cardLink } from "../../lib/device";
+import { seedFor } from "../../lib/eldia/agentRun";
 import type { IssuedCard } from "../../lib/eldia/api";
 import { Button } from "../ui";
 
@@ -23,7 +24,7 @@ export function AgentCommand({
 }) {
   const [copied, setCopied] = useState(false);
   const home = card?.account ?? account;
-  const seed = card ? issuedSeed(home, card.ruleId) : null;
+  const seed = card && typeof window !== "undefined" ? seedFor(home, card) : null;
   const link =
     card && seed && typeof window !== "undefined"
       ? cardLink(appOrigin(), {
@@ -60,7 +61,7 @@ export function AgentCommand({
       </div>
       <p className="mt-2 text-[12px] text-muted">
         {card && !link
-          ? "This browser did not issue this card, so it does not hold its link."
+          ? "This card was issued in another browser, so its link isn't here."
           : "The agent holds this card key only, never the account's. The link is the key: share it only with the agent."}
       </p>
     </>

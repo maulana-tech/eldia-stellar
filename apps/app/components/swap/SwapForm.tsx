@@ -10,7 +10,7 @@ import { useSignedCall } from "../../hooks/useSignedCall";
 import { quickAmount } from "../../lib/eldia/amount";
 import { type Asset, explorerTx, getQuote } from "../../lib/eldia/api";
 import { convertCall, OWNER_RULE } from "../../lib/eldia/cards";
-import { pct, useSlippage } from "../../lib/eldia/market";
+import { heldUnits, pct, useSlippage } from "../../lib/eldia/market";
 import { DetailsLine, Seam } from "../market/FormParts";
 import { HistoryLink } from "../market/HistoryLink";
 import { SlippagePicker, SwapFigures, SwapReview, usePools } from "../market/SwapParts";
@@ -32,14 +32,7 @@ function choose(pair: Pair, side: "from" | "to", asset: Asset): Pair {
 
 /** What the account holds of `asset`, in base units, or null before the account is read. */
 function heldOf(account: ReturnType<typeof useCardAccount>["account"], asset: Asset) {
-  if (!account) return null;
-  const units =
-    asset === "usdc"
-      ? account.balance.units
-      : asset === "xlm"
-        ? account.xlm?.units
-        : account.eurc?.units;
-  return BigInt(units ?? "0");
+  return heldUnits(account, asset);
 }
 
 /** Waits for typing to settle, so the router is asked once per amount rather than per key. */
@@ -53,7 +46,7 @@ function useSettled<T>(value: T, ms: number): T {
 }
 
 /**
- * The owner converts between USDC, XLM and EURC through Soroswap (USDC and EURC through XLM). The quote is the router's
+ * The owner converts between any two of `SWAP_ASSETS` through Soroswap, along the fewest pools. The quote is the router's
  * own price, and the call carries a minimum 1% under it: if the price moves further before the
  * swap lands, the router refuses and nothing changes. Cards cannot do this, because a card is
  * scoped to the USDC contract and a conversion is a call on the router.

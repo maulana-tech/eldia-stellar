@@ -1,5 +1,5 @@
 import { TESTNET } from "./deployments";
-import type { SwapAsset } from "./swap";
+import { type SwapAsset, sacOf } from "./swap";
 
 /**
  * The Soroswap pools Eldia trades through, and the arithmetic both sides need to read them.
@@ -10,7 +10,7 @@ import type { SwapAsset } from "./swap";
  * withdraw only in these pools, and the API and the app read the same list, so the three cannot
  * disagree.
  */
-export const POOL_IDS = ["usdc-xlm", "xlm-eurc"] as const;
+export const POOL_IDS = ["usdc-xlm", "xlm-eurc", "usdc-aqua", "usdc-gold", "usdc-ustry"] as const;
 export type PoolId = (typeof POOL_IDS)[number];
 
 export type PoolInfo = {
@@ -19,20 +19,50 @@ export type PoolInfo = {
   pair: string;
   /** In the pair's own order (`token_0`, `token_1`), which is how its events and reserves read. */
   assets: readonly [SwapAsset, SwapAsset];
+  /** The asset the pool prices, and what it is priced in: XLM in USDC, EURC in XLM. */
+  base: SwapAsset;
+  quote: SwapAsset;
 };
 
-type Ids = {
-  usdc_sac: string;
-  xlm_sac: string;
-  eurc_sac: string;
-  soroswap_usdc_xlm_pair: string;
-  soroswap_xlm_eurc_pair: string;
-};
+type Ids = typeof TESTNET;
 
-/** Read from the pairs on testnet: `token_0` of USDC/XLM is USDC, of XLM/EURC it is EURC. */
+/** Read from the pairs on testnet: `token_0` first, as each pair's `token_0` and `token_1` say. */
 export const poolsOf = (d: Ids = TESTNET): readonly PoolInfo[] => [
-  { id: "usdc-xlm", pair: d.soroswap_usdc_xlm_pair, assets: ["usdc", "xlm"] },
-  { id: "xlm-eurc", pair: d.soroswap_xlm_eurc_pair, assets: ["eurc", "xlm"] },
+  {
+    id: "usdc-xlm",
+    pair: d.soroswap_usdc_xlm_pair,
+    assets: ["usdc", "xlm"],
+    base: "xlm",
+    quote: "usdc",
+  },
+  {
+    id: "xlm-eurc",
+    pair: d.soroswap_xlm_eurc_pair,
+    assets: ["eurc", "xlm"],
+    base: "eurc",
+    quote: "xlm",
+  },
+  {
+    id: "usdc-aqua",
+    pair: d.soroswap_usdc_aqua_pair,
+    assets: ["usdc", "aqua"],
+    base: "aqua",
+    quote: "usdc",
+  },
+  {
+    id: "usdc-gold",
+    pair: d.soroswap_usdc_gold_pair,
+    assets: ["gold", "usdc"],
+    base: "gold",
+    quote: "usdc",
+  },
+  {
+    id: "usdc-ustry",
+    pair: d.soroswap_usdc_ustry_pair,
+    assets: ["usdc", "ustry"],
+    base: "ustry",
+    quote: "usdc",
+  },
 ];
 
 export const POOLS = poolsOf();
@@ -46,8 +76,20 @@ export const poolById = (id: PoolId, d: Ids = TESTNET): PoolInfo => {
   return p;
 };
 
-const sacOf = (a: SwapAsset, d: Ids) =>
-  a === "usdc" ? d.usdc_sac : a === "xlm" ? d.xlm_sac : d.eurc_sac;
+/**
+ * Every asset with a market of its own: the base of a pool, priced there. USDC is the dollar, so it
+ * has none.
+ */
+export const MARKETS = POOLS.map((p) => p.base);
+export type Market = SwapAsset;
+export const isMarket = (s: unknown): s is SwapAsset =>
+  typeof s === "string" && (MARKETS as readonly string[]).includes(s);
+/** The pool that prices a market's asset. */
+export const marketPool = (m: SwapAsset): PoolInfo => {
+  const p = POOLS.find((x) => x.base === m);
+  if (!p) throw new Error(`no market ${m}`);
+  return p;
+};
 
 /** The pool two token contracts make, in either order, or null if it is not one of ours. */
 export function poolOfTokens(a: unknown, b: unknown, d: Ids = TESTNET): PoolInfo | null {

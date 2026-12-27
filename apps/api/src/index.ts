@@ -2,11 +2,15 @@ import {
   CCTP,
   formatUsdc,
   gaianDigest,
+  isMarket,
   isPoolId,
   isStellarAddress,
   isSwapAsset,
+  MARKETS,
   MERCHANTS,
   NETWORK,
+  POOL_IDS,
+  SWAP_ASSETS,
   standingOrderDigest,
   swapPath,
 } from "@eldia/stellar";
@@ -23,13 +27,12 @@ import { issueCard } from "./card";
 import { cctpFee, cctpOutbound, cctpReceive } from "./cctp";
 import {
   balanceOf,
-  eurcBalanceOf,
+  holdingsOf,
   isCardAccount,
   quote,
   RelayError,
   relayerKey,
   server as rpcServer,
-  xlmBalanceOf,
 } from "./chain";
 import { dep, env } from "./env";
 import {
@@ -202,7 +205,7 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
 
   /** Finds a passkey's account from its user id (`userHandle`), for a sign-in on a new device. */
   /**
-   * Soroswap's price for selling `amount` base units of `from` for `to` (usdc, xlm or eurc), along
+   * Soroswap's price for selling `amount` base units of `from` for `to` (any of `SWAP_ASSETS`), along
    * the route the relayer pays for. Without `to`, USDC and XLM are each other's, and EURC is USDC's.
    */
   "/swap/quote": async (req) => {
@@ -211,7 +214,7 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
     const to = q.get("to") ?? (from === "usdc" ? "xlm" : "usdc");
     const amount = q.get("amount") ?? "";
     if (!isSwapAsset(from) || !isSwapAsset(to) || from === to)
-      return bad("from and to are two of usdc, xlm, eurc");
+      return bad(`from and to are two of ${SWAP_ASSETS.join(", ")}`);
     if (!/^[1-9]\d{0,18}$/.test(amount)) return bad("amount is base units");
     const path = swapPath(from, to, dep);
     const out = await quote(BigInt(amount), path);
@@ -223,7 +226,7 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
   "/market/pools/:id/series": async (req) => {
     const id = req.params.id;
     const range = new URL(req.url).searchParams.get("range") ?? "7d";
-    if (!isPoolId(id)) return bad("pool is usdc-xlm or xlm-eurc", 404);
+    if (!isPoolId(id)) return bad(`pool is one of ${POOL_IDS.join(", ")}`, 404);
     if (!isRange(range)) return bad("range is 1h, 4h, 1d, 3d, 7d, 30d or all");
     return Response.json(await poolSeries(id, range));
   },
@@ -233,14 +236,14 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
       Math.max(Number(new URL(req.url).searchParams.get("limit")) || 50, 1),
       200,
     );
-    if (!isPoolId(id)) return bad("pool is usdc-xlm or xlm-eurc", 404);
+    if (!isPoolId(id)) return bad(`pool is one of ${POOL_IDS.join(", ")}`, 404);
     return Response.json(await poolActivityView(id, limit));
   },
-  /** XLM or EURC in dollars: candles, and the trades of the pool that prices it. */
+  /** An asset in dollars (`MARKETS`): candles, and the trades of the pool that prices it. */
   "/market/:market/candles": async (req) => {
     const market = req.params.market;
     const range = new URL(req.url).searchParams.get("range") ?? "1d";
-    if (market !== "xlm" && market !== "eurc") return bad("market is xlm or eurc", 404);
+    if (!isMarket(market)) return bad(`market is one of ${MARKETS.join(", ")}`, 404);
     if (!isRange(range)) return bad("range is 1h, 4h, 1d, 3d, 7d, 30d or all");
     return Response.json(await marketCandles(market, range));
   },
@@ -250,7 +253,7 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
       Math.max(Number(new URL(req.url).searchParams.get("limit")) || 50, 1),
       200,
     );
-    if (market !== "xlm" && market !== "eurc") return bad("market is xlm or eurc", 404);
+    if (!isMarket(market)) return bad(`market is one of ${MARKETS.join(", ")}`, 404);
     return Response.json(await marketTradesView(market, limit));
   },
 
@@ -290,11 +293,10 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
   "/account/:address": async (req) => {
     const address = await accountParam(req);
     if (typeof address !== "string") return address;
-    const [kyc, balance, xlm, eurc, rules, pocketList] = await Promise.all([
+    const [kyc, balance, held, rules, pocketList] = await Promise.all([
       kycStatus(address),
       balanceOf(address),
-      xlmBalanceOf(address).catch(() => 0n),
-      eurcBalanceOf(address).catch(() => 0n),
+      holdingsOf(address),
       rulesOf(address),
       pocketsOf(address),
     ]);
@@ -318,9 +320,11 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
       kyc,
       balance: { units: balance.toString(), usdc: formatUsdc(balance) },
       // XLM, held from a swap. Cards spend USDC only; this is the owner's.
-      xlm: { units: xlm.toString(), xlm: formatUsdc(xlm) },
+      xlm: { units: held.xlm.toString(), xlm: formatUsdc(held.xlm) },
       // EURC, Circle's euro, sent here from anywhere. The owner can send it on; cards spend USDC.
-      eurc: { units: eurc.toString(), eurc: formatUsdc(eurc) },
+      eurc: { units: held.eurc.toString(), eurc: formatUsdc(held.eurc) },
+      // Every asset it can swap, in base units: USDC, XLM, EURC, AQUA, GOLD, USTRY.
+      holdings: Object.fromEntries(Object.entries(held).map(([a, u]) => [a, u.toString()])),
       // The account's own card. Full number and CVV only through /card, on purpose.
       card: {
         issued: main !== null,

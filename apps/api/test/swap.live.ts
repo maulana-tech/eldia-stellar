@@ -13,6 +13,8 @@ import {
   NETWORK,
   newKey,
   relayCall,
+  SWAP_NAME,
+  type SwapAsset,
   swapArgs,
   swapPath,
   toHex,
@@ -202,6 +204,66 @@ check(
   "and back: EURC down exactly what came in, USDC up",
   fromEuro.ok && last.eurc === end.eurc && last.usdc > euro.usdc,
   fromEuro.ok ? `${fromEuro.hash}  usdc ${euro.usdc} -> ${last.usdc}` : JSON.stringify(fromEuro),
+);
+
+// AQUA, GOLD and USTRY: each has a pool against USDC, so one hop from USDC, then sold back.
+const holding = async (a: SwapAsset) =>
+  BigInt((await get(`/account/${account}`)).holdings?.[a] ?? "0");
+for (const asset of ["aqua", "gold", "ustry"] as const) {
+  const name = SWAP_NAME[asset];
+  const half = USDC_UNIT / 2n;
+  const quoted = BigInt(
+    (await get(`/swap/quote?from=usdc&to=${asset}&amount=${half}`)).amountOut ?? "0",
+  );
+  const usdcBefore = (await balances(account)).usdc;
+  const heldBefore = await holding(asset);
+  const buy = await swapVia(half, (quoted * 99n) / 100n, swapPath("usdc", asset));
+  const usdcMid = (await balances(account)).usdc;
+  const got = (await holding(asset)) - heldBefore;
+  check(
+    `USDC to ${name}: USDC down exactly 0.50, ${name} up by at least the minimum, read back`,
+    buy.ok && usdcBefore - usdcMid === half && got >= (quoted * 99n) / 100n && got > 0n,
+    buy.ok ? `${buy.hash}  ${asset} +${got}` : JSON.stringify(buy),
+  );
+  const backQuote = BigInt(
+    (await get(`/swap/quote?from=${asset}&to=usdc&amount=${got}`)).amountOut ?? "0",
+  );
+  const sellBack = await swapVia(got, (backQuote * 99n) / 100n, swapPath(asset, "usdc"));
+  const usdcEnd = (await balances(account)).usdc;
+  check(
+    `and back: ${name} down exactly what came in, USDC up`,
+    sellBack.ok && (await holding(asset)) === heldBefore && usdcEnd > usdcMid,
+    sellBack.ok ? `${sellBack.hash}  usdc ${usdcMid} -> ${usdcEnd}` : JSON.stringify(sellBack),
+  );
+}
+
+// AQUA has no XLM pool: AQUA to XLM goes through USDC, and a direct path is refused unsent.
+const aquaQuote = BigInt(
+  (await get(`/swap/quote?from=usdc&to=aqua&amount=${USDC_UNIT}`)).amountOut ?? "0",
+);
+await swapVia(USDC_UNIT, (aquaQuote * 99n) / 100n, swapPath("usdc", "aqua"));
+const aquaHeld = await holding("aqua");
+const noPool = await swapVia(aquaHeld, 1n, [dep.aqua_sac, dep.xlm_sac]);
+check(
+  "AQUA straight to XLM, where no pool joins them, is refused by the relayer, nothing moved",
+  !noPool.ok && (await holding("aqua")) === aquaHeld,
+  noPool.ok ? "" : "error" in noPool ? noPool.error : JSON.stringify(noPool),
+);
+const viaQ = await get(`/swap/quote?from=aqua&to=xlm&amount=${aquaHeld}`);
+const xlmBefore = (await balances(account)).xlm;
+const via = await swapVia(
+  aquaHeld,
+  (BigInt(viaQ.amountOut ?? "0") * 99n) / 100n,
+  swapPath("aqua", "xlm"),
+);
+const xlmAfter = (await balances(account)).xlm;
+check(
+  "AQUA to XLM through USDC: all the AQUA out, XLM up by at least the minimum",
+  via.ok &&
+    viaQ.path?.[1] === dep.usdc_sac &&
+    (await holding("aqua")) === 0n &&
+    xlmAfter - xlmBefore >= (BigInt(viaQ.amountOut ?? "0") * 99n) / 100n,
+  via.ok ? `${via.hash}  xlm +${xlmAfter - xlmBefore}` : JSON.stringify(via),
 );
 
 console.log(failures === 0 ? "\nall good" : `\n${failures} failed`);

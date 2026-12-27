@@ -5,7 +5,16 @@
 // Every amount is a BigInt of base units (seven decimals, like USDC), and so is every price: a
 // price is how many base units of the quote one whole unit of the base costs. USD is USDC.
 
-import { POOL_FEE_BPS, type PoolId, type SwapAsset } from "@eldia/stellar";
+import {
+  marketPool,
+  POOL_FEE_BPS,
+  POOL_IDS,
+  POOLS,
+  type PoolId,
+  poolById,
+  SWAP_ASSETS,
+  type SwapAsset,
+} from "@eldia/stellar";
 import { scValToNative } from "@stellar/stellar-sdk";
 import type { StoredEvent } from "./eventStore";
 
@@ -33,12 +42,18 @@ export type LiquidityEvent = Base & {
 export type PoolEvent = SwapEvent | ReservesEvent | LiquidityEvent;
 
 /** Each pool's assets in the pair's order, and which one it prices. */
-export const POOL_ASSETS: Record<PoolId, readonly [SwapAsset, SwapAsset]> = {
-  "usdc-xlm": ["usdc", "xlm"],
-  "xlm-eurc": ["eurc", "xlm"],
-};
-/** The asset a pool's price is of, and what it is priced in: XLM in USDC, EURC in XLM. */
-export const POOL_BASE: Record<PoolId, SwapAsset> = { "usdc-xlm": "xlm", "xlm-eurc": "eurc" };
+export const POOL_ASSETS = Object.fromEntries(POOLS.map((p) => [p.id, p.assets])) as Record<
+  PoolId,
+  readonly [SwapAsset, SwapAsset]
+>;
+/** The asset a pool's price is of (XLM in USDC, EURC in XLM, AQUA in USDC). */
+export const POOL_BASE = Object.fromEntries(POOLS.map((p) => [p.id, p.base])) as Record<
+  PoolId,
+  SwapAsset
+>;
+/** No pool read yet: every pool's reserves unknown. */
+export const noReserves = (): Reserves =>
+  Object.fromEntries(POOL_IDS.map((id) => [id, null])) as Reserves;
 
 const big = (v: unknown) => (typeof v === "bigint" ? v : BigInt(String(v ?? 0)));
 
@@ -102,22 +117,29 @@ export type Prices = Record<SwapAsset, bigint | null>;
 const priceIn = (reserveOf: bigint, reserveIn: bigint) =>
   reserveOf > 0n ? (reserveIn * ONE) / reserveOf : null;
 
-/** A pool's own price: XLM in USDC, EURC in XLM. */
+/** A pool's own price: its base in its quote (XLM in USDC, EURC in XLM). */
 export function poolPrice(pool: PoolId, r: readonly [bigint, bigint] | null): bigint | null {
   if (!r) return null;
-  // USDC/XLM holds [usdc, xlm] and prices its second; XLM/EURC holds [eurc, xlm] and prices its first.
-  return pool === "usdc-xlm" ? priceIn(r[1], r[0]) : priceIn(r[0], r[1]);
+  const { assets, base } = poolById(pool);
+  return assets[0] === base ? priceIn(r[0], r[1]) : priceIn(r[1], r[0]);
 }
 
-/** Dollar prices from both pools: XLM from USDC/XLM, EURC through XLM. */
+/**
+ * Dollar prices from every pool: USDC is one, an asset priced in USDC is its pool's price, and one
+ * priced in another asset (EURC in XLM) is that times the other's, once the other is known.
+ */
 export function pricesOf(r: Reserves): Prices {
-  const xlm = poolPrice("usdc-xlm", r["usdc-xlm"]);
-  const eurcInXlm = poolPrice("xlm-eurc", r["xlm-eurc"]);
-  return {
-    usdc: ONE,
-    xlm,
-    eurc: xlm !== null && eurcInXlm !== null ? (eurcInXlm * xlm) / ONE : null,
-  };
+  const out = Object.fromEntries(SWAP_ASSETS.map((a) => [a, null])) as Prices;
+  out.usdc = ONE;
+  for (let pass = 0; pass < POOLS.length; pass++) {
+    for (const p of POOLS) {
+      if (out[p.base] !== null) continue;
+      const q = out[p.quote];
+      const inQuote = poolPrice(p.id, r[p.id]);
+      if (q !== null && inQuote !== null) out[p.base] = (inQuote * q) / ONE;
+    }
+  }
+  return out;
 }
 
 export const usd = (asset: SwapAsset, amount: bigint, p: Prices): bigint | null => {
@@ -137,7 +159,7 @@ export type State = {
 
 /** The pools' reserves after each event that set them, across both pools, oldest first. */
 export function statesOf(events: PoolEvent[]): State[] {
-  const r: Reserves = { "usdc-xlm": null, "xlm-eurc": null };
+  const r: Reserves = noReserves();
   const out: State[] = [];
   for (const e of inOrder(events)) {
     if (e.kind === "swap") continue;
@@ -538,12 +560,12 @@ export type MarketTrade = {
 
 /** A market's trades, newest first: the swaps of the pool that prices its asset. */
 export function marketTrades(
-  market: "xlm" | "eurc",
+  market: SwapAsset,
   events: PoolEvent[],
   states: State[],
   limit: number,
 ): MarketTrade[] {
-  const pool: PoolId = market === "xlm" ? "usdc-xlm" : "xlm-eurc";
+  const { id: pool, quote } = marketPool(market);
   const swaps = inOrder(events)
     .filter((e): e is SwapEvent => e.kind === "swap" && e.pool === pool)
     .reverse()
@@ -555,7 +577,7 @@ export function marketTrades(
     const baseAmount = buy ? o.amount : i.amount;
     // The price it traded at, in the pool's quote (USDC, or XLM for EURC), then in dollars.
     const quoted = executionPrice(e);
-    const quoteUsd = market === "xlm" ? ONE : (stateBefore(states, e)?.prices.xlm ?? null);
+    const quoteUsd = quote === "usdc" ? ONE : (stateBefore(states, e)?.prices[quote] ?? null);
     return {
       tx: e.tx,
       at: e.at,

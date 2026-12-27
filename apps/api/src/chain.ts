@@ -1,4 +1,14 @@
-import { credentialAddress, firstLine, i128, type Refusal, refusal, scAddr } from "@eldia/stellar";
+import {
+  credentialAddress,
+  firstLine,
+  i128,
+  type Refusal,
+  refusal,
+  SWAP_ASSETS,
+  type SwapAsset,
+  sacOf,
+  scAddr,
+} from "@eldia/stellar";
 import {
   Account,
   Address,
@@ -83,6 +93,19 @@ export const xlmBalanceOf = async (who: string): Promise<bigint> =>
 
 export const eurcBalanceOf = async (who: string): Promise<bigint> =>
   (await read(dep.eurc_sac, "balance", [scAddr(who)])) as bigint;
+
+/** What an account holds of each asset it can swap, read from each asset's contract. */
+export async function holdingsOf(who: string): Promise<Record<SwapAsset, bigint>> {
+  const units = await Promise.all(
+    SWAP_ASSETS.map((a) =>
+      (read(sacOf(a, dep), "balance", [scAddr(who)]) as Promise<bigint>).catch(() => 0n),
+    ),
+  );
+  return Object.fromEntries(SWAP_ASSETS.map((a, i) => [a, units[i] ?? 0n])) as Record<
+    SwapAsset,
+    bigint
+  >;
+}
 
 /**
  * What Soroswap would pay out for `amountIn` along `path`, read from the router. A quote, not a

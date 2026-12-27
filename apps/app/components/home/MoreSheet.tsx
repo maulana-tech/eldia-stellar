@@ -105,13 +105,13 @@ export function MoreSheet({
         <Row
           icon={icon("M4 19h16M7 15l4-4 3 3 5-6")}
           title="Trade"
-          description="XLM and EURC in dollars: the price, and buy or sell"
+          description="Buy or sell XLM, EURC, AQUA and more, priced in dollars"
           onClick={() => go("/trade")}
         />
         <Row
           icon={icon("M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4")}
           title="Swap"
-          description="Between USDC, XLM and EURC, at Soroswap's price"
+          description="Swap USDC, XLM, EURC and more at Soroswap's price"
           onClick={() => go("/swap")}
         />
         <Row

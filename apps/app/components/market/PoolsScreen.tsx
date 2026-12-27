@@ -6,7 +6,9 @@ import { useCardAccount } from "../../hooks/useCardAccount";
 import {
   fetchAccountMarket,
   NAME,
+  POOL_ASSETS,
   POOL_NAME,
+  POOL_NAME_ORDER,
   type PoolRow,
   pct,
   SMALL_POOL_USD,
@@ -41,7 +43,9 @@ const sortValue = (p: PoolRow, k: SortKey) =>
 
 /** Two coin badges overlapped: a pool's pair. */
 export function PairBadge({ pool, size = 22 }: { pool: PoolRow["id"]; size?: number }) {
-  const [a, b] = pool === "usdc-xlm" ? (["usdc", "xlm"] as const) : (["xlm", "eurc"] as const);
+  const [i, j] = POOL_NAME_ORDER[pool];
+  const a = POOL_ASSETS[pool][i];
+  const b = POOL_ASSETS[pool][j];
   return (
     <span className="flex shrink-0 items-center">
       <CoinBadge token={NAME[a]} size={size} />

@@ -141,7 +141,8 @@ error names against the Rust and the deployment files.
 - `bun run --cwd apps/api live:recovery`: recovery on testnet, through the wait to the old key refused,
   with a pocket that moves with the account.
 - `bun run --cwd apps/api live:swap`: Soroswap from the account, owner converts and back, card refused,
-  then USDC to EURC and back through XLM, the direct pair refused.
+  then USDC to EURC and back through XLM, the direct pair refused, AQUA, GOLD and USTRY each bought
+  and sold back, AQUA to XLM through USDC, and a path with no pool refused.
 - `bun run --cwd apps/api live:pools`: the owner adds to the USDC/XLM pool and withdraws in two
   halves, each back within 0.1%, then 1 USDC alone swapped in part and added, a greedy minimum and a
   card refused, read back on the market view.

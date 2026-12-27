@@ -12,10 +12,15 @@ const DATA_API = MERCHANTS.find((m) => m.category === "software")?.address ?? ""
 const askPaid = vi.fn<(card: unknown, service: { id: string }) => Promise<AgentAnswer>>();
 let seed: string | null = "11".repeat(32);
 
-vi.mock("../../../lib/device", () => ({ issuedSeed: () => seed }));
+vi.mock("../../../lib/device", () => ({ rememberIssued: () => {} }));
 vi.mock("../../../lib/eldia/agentRun", () => ({
   askPaid: (card: unknown, service: { id: string }) => askPaid(card, service),
   cardKey: () => ({ publicKey: new Uint8Array(32), sign: () => new Uint8Array(64) }),
+  seedFor: () => seed,
+  seedFromLink: (text: string) =>
+    text.includes("#")
+      ? { seed: "22".repeat(32) }
+      : { error: "That isn't a card link. Copy it whole, from https to the end." },
 }));
 
 const card = {
@@ -78,13 +83,30 @@ test("asked once, it makes one request", async () => {
   expect(askPaid).toHaveBeenCalledTimes(1);
 });
 
-test("a browser without the card's key cannot run it", async () => {
+test("a browser without the card's key cannot run it until the card's link is pasted", async () => {
   seed = null;
+  askPaid.mockResolvedValue(paid("0.4442"));
   renderIt();
+  const user = userEvent.setup();
   expect(
-    await screen.findByText("This browser did not issue this card, so it does not hold its key."),
+    await screen.findByText(/This card was issued in another browser, so its key isn't here/),
   ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Ask once" })).toBeDisabled();
+
+  const field = screen.getByRole("textbox", { name: "The card's link" });
+  await user.type(field, "not a link");
+  await user.click(screen.getByRole("button", { name: "Use this link" }));
+  expect(
+    screen.getByText("That isn't a card link. Copy it whole, from https to the end."),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Ask once" })).toBeDisabled();
+
+  await user.clear(field);
+  await user.type(field, "https://x/hold#card");
+  await user.click(screen.getByRole("button", { name: "Use this link" }));
+  await user.click(screen.getByRole("button", { name: "Ask once" }));
+  await screen.findByText("XLM at 0.4442 USDC");
+  expect(askPaid).toHaveBeenCalledTimes(1);
 });
 
 test("the paid APIs are listed with their prices, and one not on the card is asked anyway", async () => {

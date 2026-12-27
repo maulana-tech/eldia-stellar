@@ -41,6 +41,16 @@ export const TESTNET = {
   soroswap_usdc_xlm_pair: "CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS",
   /** The XLM/EURC pair: EURC's one route (`eurc-pool` keeps it near the euro's price). */
   soroswap_xlm_eurc_pair: "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY",
+  /**
+   * Classic assets with a pool against Circle's USDC on Soroswap testnet (factory `get_pair`), read
+   * from all 1,445 of its pairs as the deepest that pair with the USDC an account holds. Not ours.
+   */
+  aqua_sac: "CDNVQW44C3HALYNVQ4SOBXY5EWYTGVYXX6JPESOLQDABJI5FC5LTRRUE",
+  gold_sac: "CAJNJZSY7M6Q2QPHM2SZWG5NE7DXPUOM3CJ7W6UX6N3XAV3I5GJAOVOY",
+  ustry_sac: "CCUGMX7HX6CH6T4XNPALQ7HCVU37RLUNHAYNSAIALTPFHFQVIRIHALBC",
+  soroswap_usdc_aqua_pair: "CARBQ6K22KZJUDM6RRDZHWES4BMOYATCVZQ3VDHD7QMI5XPY5VNFQPJF",
+  soroswap_usdc_gold_pair: "CCTOGLAEB26TIHBPOBZ6YGDEDTCIVAKH6MRQAGZJPPFDGOOXGVXRF4RW",
+  soroswap_usdc_ustry_pair: "CDBA6TSDRLM27GRIN6MMLKMBE5EFGCT4SIPZSHSRTW2G7UWLDJJ722EF",
 } as const;
 
 export type Deployments = { [K in keyof typeof TESTNET]: string };

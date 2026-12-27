@@ -1,9 +1,16 @@
 "use client";
-import { formatUsdc, PAID_SERVICES, type PaidService } from "@eldia/stellar";
+import { formatUsdc, fromHex, PAID_SERVICES, type PaidService } from "@eldia/stellar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { issuedSeed } from "../../lib/device";
-import { type AgentAnswer, type AgentStep, askPaid, cardKey } from "../../lib/eldia/agentRun";
+import { rememberIssued } from "../../lib/device";
+import {
+  type AgentAnswer,
+  type AgentStep,
+  askPaid,
+  cardKey,
+  seedFor,
+  seedFromLink,
+} from "../../lib/eldia/agentRun";
 import { explorerTx, type IssuedCard } from "../../lib/eldia/api";
 import { refusalText } from "../../lib/eldia/cards";
 import { Button } from "../ui";
@@ -54,9 +61,23 @@ export function AgentRunner({
 
   // localStorage after mount, never during render, through a frame (the parent keys this by card).
   useEffect(() => {
-    const id = requestAnimationFrame(() => setSeed(issuedSeed(account, card.ruleId)));
+    const id = requestAnimationFrame(() => setSeed(seedFor(account, card)));
     return () => cancelAnimationFrame(id);
-  }, [account, card.ruleId]);
+  }, [account, card]);
+  const [link, setLink] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const takeLink = () => {
+    const r = seedFromLink(link, account, card);
+    if ("error" in r) {
+      setLinkError(r.error);
+      return;
+    }
+    // Kept as if this browser had issued it, so the map and the card's page find it too.
+    rememberIssued(account, card.ruleId, fromHex(r.seed));
+    setSeed(r.seed);
+    setLink("");
+    setLinkError(null);
+  };
   useEffect(() => () => onRunning?.(false), [onRunning]);
 
   const run = async (times: number) => {
@@ -130,9 +151,31 @@ export function AgentRunner({
             : "It gets 402 with the price and pays over x402 with this card's key alone."}
         </p>
         {!seed ? (
-          <p className="mt-2 text-[12.5px] text-muted">
-            This browser did not issue this card, so it does not hold its key.
-          </p>
+          <div className="mt-3 rounded-[8px] border border-line bg-card p-3">
+            <p className="text-[12.5px] leading-snug text-muted">
+              This card was issued in another browser, so its key isn&apos;t here. Paste the
+              card&apos;s link (Share, on its page in the browser that issued it) to run it from
+              here.
+            </p>
+            <div className="mt-2 flex gap-2">
+              <input
+                aria-label="The card's link"
+                value={link}
+                onChange={(e) => {
+                  setLink(e.target.value);
+                  setLinkError(null);
+                }}
+                placeholder="https://…/hold#C…"
+                autoComplete="off"
+                spellCheck={false}
+                className="h-9 min-w-0 flex-1 rounded-[8px] border border-line bg-bg px-2.5 font-mono text-[12px] outline-none focus:border-ink"
+              />
+              <Button size="sm" block={false} disabled={!link.trim()} onClick={takeLink}>
+                Use this link
+              </Button>
+            </div>
+            {linkError ? <p className="mt-1.5 text-[12px] text-bad">{linkError}</p> : null}
+          </div>
         ) : null}
         <div className="mt-3 flex gap-2">
           {running ? (

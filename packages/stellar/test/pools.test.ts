@@ -3,8 +3,11 @@ import {
   amountOut,
   amountsFor,
   depthAt,
+  isMarket,
   isqrt,
   lessBps,
+  MARKETS,
+  marketPool,
   POOLS,
   pairedAmount,
   poolOfTokens,
@@ -24,10 +27,29 @@ describe("pools", () => {
     // Soroswap has a USDC/EURC pair at a price nobody should trade, so it is not ours.
     expect(poolOfTokens(TESTNET.usdc_sac, TESTNET.eurc_sac)).toBeNull();
     expect(poolOfTokens(TESTNET.usdc_sac, TESTNET.usdc_sac)).toBeNull();
+    expect(poolOfTokens(TESTNET.aqua_sac, TESTNET.usdc_sac)?.id).toBe("usdc-aqua");
+    expect(poolOfTokens(TESTNET.usdc_sac, TESTNET.gold_sac)?.id).toBe("usdc-gold");
+    expect(poolOfTokens(TESTNET.ustry_sac, TESTNET.usdc_sac)?.id).toBe("usdc-ustry");
+    // No pool joins two of the new assets, or one of them to XLM.
+    expect(poolOfTokens(TESTNET.aqua_sac, TESTNET.xlm_sac)).toBeNull();
+    expect(poolOfTokens(TESTNET.aqua_sac, TESTNET.gold_sac)).toBeNull();
     expect(POOLS.map((p) => p.pair)).toEqual([
       TESTNET.soroswap_usdc_xlm_pair,
       TESTNET.soroswap_xlm_eurc_pair,
+      TESTNET.soroswap_usdc_aqua_pair,
+      TESTNET.soroswap_usdc_gold_pair,
+      TESTNET.soroswap_usdc_ustry_pair,
     ]);
+  });
+
+  test("every pool's base and quote are its two assets, and each asset prices in one pool", () => {
+    for (const p of POOLS) {
+      expect(new Set(p.assets)).toEqual(new Set([p.base, p.quote]));
+      expect(marketPool(p.base).id).toBe(p.id);
+    }
+    expect(MARKETS).toEqual(["xlm", "eurc", "aqua", "gold", "ustry"]);
+    expect(isMarket("usdc")).toBe(false);
+    expect(isMarket("aqua")).toBe(true);
   });
 
   test("a deposit at the pool's price mints the same share from either side", () => {

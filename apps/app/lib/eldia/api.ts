@@ -109,6 +109,8 @@ export type EldiaAccount = {
   /** XLM from a conversion. Older API builds leave it out. */
   xlm?: { units: string; xlm: string };
   eurc?: { units: string; eurc: string };
+  /** Every asset it can swap, in base units (`SWAP_ASSETS`). Missing from an older API. */
+  holdings?: Partial<Record<SwapAsset, string>>;
   card: CardState;
   cards: IssuedCard[];
 };

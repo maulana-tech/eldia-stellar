@@ -28,9 +28,9 @@ relayer authorising something itself:
   (`add_context_rule`, `remove_context_rule`, `update_context_rule_name`,
   `update_context_rule_valid_until`), and recovery (`start_recovery`, `recover` on the account,
   `cancel` on `recovery_policy`), and Soroswap's `swap_exact_tokens_for_tokens` with one of the
-  paths `swapPath` in `@eldia/stellar` gives (USDC, XLM and EURC; USDC and EURC through XLM) whose
-  `to` is a card account, the router's `add_liquidity` and `remove_liquidity` for the two pools
-  `poolOfTokens` names (USDC/XLM, XLM/EURC) whose `to` is a card account, and Circle's CCTP: a USDC `approve` whose spender
+  paths `swapPath` in `@eldia/stellar` gives (the fewest pools between two of `SWAP_ASSETS`) whose
+  `to` is a card account, the router's `add_liquidity` and `remove_liquidity` for the pools
+  `poolOfTokens` names (USDC/XLM, XLM/EURC, USDC/AQUA, USDC/GOLD, USDC/USTRY) whose `to` is a card account, and Circle's CCTP: a USDC `approve` whose spender
   is the TokenMessengerMinter, and its `deposit_for_burn_with_hook` burning USDC to a chain Circle
   forwards to, with Circle's forwarding hook and no destination caller. "A card account" means its wasm hash is one of ours
   (`isCardAccount`: the current one or `card_account_wasm_previous`, since accounts keep the code
@@ -84,22 +84,23 @@ request; a recovery already started on chain keeps its wait either way. Verified
 
 ## Conversion
 
-`GET /swap/quote?from=usdc|xlm|eurc&to=...&amount=<units>` is the router's `router_get_amounts_out`
+`GET /swap/quote?from=<asset>&to=<asset>&amount=<units>` (any of `SWAP_ASSETS`) is the router's `router_get_amounts_out`
 along `swapPath(from, to)`, simulated (without `to`, USDC and XLM are each other's).
 The app sends a minimum 1% under it, so a price that moved further is refused by the router
 (`#507`), never broadcast. The app's minimum is now the device's chosen price move (1% unless
-changed, up to 10%). `GET /account/:address` includes `xlm` beside `balance`. Verified by
-`bun run live:swap`.
+changed, up to 10%). `GET /account/:address` includes `xlm` and `eurc` beside `balance`, and
+`holdings`, every swap asset in base units. Verified by `bun run live:swap`, which also buys and
+sells back AQUA, GOLD and USTRY and takes AQUA to XLM through USDC.
 
 ## Markets: pools, prices, trades
 
-`src/market.ts` reads the two Soroswap pairs' own events (`swap`, `sync`, `deposit`, `withdraw`;
+`src/market.ts` reads every pool's own events (`POOLS`) (`swap`, `sync`, `deposit`, `withdraw`;
 the topic is `["SoroswapPair", kind]` with the name as a **string**, not a symbol, so a symbol
 filter finds nothing) through `events()` under the key `pool:<pair>`, read again every five
 minutes, and the pure arithmetic is `src/marketRules.ts`. `sync` comes in the same transaction as
 its swap and carries the reserves after it, so a swap is priced at the state before its own
-transaction (`stateBefore`). Prices are in dollars: USDC is one, XLM is the USDC/XLM pool's, EURC
-is the XLM/EURC pool's times XLM's (that pool is small and often far from a euro). Yearly fees is
+transaction (`stateBefore`). Prices are in dollars: USDC is one, an asset priced in USDC is its pool's
+price, EURC is the XLM/EURC pool's times XLM's (that pool is small and often far from a euro). Yearly fees is
 the last seven days of fees at that pace over what the pool holds, null under an hour of events.
 
 - `GET /market/pools`: each pool's reserves, shares, price, held in dollars, volume, fees, yearly
@@ -108,7 +109,7 @@ the last seven days of fees at that pace over what the pool holds, null under an
 - `GET /market/pools/:id/activity?limit=`: the pool's latest swaps, deposits and withdrawals, by
   anyone. `/market/pools` also gives each pool's 24h fees, the week's LP fees in each asset (the
   fee stays in the asset that went in), every swap read, and the average price over 5m, 30m, 1h, 24h.
-- `GET /market/:market/candles?range=` and `/market/:market/trades?limit=` for `xlm` or `eurc`.
+- `GET /market/:market/candles?range=` and `/market/:market/trades?limit=` for each of `MARKETS`.
 - `GET /account/:address/market`: its pool shares and what they withdraw, its adds and
   withdrawals, and every swap a pool paid to it.
 

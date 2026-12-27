@@ -9,6 +9,7 @@ import {
   removeLiquidityArgs,
   SWAP_NAME,
   type SwapAsset,
+  sacOf as sacOfAsset,
   spotOut,
   swapRoute,
 } from "@eldia/stellar";
@@ -58,7 +59,8 @@ export type PoolActivity = {
   valueUsd: string | null;
   to: string;
 };
-export type Prices = Record<SwapAsset, string | null>;
+/** Dollars per whole unit. An API from before an asset was added leaves it out: unknown. */
+export type Prices = Partial<Record<SwapAsset, string | null>>;
 export type PoolsView = {
   pools: PoolRow[];
   totals: { tvlUsd: string; volume24hUsd: string; volume7dUsd: string; fees7dUsd: string };
@@ -137,10 +139,10 @@ export const RANGE_LABEL: Record<Range, string> = {
   all: "All",
 };
 
-/** The two markets Trade lists: XLM and EURC, each priced in dollars. */
-export const MARKETS = ["xlm", "eurc"] as const;
-export type Market = (typeof MARKETS)[number];
-export const isMarket = (s: unknown): s is Market => s === "xlm" || s === "eurc";
+/** The markets Trade lists, each priced in dollars: every pool's base (`MARKETS` in `@eldia/stellar`). */
+import type { Market } from "@eldia/stellar";
+
+export { isMarket, MARKETS, type Market } from "@eldia/stellar";
 
 async function get<T>(path: string): Promise<Result<T>> {
   try {
@@ -227,20 +229,29 @@ export const changeBps = (from: bigint, to: bigint) =>
   from > 0n ? ((to - from) * 10_000n) / from : 0n;
 
 export const NAME = SWAP_NAME;
-export const POOL_NAME: Record<PoolId, string> = {
-  "usdc-xlm": "USDC / XLM",
-  "xlm-eurc": "XLM / EURC",
-};
-/** Each pool's price is of one asset in the other: XLM in USDC, EURC in XLM. */
-export const POOL_QUOTE: Record<PoolId, { base: SwapAsset; quote: SwapAsset }> = {
-  "usdc-xlm": { base: "xlm", quote: "usdc" },
-  "xlm-eurc": { base: "eurc", quote: "xlm" },
-};
+/** "USDC / XLM": the pool's two assets, its quote first, as the pools have always read. */
+export const POOL_NAME = Object.fromEntries(
+  POOLS.map((p) => [p.id, `${SWAP_NAME[p.quote]} / ${SWAP_NAME[p.base]}`]),
+) as Record<PoolId, string>;
+/** Each pool's price is of one asset in the other: XLM in USDC, EURC in XLM, AQUA in USDC. */
+export const POOL_QUOTE = Object.fromEntries(
+  POOLS.map((p) => [p.id, { base: p.base, quote: p.quote }]),
+) as Record<PoolId, { base: SwapAsset; quote: SwapAsset }>;
+
+/** Each pool's assets in the pair's own order, which is how the API's numbers for it read. */
+export const POOL_ASSETS = Object.fromEntries(POOLS.map((p) => [p.id, [...p.assets]])) as Record<
+  PoolId,
+  [SwapAsset, SwapAsset]
+>;
+/** The pool's assets in the order of its name (USDC / XLM, XLM / EURC), as indexes into its own. */
+export const POOL_NAME_ORDER = Object.fromEntries(
+  POOLS.map((p) => [p.id, [p.assets.indexOf(p.quote), p.assets.indexOf(p.base)]]),
+) as Record<PoolId, [0 | 1, 0 | 1]>;
 
 /** Dollar value of `amount` of `asset` at `prices`, or null when a price is unknown. */
 export function dollarsOf(asset: SwapAsset, amount: bigint, prices: Prices): bigint | null {
   const p = prices[asset];
-  return p === null ? null : (amount * BigInt(p)) / ONE;
+  return p == null ? null : (amount * BigInt(p)) / ONE;
 }
 
 /* ----------------------------------------------------------------------------------------------
@@ -348,8 +359,7 @@ export function useSlippage(): [bigint, (bps: bigint) => void] {
  * Pool shares: the two calls, from the owner's rule only
  * -------------------------------------------------------------------------------------------- */
 
-const sacOf = (a: SwapAsset) =>
-  a === "usdc" ? CONTRACTS.usdc_sac : a === "xlm" ? CONTRACTS.xlm_sac : CONTRACTS.eurc_sac;
+const sacOf = (a: SwapAsset) => sacOfAsset(a, CONTRACTS);
 
 export const poolInfo = (id: PoolId) => POOLS.find((p) => p.id === id) ?? (POOLS[0] as never);
 
@@ -408,17 +418,26 @@ export const removeLiquidityCall = (
 
 /** What the account holds of `asset`, in base units, from the composed account read. */
 export function heldUnits(
-  account: { balance: { units: string }; xlm?: { units: string }; eurc?: { units: string } } | null,
+  account: {
+    balance: { units: string };
+    xlm?: { units: string };
+    eurc?: { units: string };
+    holdings?: Partial<Record<SwapAsset, string>>;
+  } | null,
   asset: SwapAsset,
 ): bigint | null {
   if (!account) return null;
   const u =
-    asset === "usdc"
+    account.holdings?.[asset] ??
+    (asset === "usdc"
       ? account.balance.units
       : asset === "xlm"
-        ? account.xlm?.units
-        : account.eurc?.units;
-  return BigInt(u ?? "0");
+        ? (account.xlm?.units ?? "0")
+        : asset === "eurc"
+          ? (account.eurc?.units ?? "0")
+          : // An API from before these assets says nothing of them: unknown, not none.
+            null);
+  return u === null ? null : BigInt(u);
 }
 
 /** Rows as CSV, quoted where a cell needs it. */

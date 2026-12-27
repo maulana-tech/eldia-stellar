@@ -16,6 +16,7 @@ import {
   type Settled,
   TESTNET,
 } from "@eldia/stellar";
+import { heldCards, issuedSeed, parseCardLink } from "../device";
 import { ELDIA_API_URL } from "./api";
 
 /** Where a paid API is served: `PAID_SERVICES` in `@eldia/stellar`, on the API. */
@@ -32,6 +33,44 @@ export type AgentAnswer =
 export type AgentStep = "asking" | "priced" | "signing" | "settling";
 
 export const cardKey = (seedHex: string): Ed25519 => keyFromSeed(fromHex(seedHex));
+
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+
+/**
+ * The card's key in this browser: issued here, or opened here from its link. A seed that does not
+ * make the card's own key (`cardKey`, read from the chain) is not this card's and is not used.
+ */
+export function seedFor(account: string, card: { ruleId: number; cardKey: string }): string | null {
+  const mine = (s: string | null | undefined) =>
+    s && /^[0-9a-f]{64}$/.test(s) && hex(cardKey(s).publicKey) === card.cardKey.toLowerCase()
+      ? s
+      : null;
+  return (
+    mine(issuedSeed(account, card.ruleId)) ??
+    mine(heldCards().find((h) => h.account === account && h.ruleId === card.ruleId)?.seed)
+  );
+}
+
+/**
+ * A pasted card link (or just its `#…` part), when it is this card's: the same account, the same
+ * rule, and a seed that makes the card's key. Anything else is refused with the reason.
+ */
+export function seedFromLink(
+  text: string,
+  account: string,
+  card: { ruleId: number; cardKey: string },
+): { seed: string } | { error: string } {
+  const at = text.indexOf("#");
+  const held = parseCardLink(at >= 0 ? text.slice(at) : text.trim());
+  if (!held) return { error: "That isn't a card link. Copy it whole, from https to the end." };
+  if (held.account !== account || held.ruleId !== card.ruleId) {
+    return { error: "That link is for a different card." };
+  }
+  if (hex(cardKey(held.seed).publicKey) !== card.cardKey.toLowerCase()) {
+    return { error: "That link no longer opens this card. Share it again from the card's page." };
+  }
+  return { seed: held.seed };
+}
 
 /** One paid request: ask, be told the price, pay with the card, ask again with the payment. */
 export async function askPaid(

@@ -51,7 +51,7 @@ describe("checkCall: swaps", () => {
   });
   // Refused before anything is read from the network, so these need no RPC.
   test("only the routes between USDC, XLM and EURC, the euro through XLM", async () => {
-    const refused = "USDC, XLM and EURC swaps only";
+    const refused = "swaps along the pools Eldia lists";
     await expect(checkCall(swap([dep.usdc_sac, dep.recovery_policy]))).rejects.toThrow(refused);
     await expect(checkCall(swap([dep.usdc_sac, dep.recovery_policy, dep.xlm_sac]))).rejects.toThrow(
       refused,

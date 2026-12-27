@@ -1,5 +1,5 @@
 "use client";
-import type { PoolId, SwapAsset } from "@eldia/stellar";
+import type { PoolId } from "@eldia/stellar";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -13,7 +13,9 @@ import {
   fetchPoolSeries,
   NAME,
   ONE,
+  POOL_ASSETS,
   POOL_NAME,
+  POOL_NAME_ORDER,
   POOL_QUOTE,
   type PoolRow,
   type Prices,
@@ -43,12 +45,8 @@ const when = (iso: string) =>
     minute: "2-digit",
   });
 
-/** The pool's assets in the order of its name (USDC / XLM, XLM / EURC), as indexes into its own. */
-const NAME_ORDER: Record<PoolId, [0 | 1, 0 | 1]> = { "usdc-xlm": [0, 1], "xlm-eurc": [1, 0] };
-const FALLBACK_ASSETS: Record<PoolId, [SwapAsset, SwapAsset]> = {
-  "usdc-xlm": ["usdc", "xlm"],
-  "xlm-eurc": ["eurc", "xlm"],
-};
+const NAME_ORDER = POOL_NAME_ORDER;
+const FALLBACK_ASSETS = POOL_ASSETS;
 
 /**
  * One pool, laid out as Shield lays out its pools: a bar with the pair and its figures, the chart
@@ -420,8 +418,9 @@ function ActivityTabs({
         <Table
           head={["", NAME[assets[i0]], NAME[assets[i1]], "Value", "When"]}
           empty={activity.isLoading ? "Reading the pool" : "Nothing in this pool yet"}
-          rows={(activity.data?.activity ?? []).map((a) => ({
-            key: `${a.tx}-${a.kind}`,
+          rows={(activity.data?.activity ?? []).map((a, n) => ({
+            // One transaction can swap in the same pool more than once.
+            key: `${a.tx}-${a.kind}-${n}`,
             href: explorerTx(a.tx),
             cells: [
               <span

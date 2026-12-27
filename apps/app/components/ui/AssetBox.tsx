@@ -1,3 +1,4 @@
+import type { AssetCode } from "@eldia/stellar";
 import type { ReactNode } from "react";
 import { CoinBadge } from "./CoinBadge";
 
@@ -16,7 +17,7 @@ export function AssetBox({
   /** Something else beside the figure, in the badge's place: a chain to choose, say. */
   side?: ReactNode;
   /** The asset beside the figure. Omitted for a box that holds no amount, such as a note. */
-  token?: "USDC" | "XLM" | "EURC";
+  token?: AssetCode;
   children: ReactNode;
   /** The line under the figure, across the whole box. */
   footer?: ReactNode;

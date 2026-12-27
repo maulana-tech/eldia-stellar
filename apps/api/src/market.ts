@@ -3,7 +3,15 @@
 // to when the API first read the pool and the RPC's seven days only limit the first read. Reserves
 // and supply are read live. The arithmetic is `marketRules.ts`.
 
-import { amountsFor, type PoolId, poolsOf, scAddr } from "@eldia/stellar";
+import {
+  amountsFor,
+  marketPool,
+  type PoolId,
+  poolsOf,
+  SWAP_ASSETS,
+  type SwapAsset,
+  scAddr,
+} from "@eldia/stellar";
 import { xdr } from "@stellar/stellar-sdk";
 import { read } from "./chain";
 import { dep } from "./env";
@@ -12,8 +20,10 @@ import {
   candles,
   type MarketTrade,
   marketTrades,
+  noReserves,
   POOL_ASSETS,
   type PoolEvent,
+  type Prices,
   parsePoolEvent,
   poolActivity,
   poolPrice,
@@ -73,7 +83,7 @@ const live = memo(async (): Promise<Live> => {
       return [p.id, [r[0] ?? 0n, r[1] ?? 0n] as const, supply] as const;
     }),
   );
-  const reserves = { "usdc-xlm": null, "xlm-eurc": null } as Reserves;
+  const reserves = noReserves();
   const supply = {} as Record<PoolId, bigint>;
   for (const [id, r, s] of reads) {
     reserves[id] = r;
@@ -98,6 +108,9 @@ async function read2(): Promise<{ evs: PoolEvent[]; states: State[]; now: Live }
 }
 
 const s = (v: bigint | null) => (v === null ? null : v.toString());
+/** Every asset's dollar price, as decimal strings (null where no pool has priced it). */
+const pricesJson = (p: Prices) =>
+  Object.fromEntries(SWAP_ASSETS.map((a) => [a, s(p[a])])) as Record<SwapAsset, string | null>;
 
 function tvl(id: PoolId, r: Reserves) {
   const res = r[id];
@@ -154,7 +167,7 @@ export async function poolsView() {
       volume7dUsd: sum("volume7dUsd"),
       fees7dUsd: sum("fees7dUsd"),
     },
-    prices: { usdc: s(prices.usdc), xlm: s(prices.xlm), eurc: s(prices.eurc) },
+    prices: pricesJson(prices),
   };
 }
 
@@ -183,9 +196,9 @@ export async function poolSeries(id: PoolId, range: Range) {
 }
 
 /** A market's dollar price and volume over `range`: XLM, or EURC through XLM. */
-export async function marketCandles(market: "xlm" | "eurc", range: Range) {
+export async function marketCandles(market: SwapAsset, range: Range) {
   const { evs, states } = await read2();
-  const pool: PoolId = market === "xlm" ? "usdc-xlm" : "xlm-eurc";
+  const pool = marketPool(market).id;
   const points = candles((st) => st.prices[market], pool, evs, states, range, Date.now());
   return { market, range, points: points.map(candleJson) };
 }
@@ -215,7 +228,7 @@ export async function poolActivityView(id: PoolId, limit: number) {
   };
 }
 
-export async function marketTradesView(market: "xlm" | "eurc", limit: number) {
+export async function marketTradesView(market: SwapAsset, limit: number) {
   const { evs, states } = await read2();
   return { market, trades: marketTrades(market, evs, states, limit).map(tradeJson) };
 }
@@ -273,7 +286,7 @@ export async function accountMarket(account: string) {
     positions,
     liquidity,
     trades,
-    prices: { usdc: s(prices.usdc), xlm: s(prices.xlm), eurc: s(prices.eurc) },
+    prices: pricesJson(prices),
   };
 }
 

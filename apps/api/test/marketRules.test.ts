@@ -8,6 +8,7 @@ import {
   DAY,
   executionPrice,
   marketTrades,
+  noReserves,
   ONE,
   POOL_ASSETS,
   type PoolEvent,
@@ -111,15 +112,27 @@ describe("reading pair events", () => {
 });
 
 describe("prices", () => {
-  test("XLM is priced from USDC/XLM, EURC through XLM", () => {
+  test("XLM is priced from USDC/XLM, EURC through XLM, and AQUA, GOLD, USTRY from USDC", () => {
     // 1,000 USDC and 2,500 XLM: 0.40 USDC per XLM. 10 EURC and 30 XLM: 3 XLM per EURC, 1.20 USD.
+    // 100 USDC and 50,000 AQUA: 0.002. 2 GOLD and 8,000 USDC (GOLD is token_0 there): 4,000.
     const p = pricesOf({
+      ...noReserves(),
       "usdc-xlm": [1000n * ONE, 2500n * ONE],
       "xlm-eurc": [10n * ONE, 30n * ONE],
+      "usdc-aqua": [100n * ONE, 50_000n * ONE],
+      "usdc-gold": [2n * ONE, 8000n * ONE],
     });
-    expect(p).toEqual({ usdc: ONE, xlm: 4_000_000n, eurc: 12_000_000n });
+    expect(p).toEqual({
+      usdc: ONE,
+      xlm: 4_000_000n,
+      eurc: 12_000_000n,
+      aqua: 20_000n,
+      gold: 4000n * ONE,
+      ustry: null,
+    });
     expect(poolPrice("xlm-eurc", [10n * ONE, 30n * ONE])).toBe(3n * ONE);
-    expect(pricesOf({ "usdc-xlm": null, "xlm-eurc": [1n, 1n] }).eurc).toBeNull();
+    expect(poolPrice("usdc-gold", [2n * ONE, 8000n * ONE])).toBe(4000n * ONE);
+    expect(pricesOf({ ...noReserves(), "xlm-eurc": [1n, 1n] }).eurc).toBeNull();
   });
 });
 

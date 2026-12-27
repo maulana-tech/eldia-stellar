@@ -7,7 +7,6 @@ import {
   pairedAmount,
   parseUsdc,
   rebalanceSwap,
-  type SwapAsset,
   sharesFor,
 } from "@eldia/stellar";
 import { useState } from "react";
@@ -22,6 +21,7 @@ import {
   heldUnits,
   NAME,
   ONE,
+  POOL_ASSETS,
   type PoolRow,
   pct,
   removeLiquidityCall,
@@ -58,10 +58,7 @@ const TABS = [
   ["decrease", "Decrease"],
 ] as const;
 
-const FALLBACK: Record<PoolId, [SwapAsset, SwapAsset]> = {
-  "usdc-xlm": ["usdc", "xlm"],
-  "xlm-eurc": ["eurc", "xlm"],
-};
+const FALLBACK = POOL_ASSETS;
 
 /** The clock, read when a call is sent, never while rendering. */
 const nowSecs = () => Math.floor(Date.now() / 1000);

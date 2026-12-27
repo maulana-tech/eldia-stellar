@@ -1,3 +1,4 @@
+import { keyFromSeed } from "@eldia/stellar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,12 +19,16 @@ vi.mock("../../../hooks/useMerchants", async (orig) => ({
 }));
 
 const ACC = `C${"A".repeat(55)}`;
+/** The key a seed of 32 ones makes, which is the seed this browser keeps below. */
+const ONES_KEY = Array.from(keyFromSeed(new Uint8Array(32).fill(1)).publicKey, (b) =>
+  b.toString(16).padStart(2, "0"),
+).join("");
 const card = (ruleId: number, name: string): IssuedCard => ({
   ruleId,
   name,
   frozen: false,
   validUntilLedger: null,
-  cardKey: "00",
+  cardKey: ONES_KEY,
   approvers: [],
   limits: { perTx: "0", period: "50000000", periodSecs: 86400, approvalAbove: "0" },
   merchants: [API],

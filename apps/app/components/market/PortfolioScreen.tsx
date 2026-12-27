@@ -1,5 +1,5 @@
 "use client";
-import type { PoolId, SwapAsset } from "@eldia/stellar";
+import type { SwapAsset } from "@eldia/stellar";
 import { SWAP_ASSETS } from "@eldia/stellar";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -13,6 +13,7 @@ import {
   heldUnits,
   NAME,
   ONE,
+  POOL_ASSETS,
   POOL_NAME,
   pct,
   price,
@@ -48,10 +49,7 @@ type Row = {
 /** Every base unit, without grouping: for a file, not a screen. */
 const full = (v: string) => units(v, 7).replace(/,/g, "");
 
-const POOL_ASSETS_FALLBACK: Record<PoolId, [SwapAsset, SwapAsset]> = {
-  "usdc-xlm": ["usdc", "xlm"],
-  "xlm-eurc": ["eurc", "xlm"],
-};
+const POOL_ASSETS_FALLBACK = POOL_ASSETS;
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", {

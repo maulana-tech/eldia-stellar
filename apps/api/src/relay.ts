@@ -88,11 +88,11 @@ export async function checkCall(call: Call): Promise<void> {
   else if (call.contract === dep.recovery_policy && call.fn === "cancel") account = arg(0);
   else if (isCctpCall(call)) account = cctpAccount(call, arg);
   else if (call.contract === dep.soroswap_router && call.fn === "swap_exact_tokens_for_tokens") {
-    // Only the routes in `@eldia/stellar` (USDC, XLM and EURC, the euro through XLM), so the fee
+    // Only the routes `swapPath` in `@eldia/stellar` gives (the fewest pools between two assets), so the fee
     // payer is not a router for any token.
     const path = arg(2);
     if (!isSwapPath(path, dep))
-      throw new RelayError("the relayer pays for USDC, XLM and EURC swaps only");
+      throw new RelayError("the relayer pays only for swaps along the pools Eldia lists");
     account = arg(3);
   } else if (
     call.contract === dep.soroswap_router &&
