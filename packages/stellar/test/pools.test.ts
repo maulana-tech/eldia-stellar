@@ -86,13 +86,10 @@ describe("pools", () => {
   test("the spot price follows the reserves along every hop", () => {
     // 1 USDC into 2.5 XLM per USDC, then 0.1 EURC per XLM.
     expect(
-      spotOut(
-        1_0000000n,
-        [
-          [1n, 2n * 5n],
-          [10n, 1n],
-        ].map(([a, b]) => [a, b] as const),
-      ),
+      spotOut(1_0000000n, [
+        [1n, 2n * 5n],
+        [10n, 1n],
+      ] as const),
     ).toBe(1_0000000n);
     expect(
       spotOut(1_0000000n, [

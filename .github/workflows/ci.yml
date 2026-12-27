@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BUN_VERSION: 1.3.14
+  BUN_VERSION: 1.4.3
   # husky only manages local git hooks; CI has no use for them
   HUSKY: 0
 
