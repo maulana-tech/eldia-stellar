@@ -13,12 +13,12 @@ import { useT } from "../../providers/LanguageProvider";
  * right, the name in a header of its own, a card search, the places grouped under small capital
  * headings with the current one on a grey ground, and the network at the foot.
  *
- * Activity is a `?panel=` link rather than a route because `/transactions` has no desktop page: the
- * `(flow)` group sends desktop visitors to the matching drawer, and pointing straight at the
- * drawer's own URL keeps one source of truth for that state.
+ * There is no Activity entry: the account's whole history, payments and markets, is on
+ * Portfolio, Lana's choice, and `/transactions` sends a desktop visitor there.
  *
  * It lists places, with two exceptions Lana chose: Swap and Other chains, which move USDC into
- * another form and each have a page of its own. Add money,
+ * another form and each have a page of its own. Markets (Trade, Swap, Pools, Portfolio, Fund) is a group
+ * of its own, Lana's choice: four places, as Shield Swap lists them. Add money,
  * Send and New card are buttons on the page they belong to; repeating them here put the same
  * command on screen two or three times. Get paid and
  * Report are places: a shop keeps the first open on the counter, and the second is a page to read.
@@ -59,19 +59,7 @@ export const GROUPS: { heading: string; items: Item[] }[] = [
         href: "/home",
         label: "Overview",
         icon: icon("M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"),
-        match: (p, panel) => p === "/home" && panel !== "activity",
-      },
-      {
-        href: "/home?panel=activity",
-        label: "Activity",
-        icon: icon("M4 5h16M4 12h16M4 19h10"),
-        match: (p, panel) => p === "/home" && panel === "activity",
-      },
-      {
-        href: "/swap",
-        label: "Swap",
-        icon: icon("M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"),
-        match: (p) => p === "/swap",
+        match: (p) => p === "/home",
       },
       {
         href: "/scheduled",
@@ -86,6 +74,41 @@ export const GROUPS: { heading: string; items: Item[] }[] = [
         label: "Other chains",
         icon: icon("M4 12h16M14 6l6 6-6 6M10 6l-6 6 6 6"),
         match: (p) => p === "/chains",
+      },
+    ],
+  },
+  {
+    heading: "Markets",
+    items: [
+      {
+        href: "/trade",
+        label: "Trade",
+        icon: icon("M4 19h16M7 15l4-4 3 3 5-6"),
+        match: (p) => p === "/trade",
+      },
+      {
+        href: "/swap",
+        label: "Swap",
+        icon: icon("M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"),
+        match: (p) => p === "/swap",
+      },
+      {
+        href: "/pools",
+        label: "Pools",
+        icon: icon("M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"),
+        match: (p) => p === "/pools" || p.startsWith("/pools/"),
+      },
+      {
+        href: "/portfolio",
+        label: "Portfolio",
+        icon: icon("M12 3v9l7 4M21 12a9 9 0 1 1-9-9"),
+        match: (p) => p === "/portfolio",
+      },
+      {
+        href: "/fund",
+        label: "Fund",
+        icon: icon("M12 3v12M7 10l5 5 5-5M5 21h14"),
+        match: (p) => p === "/fund",
       },
     ],
   },

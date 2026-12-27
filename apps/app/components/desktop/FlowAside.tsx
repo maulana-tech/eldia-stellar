@@ -13,13 +13,7 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 /** Which form screens get the column beside them on desktop, and what goes in it. */
 export function asideFor(path: string): "account" | "cards" | null {
   if (path === "/cards/new") return "cards";
-  if (
-    path === "/send" ||
-    path === "/swap" ||
-    path === "/withdraw" ||
-    path === "/contacts" ||
-    path === "/chains"
-  ) {
+  if (path === "/send" || path === "/withdraw" || path === "/contacts") {
     return "account";
   }
   return null;
@@ -38,26 +32,11 @@ export function FlowAside({ kind }: { kind: "account" | "cards" }) {
     return () => cancelAnimationFrame(frame);
   }, []);
   const cards = account?.cards ?? [];
-  const left = cards.reduce((s, c) => s + spendable(c), 0n);
   const recent = [...entries].sort((a, b) => b.ledger - a.ledger).slice(0, 6);
 
   return (
     <div className="flex flex-col gap-4">
-      <StatStrip
-        loading={!account && loading}
-        stats={[
-          {
-            label: "Account balance",
-            value: account ? `${formatUsdc(BigInt(account.balance.units))} USDC` : null,
-            hint: "What you can send now",
-          },
-          {
-            label: "Left on cards",
-            value: account ? `${formatUsdc(left)} USDC` : null,
-            hint: `${cards.length} card${cards.length === 1 ? "" : "s"}`,
-          },
-        ]}
-      />
+      <AccountFigures />
       {kind === "cards" ? (
         <Panel
           eyebrow="Your cards"
@@ -72,7 +51,7 @@ export function FlowAside({ kind }: { kind: "account" | "cards" }) {
         <Panel
           eyebrow="Latest payments"
           sub="Money in and out, as the network recorded it."
-          action={<PanelAction href="/home?panel=activity">All activity</PanelAction>}
+          action={<PanelAction href="/portfolio?history=payments">All activity</PanelAction>}
         >
           {entriesLoading ? (
             <p className="px-4 py-6 text-center text-[12px] text-muted">Reading payments…</p>
@@ -112,6 +91,35 @@ export function FlowAside({ kind }: { kind: "account" | "cards" }) {
           )}
         </Panel>
       )}
+    </div>
+  );
+}
+
+/**
+ * The account's two figures, as tiles. Beside a form in `FlowAside`; above the form on a page that
+ * stands alone in the middle (`centeredOnDesktop`), so it does not float in an empty page.
+ */
+export function AccountFigures({ className }: { className?: string }) {
+  const { account, loading } = useCardAccount();
+  const cards = account?.cards ?? [];
+  const left = cards.reduce((s, c) => s + spendable(c), 0n);
+  return (
+    <div className={className}>
+      <StatStrip
+        loading={!account && loading}
+        stats={[
+          {
+            label: "Account balance",
+            value: account ? `${formatUsdc(BigInt(account.balance.units))} USDC` : null,
+            hint: "What you can send now",
+          },
+          {
+            label: "Left on cards",
+            value: account ? `${formatUsdc(left)} USDC` : null,
+            hint: `${cards.length} card${cards.length === 1 ? "" : "s"}`,
+          },
+        ]}
+      />
     </div>
   );
 }

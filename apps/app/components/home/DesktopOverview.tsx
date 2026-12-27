@@ -1,5 +1,6 @@
 "use client";
 import { formatUsdc } from "@eldia/stellar";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useActivityEntries } from "../../hooks/useActivityEntries";
 import { useCardAccount } from "../../hooks/useCardAccount";
@@ -15,7 +16,6 @@ import { useT } from "../../providers/LanguageProvider";
 import { CardFolderPanel } from "../card/CardFolderPanel";
 import { KycSheet } from "../card/KycSheet";
 import { Approvals } from "../cards/Approvals";
-import { ActivityDrawer } from "../desktop/ActivityDrawer";
 import { ReceiveDrawer } from "../desktop/ReceiveDrawer";
 import { RecoveryAlert } from "../recovery/RecoveryAlert";
 import { Button, PageHeader, Panel, PanelAction, SectionHead, StatStrip } from "../ui";
@@ -32,6 +32,12 @@ export function DesktopOverview() {
   const nav = useNav();
   const toast = useToast();
   const { panel, open, close } = usePanel();
+  const router = useRouter();
+  const legacy = useSearchParams().get("panel");
+  // Activity was a drawer here; it is Portfolio's Payments now, so an old link still lands on it.
+  useEffect(() => {
+    if (legacy === "activity") router.replace("/portfolio?history=payments");
+  }, [legacy, router]);
   const { account, loading, refresh } = useCardAccount();
   const { verify, url: kycUrl, close: closeKyc, starting } = useKycStart();
 
@@ -205,7 +211,7 @@ export function DesktopOverview() {
 
         <SectionHead
           title={t("Recent payments")}
-          href="/home?panel=activity"
+          href="/portfolio?history=payments"
           link={t("All activity")}
           className="mt-8"
         />
@@ -215,7 +221,6 @@ export function DesktopOverview() {
       </div>
 
       <ReceiveDrawer open={panel === "deposit"} onClose={close} />
-      <ActivityDrawer open={panel === "activity"} onClose={close} />
       <KycSheet
         open={!!kycUrl}
         url={kycUrl}

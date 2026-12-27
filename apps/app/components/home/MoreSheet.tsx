@@ -103,10 +103,34 @@ export function MoreSheet({
           onClick={() => go("/scheduled")}
         />
         <Row
+          icon={icon("M4 19h16M7 15l4-4 3 3 5-6")}
+          title="Trade"
+          description="XLM and EURC in dollars: the price, and buy or sell"
+          onClick={() => go("/trade")}
+        />
+        <Row
           icon={icon("M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4")}
           title="Swap"
-          description="Between USDC and XLM, at Soroswap's price"
+          description="Between USDC, XLM and EURC, at Soroswap's price"
           onClick={() => go("/swap")}
+        />
+        <Row
+          icon={icon("M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z")}
+          title="Pools"
+          description="Add to a Soroswap pool, whose fees stay with its shares"
+          onClick={() => go("/pools")}
+        />
+        <Row
+          icon={icon("M12 3v9l7 4M21 12a9 9 0 1 1-9-9")}
+          title="Portfolio"
+          description="What the account holds in dollars, and its whole history"
+          onClick={() => go("/portfolio")}
+        />
+        <Row
+          icon={icon("M12 3v12M7 10l5 5 5-5M5 21h14")}
+          title="Fund"
+          description="Bring USDC to Stellar from another chain, or add it another way"
+          onClick={() => go("/fund")}
         />
         <Row
           icon={icon("M4 12h16M14 6l6 6-6 6M10 6 4 12l6 6")}

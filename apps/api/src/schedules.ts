@@ -240,7 +240,12 @@ export type Order = {
   to: string;
   amount: bigint;
   periodSecs: number;
+  /** Unix ms of the first payment, when the owner chose a day for it rather than now. */
+  startsAt?: number;
 };
+
+/** How far ahead a first payment can be set: a year, so a typo does not park an order forever. */
+export const MAX_START_AHEAD_MS = 366 * 86_400_000;
 
 /**
  * Why this card cannot carry this order, or null when its rule says exactly the order: this card
@@ -267,6 +272,7 @@ export function orderMismatch(card: CardView | undefined, o: Order): string | nu
 export function parseOrder(
   body: unknown,
   address: string,
+  now = Date.now(),
 ): string | { account: string; ruleId: number; seed: Uint8Array; order: Order } {
   const b = (body ?? {}) as Record<string, unknown>;
   const account = typeof b.account === "string" ? b.account : address;
@@ -284,6 +290,14 @@ export function parseOrder(
   if (typeof b.periodSecs !== "number" || !Number.isSafeInteger(b.periodSecs)) {
     return "periodSecs is whole seconds";
   }
+  let startsAt: number | undefined;
+  if (b.startsAt !== undefined) {
+    if (typeof b.startsAt !== "number" || !Number.isSafeInteger(b.startsAt) || b.startsAt <= 0) {
+      return "startsAt is unix milliseconds";
+    }
+    if (b.startsAt > now + MAX_START_AHEAD_MS) return "startsAt is at most a year ahead";
+    startsAt = b.startsAt;
+  }
   const seed = fromHex(b.seed);
   return {
     account,
@@ -294,6 +308,7 @@ export function parseOrder(
       to: b.to,
       amount: BigInt(b.amount),
       periodSecs: b.periodSecs,
+      ...(startsAt === undefined ? {} : { startsAt }),
     },
   };
 }

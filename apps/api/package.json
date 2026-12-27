@@ -24,7 +24,8 @@
     "live:wallet-funds": "bun test/walletFunds.live.ts",
     "live:schedules": "bun test/schedules.live.ts",
     "live:restart": "bun test/restart.live.ts",
-    "live:gaian": "bun test/gaian.live.ts"
+    "live:gaian": "bun test/gaian.live.ts",
+    "live:pools": "bun test/pools.live.ts"
   },
   "devDependencies": {
     "@eldia/tsconfig": "workspace:*",

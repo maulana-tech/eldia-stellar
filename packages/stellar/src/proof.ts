@@ -51,6 +51,11 @@ export type StandingOrder =
       /** Base units. */
       amount: bigint;
       periodSecs: number;
+      /**
+       * Unix ms of the first payment, when it is not at once. Signed, so the server cannot move
+       * it; an order without one signs as it always did.
+       */
+      startsAt?: number;
       at: number;
     }
   | { action: "stop"; address: string; id: string; at: number };
@@ -60,7 +65,9 @@ export const standingOrderDigest = (o: StandingOrder): Uint8Array =>
     hash(
       Buffer.from(
         o.action === "start"
-          ? `eldia:standing-order:v1:start:${o.address}:${o.account}:${o.rule}:${o.cardKey}:${o.to}:${o.amount}:${o.periodSecs}:${o.at}`
+          ? o.startsAt === undefined
+            ? `eldia:standing-order:v1:start:${o.address}:${o.account}:${o.rule}:${o.cardKey}:${o.to}:${o.amount}:${o.periodSecs}:${o.at}`
+            : `eldia:standing-order:v2:start:${o.address}:${o.account}:${o.rule}:${o.cardKey}:${o.to}:${o.amount}:${o.periodSecs}:${o.startsAt}:${o.at}`
           : `eldia:standing-order:v1:stop:${o.address}:${o.id}:${o.at}`,
         "utf8",
       ),

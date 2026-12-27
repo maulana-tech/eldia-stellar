@@ -14,9 +14,15 @@ beforeEach(() => {
 });
 
 test("reads the current panel param", () => {
+  h.search = "panel=deposit";
+  const { result } = renderHook(() => usePanel());
+  expect(result.current.panel).toBe("deposit");
+});
+
+test("activity is no longer a panel: it moved to Portfolio", () => {
   h.search = "panel=activity";
   const { result } = renderHook(() => usePanel());
-  expect(result.current.panel).toBe("activity");
+  expect(result.current.panel).toBeNull();
 });
 
 test("an unknown panel value reads as null", () => {

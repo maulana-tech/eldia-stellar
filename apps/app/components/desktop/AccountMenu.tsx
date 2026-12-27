@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useNav } from "../../hooks/useNav";
-import { usePanel } from "../../hooks/usePanel";
 import { useWallet } from "../../hooks/useWallet";
 import { Identicon } from "../account/Identicon";
 import { LogoutSheet } from "../account/LogoutSheet";
@@ -13,7 +12,6 @@ const truncate = (address: string) => `${address.slice(0, 4)}...${address.slice(
 export function AccountMenu() {
   const { address, walletName, disconnect } = useWallet();
   const nav = useNav();
-  const { open: openPanel } = usePanel();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -89,7 +87,7 @@ export function AccountMenu() {
             role="menuitem"
             onClick={() => {
               setOpen(false);
-              openPanel("activity");
+              nav.forward("/portfolio?history=payments");
             }}
             className="flex w-full items-center gap-[13px] rounded-[8px] px-3 py-2.5 text-left hover:bg-pill"
           >

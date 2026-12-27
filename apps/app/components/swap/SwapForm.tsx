@@ -1,5 +1,5 @@
 "use client";
-import { formatUsdc, parseUsdc, SWAP_ASSETS, SWAP_NAME, swapRoute } from "@eldia/stellar";
+import { formatUsdc, lessBps, parseUsdc, SWAP_ASSETS, SWAP_NAME } from "@eldia/stellar";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -9,7 +9,11 @@ import { useOwnerKey } from "../../hooks/useOwnerKey";
 import { useSignedCall } from "../../hooks/useSignedCall";
 import { quickAmount } from "../../lib/eldia/amount";
 import { type Asset, explorerTx, getQuote } from "../../lib/eldia/api";
-import { convertCall, minimumOut, OWNER_RULE } from "../../lib/eldia/cards";
+import { convertCall, OWNER_RULE } from "../../lib/eldia/cards";
+import { pct, useSlippage } from "../../lib/eldia/market";
+import { DetailsLine, Seam } from "../market/FormParts";
+import { HistoryLink } from "../market/HistoryLink";
+import { SlippagePicker, SwapFigures, SwapReview, usePools } from "../market/SwapParts";
 import { Button, Keypad, PendingLabel, Segmented, TransactionStatus } from "../ui";
 import { AssetBox } from "../ui/AssetBox";
 import { CoinBadge } from "../ui/CoinBadge";
@@ -61,12 +65,17 @@ export function SwapForm() {
   const call = useSignedCall();
   const [pair, setPair] = useState<Pair>({ from: "usdc", to: "xlm" });
   const [amount, setAmount] = useState("0");
+  const [step, setStep] = useState<"form" | "review">("form");
+  const [slippage, setSlippage] = useSlippage();
+  const pools = usePools();
   const isDesktop = useIsDesktop();
+  const minimumOut = (q: bigint) => lessBps(q, slippage);
 
   const { from, to } = pair;
   const held = heldOf(account, from);
   const change = (next: Pair) => {
     call.reset();
+    setStep("form");
     setAmount("0");
     setPair(next);
   };
@@ -111,13 +120,8 @@ export function SwapForm() {
       disabled={busy || !account || !key || entered <= 0n || tooMuch || quoted === null}
       onClick={() => {
         if (!account || !key || quoted === null) return;
-        const nowSecs = Math.floor(Date.now() / 1000);
-        void call.run(
-          convertCall(account.address, from, to, entered, minimumOut(quoted), nowSecs),
-          account.address,
-          OWNER_RULE,
-          [key],
-        );
+        call.reset();
+        setStep("review");
       }}
     >
       {call.phase === "signing" ? (
@@ -142,6 +146,49 @@ export function SwapForm() {
     </>
   );
 
+  if (step === "review") {
+    return (
+      <div className="flex flex-col">
+        <SubHeader title="Swap" />
+        <SwapReview
+          title="Review swap"
+          verb="Swap"
+          from={from}
+          to={to}
+          amountIn={entered}
+          slippageBps={slippage}
+          pools={pools.data?.pools}
+          phase={call.phase}
+          error={
+            call.phase === "failed" && call.error ? (
+              <TransactionStatus status="failed" detail={call.error} className="mt-3" />
+            ) : null
+          }
+          onBack={() => {
+            call.reset();
+            setStep("form");
+          }}
+          onConfirm={(q) => {
+            if (!account || !key) return;
+            void call.run(
+              convertCall(
+                account.address,
+                from,
+                to,
+                entered,
+                minimumOut(q),
+                Math.floor(Date.now() / 1000),
+              ),
+              account.address,
+              OWNER_RULE,
+              [key],
+            );
+          }}
+        />
+      </div>
+    );
+  }
+
   if (isDesktop) {
     return (
       <SwapPanel
@@ -162,6 +209,11 @@ export function SwapForm() {
         busy={busy}
         errors={errors}
         button={convertButton}
+        slippage={slippage}
+        onSlippage={setSlippage}
+        pools={pools.data?.pools}
+        minimumOut={minimumOut}
+        history={<HistoryLink />}
       />
     );
   }
@@ -220,7 +272,27 @@ export function SwapForm() {
 
       {errors}
 
+      <details className="mb-3 rounded-card border border-line bg-card px-4 py-2 text-[13px]">
+        <summary className="cursor-pointer py-1 font-medium">
+          Details and maximum price move ({pct(slippage)})
+        </summary>
+        <SwapFigures
+          from={from}
+          to={to}
+          amountIn={entered}
+          quoted={quoted}
+          slippageBps={slippage}
+          pools={pools.data?.pools}
+        />
+        <div className="py-2">
+          <SlippagePicker bps={slippage} onChange={setSlippage} />
+        </div>
+      </details>
+
       <div className="mt-auto">{convertButton}</div>
+      <div className="mt-4">
+        <HistoryLink />
+      </div>
     </div>
   );
 }
@@ -248,6 +320,11 @@ function SwapPanel({
   busy,
   errors,
   button,
+  slippage,
+  onSlippage,
+  pools,
+  minimumOut,
+  history,
 }: {
   from: Asset;
   to: Asset;
@@ -263,8 +340,13 @@ function SwapPanel({
   busy: boolean;
   errors: React.ReactNode;
   button: React.ReactNode;
+  slippage: bigint;
+  onSlippage: (b: bigint) => void;
+  pools: Parameters<typeof SwapFigures>[0]["pools"];
+  minimumOut: (q: bigint) => bigint;
+  history: React.ReactNode;
 }) {
-  const [details, setDetails] = useState(false);
+  const [inverted, setInverted] = useState(false);
   const out = entered <= 0n ? "0" : quoted === null ? "…" : formatUsdc(quoted, 4);
   // What one of `from` buys, from the quote itself. BigInt throughout: these are base units.
   const rate = quoted !== null && entered > 0n ? (quoted * ONE) / entered : null;
@@ -317,30 +399,11 @@ function SwapPanel({
           />
         </AssetBox>
 
-        {/* Sits on the seam between the two boxes, so it reads as turning one into the other. */}
-        <div className="relative z-10 h-1.5">
-          <button
-            type="button"
-            onClick={onFlip}
-            disabled={busy}
-            aria-label={`Swap ${NAME[to]} to ${NAME[from]} instead`}
-            className="absolute left-1/2 top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-[8px] border-4 border-bg bg-card text-ink transition-colors hover:bg-pill"
-          >
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
-            </svg>
-          </button>
-        </div>
+        <Seam
+          onClick={onFlip}
+          disabled={busy}
+          label={`Swap ${NAME[to]} to ${NAME[from]} instead`}
+        />
 
         <AssetBox
           label="To"
@@ -367,52 +430,28 @@ function SwapPanel({
       {errors}
       <div className="mt-3">{button}</div>
 
-      <div className="mt-3 flex items-center justify-between gap-3 text-[12.5px] text-muted">
-        <span className="tabular-nums">
-          {rate === null
+      <DetailsLine
+        summary={
+          rate === null
             ? `${NAME[from]} to ${NAME[to]}`
-            : `1 ${NAME[from]} = ${formatUsdc(rate, 4)} ${NAME[to]}`}
-        </span>
-        <button
-          type="button"
-          aria-expanded={details}
-          onClick={() => setDetails((d) => !d)}
-          className="flex items-center gap-1 font-medium text-ink"
-        >
-          Details
-          <svg
-            aria-hidden="true"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={`transition-transform ${details ? "rotate-180" : ""}`}
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-      </div>
-      {details ? (
-        <dl className="mt-2 divide-y divide-line rounded-card border border-line bg-card text-[13px]">
-          <DetailRow term="You get at least">
-            {quoted === null ? "…" : `${formatUsdc(minimumOut(quoted), 4)} ${NAME[to]}`}
-          </DetailRow>
-          <DetailRow term="Price can move">Up to 1%, or nothing happens</DetailRow>
-          {swapRoute(from, to).length > 2 ? (
-            <DetailRow term="Route">
-              {swapRoute(from, to)
-                .map((a) => NAME[a])
-                .join(" to ")}
-            </DetailRow>
-          ) : null}
-          <DetailRow term="Priced by">Soroswap on Stellar</DetailRow>
-          <DetailRow term="Network fee">Paid by Eldia</DetailRow>
-        </dl>
-      ) : null}
+            : `1 ${NAME[from]} = ${formatUsdc(rate, 4)} ${NAME[to]}`
+        }
+      >
+        <SwapFigures
+          from={from}
+          to={to}
+          amountIn={entered}
+          quoted={quoted}
+          slippageBps={slippage}
+          pools={pools}
+          inverted={inverted}
+          onInvert={() => setInverted((v) => !v)}
+        />
+        <div className="border-t border-line py-3">
+          <SlippagePicker bps={slippage} onChange={onSlippage} />
+        </div>
+      </DetailsLine>
+      <div className="mt-4">{history}</div>
     </div>
   );
 }
@@ -457,14 +496,5 @@ function AssetSelect({
         <path d="m6 9 6 6 6-6" />
       </svg>
     </span>
-  );
-}
-
-function DetailRow({ term, children }: { term: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-      <dt className="text-muted">{term}</dt>
-      <dd className="font-medium tabular-nums text-ink">{children}</dd>
-    </div>
   );
 }

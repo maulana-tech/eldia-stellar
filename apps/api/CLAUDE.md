@@ -29,7 +29,8 @@ relayer authorising something itself:
   `update_context_rule_valid_until`), and recovery (`start_recovery`, `recover` on the account,
   `cancel` on `recovery_policy`), and Soroswap's `swap_exact_tokens_for_tokens` with one of the
   paths `swapPath` in `@eldia/stellar` gives (USDC, XLM and EURC; USDC and EURC through XLM) whose
-  `to` is a card account, and Circle's CCTP: a USDC `approve` whose spender
+  `to` is a card account, the router's `add_liquidity` and `remove_liquidity` for the two pools
+  `poolOfTokens` names (USDC/XLM, XLM/EURC) whose `to` is a card account, and Circle's CCTP: a USDC `approve` whose spender
   is the TokenMessengerMinter, and its `deposit_for_burn_with_hook` burning USDC to a chain Circle
   forwards to, with Circle's forwarding hook and no destination caller. "A card account" means its wasm hash is one of ours
   (`isCardAccount`: the current one or `card_account_wasm_previous`, since accounts keep the code
@@ -86,8 +87,37 @@ request; a recovery already started on chain keeps its wait either way. Verified
 `GET /swap/quote?from=usdc|xlm|eurc&to=...&amount=<units>` is the router's `router_get_amounts_out`
 along `swapPath(from, to)`, simulated (without `to`, USDC and XLM are each other's).
 The app sends a minimum 1% under it, so a price that moved further is refused by the router
-(`#507`), never broadcast. `GET /account/:address` includes `xlm` beside `balance`. Verified by
+(`#507`), never broadcast. The app's minimum is now the device's chosen price move (1% unless
+changed, up to 10%). `GET /account/:address` includes `xlm` beside `balance`. Verified by
 `bun run live:swap`.
+
+## Markets: pools, prices, trades
+
+`src/market.ts` reads the two Soroswap pairs' own events (`swap`, `sync`, `deposit`, `withdraw`;
+the topic is `["SoroswapPair", kind]` with the name as a **string**, not a symbol, so a symbol
+filter finds nothing) through `events()` under the key `pool:<pair>`, read again every five
+minutes, and the pure arithmetic is `src/marketRules.ts`. `sync` comes in the same transaction as
+its swap and carries the reserves after it, so a swap is priced at the state before its own
+transaction (`stateBefore`). Prices are in dollars: USDC is one, XLM is the USDC/XLM pool's, EURC
+is the XLM/EURC pool's times XLM's (that pool is small and often far from a euro). Yearly fees is
+the last seven days of fees at that pace over what the pool holds, null under an hour of events.
+
+- `GET /market/pools`: each pool's reserves, shares, price, held in dollars, volume, fees, yearly
+  fees, last trade and 24h average price, and the prices.
+- `GET /market/pools/:id/series?range=1h|4h|1d|3d|7d|30d|all`: price, volume and held per bucket.
+- `GET /market/pools/:id/activity?limit=`: the pool's latest swaps, deposits and withdrawals, by
+  anyone. `/market/pools` also gives each pool's 24h fees, the week's LP fees in each asset (the
+  fee stays in the asset that went in), every swap read, and the average price over 5m, 30m, 1h, 24h.
+- `GET /market/:market/candles?range=` and `/market/:market/trades?limit=` for `xlm` or `eurc`.
+- `GET /account/:address/market`: its pool shares and what they withdraw, its adds and
+  withdrawals, and every swap a pool paid to it.
+
+Soroswap pools are constant product: one range, the whole curve, and the fee stays in the pool,
+so there is nothing to collect. `add_liquidity` checks the minimum only on the side it trims.
+Verified by `bun run live:pools`: a share added and withdrawn back within 0.1%, a greedy minimum
+refused (`#506`), a card refused, a pool of no one's refused by the relayer, and 1 USDC put in
+alone (part swapped by `rebalanceSwap`, then what the swap paid, read from the balance, added with
+the rest) for a share worth it within 1%, no XLM left over.
 
 ## A paid API (x402)
 
@@ -204,7 +234,9 @@ it is the order, early at worst.
 
 `POST /account/:address/schedules {account, ruleId, seed, to, amount, periodSecs}` needs the
 owner's signature over `standingOrderDigest` (`ownerSigned` in `src/proof.ts`, the card-view proof
-generalised), pays the first one at once and returns it. `GET` lists orders with their latest runs
+generalised), pays the first one at once and returns it. With `startsAt` (unix ms, at most a
+year ahead, signed as `standing-order:v2`, so the server cannot move it) a later first day is kept
+as `nextAt` and nothing is paid until then (`first: null`); an order without it signs as v1, as before. `GET` lists orders with their latest runs
 and `paidCount`. `POST /account/:address/schedules/:id/stop`, signed the same way, ends one and
 wipes its seed; the app removes the card on chain first, which is what makes the key worthless.
 

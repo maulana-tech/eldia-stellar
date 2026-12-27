@@ -96,7 +96,7 @@ const store: EventStore =
     ? memoryStore()
     : sqliteStore(process.env.EVENTS_DB_PATH ?? "data/events.db");
 
-async function events(key: string, filters: rpc.Api.EventFilter[]): Promise<StoredEvent[]> {
+export async function events(key: string, filters: rpc.Api.EventFilter[]): Promise<StoredEvent[]> {
   const health = await server.getHealth();
   const latest = health.latestLedger + 1;
   const kept = store.read(key);
@@ -116,7 +116,9 @@ async function events(key: string, filters: rpc.Api.EventFilter[]): Promise<Stor
  */
 export function startIndexer(everyMs = 6 * 60 * 60_000): () => void {
   const sweep = async () => {
-    for (const account of store.keys()) await historyOf(account).catch(() => {});
+    // Pools are kept in the same file under `pool:`; `market.ts` reads those.
+    for (const account of store.keys().filter((k) => !k.startsWith("pool:")))
+      await historyOf(account).catch(() => {});
   };
   const timer = setInterval(() => void sweep(), everyMs);
   return () => clearInterval(timer);

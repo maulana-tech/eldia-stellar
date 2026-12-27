@@ -2,8 +2,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
-export type Panel = "deposit" | "withdraw" | "activity" | "safe-exit";
-const PANELS: readonly Panel[] = ["deposit", "withdraw", "activity", "safe-exit"];
+export type Panel = "deposit" | "withdraw" | "safe-exit";
+const PANELS: readonly Panel[] = ["deposit", "withdraw", "safe-exit"];
 const LEGACY_PANEL: Record<string, Panel> = {
   "add-funds": "deposit",
   "move-to-wallet": "withdraw",

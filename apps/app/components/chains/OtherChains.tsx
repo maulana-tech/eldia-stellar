@@ -72,7 +72,7 @@ export function OtherChains() {
 }
 
 /** The chain, in the badge's place in its box, as the asset is in Swap's. */
-function ChainSelect({
+export function ChainSelect({
   value,
   onChange,
   label,
@@ -388,7 +388,7 @@ function Step({ done, label, href }: { done: boolean; label: string; href?: stri
 }
 
 /** A burn on its way in, kept so that leaving the screen during Circle's wait does not lose it. */
-const PENDING_IN = "eldia.cctp-in.v1";
+export const PENDING_IN = "eldia.cctp-in.v1";
 
 /**
  * Burns USDC on the other chain from the browser's EVM wallet, with the values the forwarder

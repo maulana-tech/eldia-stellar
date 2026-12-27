@@ -39,6 +39,8 @@ export const TESTNET = {
   soroswap_router: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
   /** The router's USDC/XLM pair (factory `get_pair`): where a conversion's USDC goes. */
   soroswap_usdc_xlm_pair: "CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS",
+  /** The XLM/EURC pair: EURC's one route (`eurc-pool` keeps it near the euro's price). */
+  soroswap_xlm_eurc_pair: "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY",
 } as const;
 
 export type Deployments = { [K in keyof typeof TESTNET]: string };

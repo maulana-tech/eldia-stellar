@@ -35,3 +35,18 @@ test.each(routes)("%s renders or has a drawer, never falls through to Home", (pa
 test("a typed URL that matches nothing still lands somewhere", () => {
   expect(desktopTarget("/nope")).toBe("/home");
 });
+
+test("Fund, Swap and Other chains stand alone in the middle, nothing beside them", async () => {
+  const { centeredOnDesktop } = await import("../desktopRoutes");
+  const { asideFor } = await import("../../../components/desktop/FlowAside");
+  expect(centeredOnDesktop("/fund")).toBe(true);
+  expect(asideFor("/fund")).toBeNull();
+  expect(centeredOnDesktop("/swap")).toBe(true);
+  expect(asideFor("/swap")).toBeNull();
+  expect(centeredOnDesktop("/scheduled")).toBe(false);
+  for (const p of ["/chains"]) {
+    expect(centeredOnDesktop(p)).toBe(true);
+    expect(asideFor(p)).toBeNull();
+  }
+  expect(centeredOnDesktop("/send")).toBe(false);
+});

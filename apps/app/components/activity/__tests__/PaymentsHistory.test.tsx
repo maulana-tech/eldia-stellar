@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ActivityItem } from "../../../lib/eldia/activity";
-import { ActivityDrawer } from "../ActivityDrawer";
+import { PaymentsHistory } from "../PaymentsHistory";
 
-/** The desktop activity drawer filters the same feed as the mobile Transactions page. */
+/** Portfolio's payments filter the same feed as the phone's Transactions page. */
 
 const transactions = vi.fn();
 vi.mock("../../../hooks/useTransactions", () => ({ useTransactions: () => transactions() }));
@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 test("three tabs: all, cards, account", () => {
-  render(<ActivityDrawer open onClose={() => {}} />);
+  render(<PaymentsHistory />);
   for (const name of ["All", "Cards", "Account"]) {
     expect(screen.getByRole("button", { name })).toBeInTheDocument();
   }
@@ -39,7 +39,7 @@ test("three tabs: all, cards, account", () => {
 
 test("each tab shows only its own group", async () => {
   const user = userEvent.setup();
-  render(<ActivityDrawer open onClose={() => {}} />);
+  render(<PaymentsHistory />);
 
   expect(screen.getByText("Paid by a card")).toBeInTheDocument();
   expect(screen.getByText("Money in")).toBeInTheDocument();

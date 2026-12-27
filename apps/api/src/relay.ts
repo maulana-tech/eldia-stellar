@@ -5,6 +5,7 @@ import {
   FORWARD_HOOK,
   isStellarAddress,
   isSwapPath,
+  poolOfTokens,
 } from "@eldia/stellar";
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
 import { isCardAccount, prepare, RelayError, submit } from "./chain";
@@ -93,6 +94,15 @@ export async function checkCall(call: Call): Promise<void> {
     if (!isSwapPath(path, dep))
       throw new RelayError("the relayer pays for USDC, XLM and EURC swaps only");
     account = arg(3);
+  } else if (
+    call.contract === dep.soroswap_router &&
+    (call.fn === "add_liquidity" || call.fn === "remove_liquidity")
+  ) {
+    // A share of one of our two pools (`POOLS` in `@eldia/stellar`), paid from and to the same
+    // account: Soroswap takes both tokens, or the share, from `to`, and gives back to `to`.
+    if (!poolOfTokens(arg(0), arg(1), dep))
+      throw new RelayError("the relayer pays for the USDC/XLM and XLM/EURC pools only");
+    account = arg(call.fn === "add_liquidity" ? 6 : 5);
   } else if (ACCOUNT_FNS.has(call.fn)) account = call.contract;
   else throw new RelayError(`the relayer does not pay for ${call.fn} on ${call.contract}`);
   if (!isStellarAddress(account) || !(await isCardAccount(account))) {

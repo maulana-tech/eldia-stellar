@@ -9,6 +9,7 @@ import {
   scAddr,
   scBytes,
   swapArgs,
+  u64,
 } from "@eldia/stellar";
 import { checkCall, parseAuth, parseCall } from "../src/relay";
 
@@ -62,8 +63,40 @@ describe("checkCall: swaps", () => {
   });
   test("no other router function rides on the fee payer", async () => {
     await expect(
-      checkCall({ ...swap([dep.usdc_sac, dep.xlm_sac]), fn: "add_liquidity" }),
-    ).rejects.toThrow("does not pay for add_liquidity");
+      checkCall({ ...swap([dep.usdc_sac, dep.xlm_sac]), fn: "swap_tokens_for_exact_tokens" }),
+    ).rejects.toThrow("does not pay for swap_tokens_for_exact_tokens");
+  });
+  test("a pool share only in our two pools, and only for a card account", async () => {
+    const liquidity = (
+      fn: "add_liquidity" | "remove_liquidity",
+      a: string,
+      b: string,
+      to: string,
+    ) => ({
+      contract: dep.soroswap_router,
+      fn,
+      args:
+        fn === "add_liquidity"
+          ? [scAddr(a), scAddr(b), i128(1n), i128(1n), i128(0n), i128(0n), scAddr(to), u64(1n)]
+          : [scAddr(a), scAddr(b), i128(1n), i128(0n), i128(0n), scAddr(to), u64(1n)],
+    });
+    const refused = "USDC/XLM and XLM/EURC pools only";
+    for (const fn of ["add_liquidity", "remove_liquidity"] as const) {
+      // The direct USDC/EURC pair is someone else's, at a price nobody should trade.
+      await expect(
+        checkCall(liquidity(fn, dep.usdc_sac, dep.eurc_sac, dep.card_policy)),
+      ).rejects.toThrow(refused);
+      await expect(
+        checkCall(liquidity(fn, dep.usdc_sac, dep.recovery_policy, dep.card_policy)),
+      ).rejects.toThrow(refused);
+      // Our pool, in either order, but `to` is not a card account: refused on that, not the pool.
+      await expect(
+        checkCall(liquidity(fn, dep.xlm_sac, dep.usdc_sac, dep.card_policy)),
+      ).rejects.toThrow("not a card account");
+      await expect(
+        checkCall(liquidity(fn, dep.eurc_sac, dep.xlm_sac, dep.card_policy)),
+      ).rejects.toThrow("not a card account");
+    }
   });
 });
 

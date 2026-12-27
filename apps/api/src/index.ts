@@ -2,6 +2,7 @@ import {
   CCTP,
   formatUsdc,
   gaianDigest,
+  isPoolId,
   isStellarAddress,
   isSwapAsset,
   MERCHANTS,
@@ -42,6 +43,16 @@ import {
   verificationLink,
 } from "./gaian";
 import { kycStart, kycStatus } from "./kyc";
+import {
+  accountMarket,
+  marketCandles,
+  marketTradesView,
+  poolActivityView,
+  poolSeries,
+  poolsView,
+  startMarketIndexer,
+} from "./market";
+import { isRange } from "./marketRules";
 import { noticesFor, subscribe, unsubscribe, vapidPublicKey } from "./notices";
 import { docsHtml, openapi } from "./openapi";
 import { paid } from "./paid";
@@ -207,6 +218,42 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
     return Response.json({ from, to, amountIn: amount, amountOut: out.toString(), path });
   },
 
+  /** The Soroswap pools Eldia trades through: holdings, price, a week of volume and fees. */
+  "/market/pools": async () => Response.json(await poolsView()),
+  "/market/pools/:id/series": async (req) => {
+    const id = req.params.id;
+    const range = new URL(req.url).searchParams.get("range") ?? "7d";
+    if (!isPoolId(id)) return bad("pool is usdc-xlm or xlm-eurc", 404);
+    if (!isRange(range)) return bad("range is 1h, 4h, 1d, 3d, 7d, 30d or all");
+    return Response.json(await poolSeries(id, range));
+  },
+  "/market/pools/:id/activity": async (req) => {
+    const id = req.params.id;
+    const limit = Math.min(
+      Math.max(Number(new URL(req.url).searchParams.get("limit")) || 50, 1),
+      200,
+    );
+    if (!isPoolId(id)) return bad("pool is usdc-xlm or xlm-eurc", 404);
+    return Response.json(await poolActivityView(id, limit));
+  },
+  /** XLM or EURC in dollars: candles, and the trades of the pool that prices it. */
+  "/market/:market/candles": async (req) => {
+    const market = req.params.market;
+    const range = new URL(req.url).searchParams.get("range") ?? "1d";
+    if (market !== "xlm" && market !== "eurc") return bad("market is xlm or eurc", 404);
+    if (!isRange(range)) return bad("range is 1h, 4h, 1d, 3d, 7d, 30d or all");
+    return Response.json(await marketCandles(market, range));
+  },
+  "/market/:market/trades": async (req) => {
+    const market = req.params.market;
+    const limit = Math.min(
+      Math.max(Number(new URL(req.url).searchParams.get("limit")) || 50, 1),
+      200,
+    );
+    if (market !== "xlm" && market !== "eurc") return bad("market is xlm or eurc", 404);
+    return Response.json(await marketTradesView(market, limit));
+  },
+
   /** Paid APIs over x402 (`PAID_SERVICES`): 402 until a card's payment settles, then the answer. */
   "/x402/:id": (req) => paid(req, req.params.id ?? ""),
 
@@ -355,20 +402,25 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
       if (mismatch) return bad(mismatch);
       if (schedules.activeFor(account, ruleId).length > 0)
         return bad("that card already has one", 409);
+      const { startsAt, ...rest } = order;
+      const now = Date.now();
+      // A day chosen ahead: nothing is paid until then. A day already here or past pays now.
+      const later = startsAt !== undefined && startsAt > now;
       const s = {
         id: crypto.randomUUID(),
         address,
         account,
         ruleId,
         name: card?.name ?? "Standing order",
-        ...order,
-        nextAt: Date.now(),
+        ...rest,
+        nextAt: later ? startsAt : now,
         status: "active" as const,
-        createdAt: Date.now(),
+        createdAt: now,
       };
       schedules.insert(s, await seal(seed));
-      // The first payment now, so the owner sees it go through (or why not) before leaving.
-      const first = await runOnce(s, schedules.get(s.id)?.sealed ?? null);
+      // The first payment now, so the owner sees it go through (or why not) before leaving; or,
+      // for a later day, none yet, and the schedule says when.
+      const first = later ? null : await runOnce(s, schedules.get(s.id)?.sealed ?? null);
       const saved = schedules.get(s.id)?.schedule ?? s;
       return Response.json({ schedule: scheduleJson(saved), first });
     },
@@ -423,6 +475,13 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
       holder: kyc.name,
       ...issueCard(seed, kyc.updatedAt ?? now(), env.cardSecret),
     });
+  },
+
+  /** The account's swaps, its share of each pool, and its deposits and withdrawals. */
+  "/account/:address/market": async (req) => {
+    const address = await accountParam(req);
+    if (typeof address !== "string") return address;
+    return Response.json(await accountMarket(address));
   },
 
   "/account/:address/activity": async (req) => {
@@ -676,6 +735,7 @@ const server = Bun.serve({
 
 // Activity outlives the RPC's seven days: every account read so far is read again regularly.
 startIndexer();
+startMarketIndexer();
 startScheduler();
 
 void relayerKey().then((kp) =>

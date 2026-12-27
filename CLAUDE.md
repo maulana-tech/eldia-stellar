@@ -142,6 +142,9 @@ error names against the Rust and the deployment files.
   with a pocket that moves with the account.
 - `bun run --cwd apps/api live:swap`: Soroswap from the account, owner converts and back, card refused,
   then USDC to EURC and back through XLM, the direct pair refused.
+- `bun run --cwd apps/api live:pools`: the owner adds to the USDC/XLM pool and withdraws in two
+  halves, each back within 0.1%, then 1 USDC alone swapped in part and added, a greedy minimum and a
+  card refused, read back on the market view.
 - `bun run --cwd apps/api live:merchant-pay`: a card pays a shop in XLM in one payment, charged once.
 - `bun run --cwd apps/api live:pockets`: a card with its own balance spends only that.
 - `bun run --cwd apps/api live:anchor`: SEP-45 sign-in to the test anchor, a SEP-24 withdrawal.

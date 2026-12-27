@@ -23,11 +23,13 @@ import {
   runText,
   standingOrderRules,
 } from "../../lib/eldia/schedules";
-import { Button, Segmented } from "../ui";
+import { FIGURE, FormTabs, Seam } from "../market/FormParts";
+import { Button } from "../ui";
 import { AssetBox } from "../ui/AssetBox";
 import { Panel } from "../ui/DesktopSidebar";
 import { cleanAmount } from "../ui/Keypad";
 import { SubHeader } from "../ui/SubHeader";
+import { dayLabel, FirstDayPicker, payTimeOn } from "./FirstDayPicker";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const when = (ms: number) =>
@@ -57,7 +59,12 @@ export function ScheduledPayments() {
   const [every, setEvery] = useState<Every>("Month");
   const [step, setStep] = useState<Step>("idle");
   const [problem, setProblem] = useState<string | null>(null);
-  const [started, setStarted] = useState<{ schedule: Schedule; first: ScheduleRun } | null>(null);
+  const [started, setStarted] = useState<{
+    schedule: Schedule;
+    first: ScheduleRun | null;
+  } | null>(null);
+  /** Local midnight of the first payment's day, or null for today (paid at once). */
+  const [firstDay, setFirstDay] = useState<number | null>(null);
 
   const list = useQuery({
     queryKey: ["eldia", "schedules", account?.address ?? null],
@@ -108,6 +115,7 @@ export function ScheduledPayments() {
         to: recipient,
         amount: units,
         periodSecs,
+        ...(firstDay === null ? {} : { startsAt: payTimeOn(firstDay) }),
       },
       owner,
     );
@@ -123,6 +131,7 @@ export function ScheduledPayments() {
     setTo("");
     setAmount("");
     setName("");
+    setFirstDay(null);
   };
 
   const busy = step !== "idle" || call.busy;
@@ -137,83 +146,130 @@ export function ScheduledPayments() {
         made for that payment alone, so it can never pay anyone else or any more.
       </p>
 
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] lg:items-start">
-        <div className="flex flex-col gap-1.5">
-          <AssetBox label="To">
-            <input
-              aria-label="Recipient's Stellar address"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              placeholder="G… or C…"
-              autoComplete="off"
-              spellCheck={false}
-              className="h-10 w-full min-w-0 bg-transparent font-mono text-[14px] text-ink outline-none placeholder:text-faint"
+      <div className="flex flex-col gap-6">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+          <section className="rounded-card border border-line bg-card px-5 pb-5 pt-4">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-[14px] font-semibold">First payment</h2>
+                <p className="mt-0.5 text-[12.5px] text-muted">
+                  {firstDay === null
+                    ? "Today, as soon as you confirm"
+                    : `${dayLabel(firstDay)}, around 09:00`}
+                </p>
+              </div>
+              {firstDay !== null ? (
+                <button
+                  type="button"
+                  onClick={() => setFirstDay(null)}
+                  className="h-8 shrink-0 rounded-[8px] border border-line px-2.5 text-[12.5px] font-semibold text-ink hover:bg-pill"
+                >
+                  Today
+                </button>
+              ) : null}
+            </div>
+            <FirstDayPicker
+              value={firstDay}
+              onChange={setFirstDay}
+              periodSecs={EVERY_SECS[every]}
             />
-          </AssetBox>
-          {to.trim() && !toOk ? (
-            <p className="px-1 text-[12.5px] text-bad">That is not a Stellar address.</p>
-          ) : own ? (
-            <p className="px-1 text-[12.5px] text-bad">That is this account.</p>
-          ) : null}
-          <AssetBox label="Amount" token="USDC">
-            <input
-              aria-label="Amount in USDC"
-              value={amount}
-              onChange={(e) => setAmount(cleanAmount(e.target.value))}
-              placeholder="0"
-              inputMode="decimal"
-              autoComplete="off"
-              className="h-10 w-full min-w-0 bg-transparent text-[28px] font-semibold tabular-nums text-ink outline-none placeholder:text-faint"
-            />
-          </AssetBox>
-          <AssetBox
-            label="Every"
-            footer={
-              <input
-                aria-label="What it is for"
-                value={name}
-                maxLength={20}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="What it is for, for example Rent"
-                className="h-10 w-full min-w-0 rounded-[8px] border border-line bg-card px-3 text-[14px] text-ink outline-none placeholder:text-faint focus:border-ink"
-              />
-            }
-          >
-            <Segmented
-              options={EVERY}
+          </section>
+          <div className="flex flex-col gap-1.5">
+            <FormTabs
+              label="How often"
               value={every}
               onChange={setEvery}
-              label="How often"
-              variant="period"
-              fluid={false}
+              options={EVERY.map((e) => [e, `Every ${e.toLowerCase()}`] as const)}
             />
-          </AssetBox>
-
-          {units > 0n && toOk && !own ? (
-            <p className="mt-2 px-1 text-[12.5px] leading-snug text-muted">
-              The first {formatUsdc(units)} USDC goes now, then {everyLabel(EVERY_SECS[every])}. The
-              card can pay {short(to.trim())} that much once a period and nothing else: the network
-              refuses anything more. You confirm twice, to make the card and to hand it to Eldia.
-            </p>
-          ) : null}
-
-          <div className="mt-3">
-            <Button disabled={!ready || busy} onClick={submit}>
-              {step === "issuing"
-                ? "Making the card…"
-                : step === "starting"
-                  ? "Paying the first one…"
-                  : "Start"}
-            </Button>
+            <div className="mt-2.5 flex flex-col">
+              <AssetBox
+                label="You pay"
+                token="USDC"
+                footer={
+                  <div className="flex items-center justify-between gap-3 text-[12.5px] text-muted">
+                    <span className="tabular-nums">
+                      {account
+                        ? `${formatUsdc(BigInt(account.balance.units))} USDC in your account`
+                        : "…"}
+                    </span>
+                    <span>{everyLabel(EVERY_SECS[every])}</span>
+                  </div>
+                }
+              >
+                <input
+                  aria-label="Amount in USDC"
+                  value={amount}
+                  onChange={(e) => setAmount(cleanAmount(e.target.value))}
+                  placeholder="0"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  className={FIGURE}
+                />
+              </AssetBox>
+              <Seam icon="down" label="Goes to" />
+              <AssetBox
+                label="To"
+                footer={
+                  <label className="flex items-center gap-3 border-t border-line pt-3 text-[12.5px] text-muted">
+                    <span className="shrink-0">For</span>
+                    <input
+                      aria-label="What it is for"
+                      value={name}
+                      maxLength={20}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Rent, school, a monthly allowance"
+                      className="h-8 w-full min-w-0 bg-transparent text-[14px] font-medium text-ink outline-none placeholder:font-normal placeholder:text-faint"
+                    />
+                  </label>
+                }
+              >
+                <input
+                  aria-label="Recipient's Stellar address"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                  placeholder="G… or C… address"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-10 w-full min-w-0 bg-transparent font-mono text-[15px] text-ink outline-none placeholder:font-sans placeholder:text-faint"
+                />
+              </AssetBox>
+            </div>
+            {to.trim() && !toOk ? (
+              <p className="px-1 text-[12.5px] text-bad">That is not a Stellar address.</p>
+            ) : own ? (
+              <p className="px-1 text-[12.5px] text-bad">That is this account.</p>
+            ) : null}
+            <div className="mt-3">
+              <Button disabled={!ready || busy} onClick={submit}>
+                {step === "issuing"
+                  ? "Making the card…"
+                  : step === "starting"
+                    ? firstDay === null
+                      ? "Paying the first one…"
+                      : "Setting it up…"
+                    : units > 0n
+                      ? `Start ${formatUsdc(units)} USDC ${everyLabel(EVERY_SECS[every])}`
+                      : "Start"}
+              </Button>
+            </div>
+            {units > 0n && toOk && !own ? (
+              <p className="mt-2 px-1 text-[12.5px] leading-snug text-muted">
+                The first {formatUsdc(units)} USDC goes{" "}
+                {firstDay === null ? "now" : `on ${dayLabel(firstDay)}`}, then{" "}
+                {everyLabel(EVERY_SECS[every])}. The card can pay {short(to.trim())} that much once
+                a period and nothing else: the network refuses anything more. You confirm twice, to
+                make the card and to hand it to Eldia.
+              </p>
+            ) : null}
+            {call.error && step === "idle" ? (
+              <p className="mt-2 px-1 text-[12.5px] text-bad">{call.error}</p>
+            ) : null}
+            {problem ? <p className="mt-2 px-1 text-[12.5px] text-bad">{problem}</p> : null}
+            {started ? <Started value={started} /> : null}
           </div>
-          {call.error && step === "idle" ? (
-            <p className="mt-2 px-1 text-[12.5px] text-bad">{call.error}</p>
-          ) : null}
-          {problem ? <p className="mt-2 px-1 text-[12.5px] text-bad">{problem}</p> : null}
-          {started ? <Started value={started} /> : null}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <Panel eyebrow="Scheduled" sub="Each one, when it pays next, and what happened last">
             {list.isLoading ? (
               <p className="px-5 py-6 text-[13px] text-muted">Reading…</p>
@@ -263,30 +319,36 @@ export function ScheduledPayments() {
   );
 }
 
-function Started({ value }: { value: { schedule: Schedule; first: ScheduleRun } }) {
+function Started({ value }: { value: { schedule: Schedule; first: ScheduleRun | null } }) {
   const { schedule: s, first } = value;
   return (
     <div className="mt-3 rounded-card border border-line bg-card px-4 py-3 text-[13px]">
       <p className="font-medium text-ink">
         {s.name}: {formatUsdc(BigInt(s.amount))} USDC {everyLabel(s.periodSecs)}
       </p>
-      <p className={`mt-1 ${first.ok ? "text-ok" : "text-bad"}`}>
-        {first.ok ? "The first payment went through." : runText(first)}
-        {first.txHash ? (
-          <>
-            {" "}
-            <a
-              href={explorerTx(first.txHash)}
-              target="_blank"
-              rel="noreferrer"
-              className="underline"
-            >
-              See it on Stellar
-            </a>
-          </>
-        ) : null}
+      {first === null ? (
+        <p className="mt-1 text-muted">Set up. Nothing is paid until the first day.</p>
+      ) : (
+        <p className={`mt-1 ${first.ok ? "text-ok" : "text-bad"}`}>
+          {first.ok ? "The first payment went through." : runText(first)}
+          {first.txHash ? (
+            <>
+              {" "}
+              <a
+                href={explorerTx(first.txHash)}
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                See it on Stellar
+              </a>
+            </>
+          ) : null}
+        </p>
+      )}
+      <p className="mt-1 text-muted">
+        {first === null ? "First" : "Next"}: {when(s.nextAt)}
       </p>
-      <p className="mt-1 text-muted">Next: {when(s.nextAt)}</p>
     </div>
   );
 }

@@ -84,6 +84,17 @@ describe("the request body", () => {
     expect(parseOrder({ ...body, to: "nobody" }, A)).toContain("to");
     expect(parseOrder({ ...body, seed: "ab" }, A)).toContain("seed");
   });
+  test("a first day ahead is kept; none means now; a year out or a word is refused", () => {
+    const now = 1_800_000_000_000;
+    const ahead = parseOrder({ ...body, startsAt: now + 3 * 86_400_000 }, A, now);
+    if (typeof ahead === "string") throw new Error(ahead);
+    expect(ahead.order.startsAt).toBe(now + 3 * 86_400_000);
+    const plain = parseOrder(body, A, now);
+    if (typeof plain === "string") throw new Error(plain);
+    expect("startsAt" in plain.order).toBe(false);
+    expect(parseOrder({ ...body, startsAt: now + 400 * 86_400_000 }, A, now)).toContain("year");
+    expect(parseOrder({ ...body, startsAt: "tomorrow" }, A, now)).toContain("startsAt");
+  });
 });
 
 describe("sealing the card key", () => {

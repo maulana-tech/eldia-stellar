@@ -339,9 +339,11 @@ export async function startSchedule(
     to: string;
     amount: bigint;
     periodSecs: number;
+    /** Unix ms of the first payment, for a day after today; left out, the first is paid now. */
+    startsAt?: number;
   },
   owner: SigningKey,
-): Promise<Result<{ schedule: Schedule; first: ScheduleRun }>> {
+): Promise<Result<{ schedule: Schedule; first: ScheduleRun | null }>> {
   let headers: Record<string, string>;
   try {
     headers = await signedBy(owner, (at) =>
@@ -354,6 +356,7 @@ export async function startSchedule(
         to: o.to,
         amount: o.amount,
         periodSecs: o.periodSecs,
+        ...(o.startsAt === undefined ? {} : { startsAt: o.startsAt }),
         at,
       }),
     );
@@ -367,6 +370,7 @@ export async function startSchedule(
     to: o.to,
     amount: o.amount.toString(),
     periodSecs: o.periodSecs,
+    ...(o.startsAt === undefined ? {} : { startsAt: o.startsAt }),
   });
   return request(`/account/${address}/schedules`, {
     ...init,

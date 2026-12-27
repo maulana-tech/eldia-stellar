@@ -153,6 +153,50 @@ export const swapArgs = (
 ) => [i128(amountIn), i128(minOut), scVec(path.map(scAddr)), scAddr(to), u64(deadline)];
 
 /**
+ * Soroswap's `add_liquidity(token_a, token_b, a_desired, b_desired, a_min, b_min, to, deadline)`:
+ * takes up to the desired amounts from `to` at the pool's price, at least the minimums, and gives
+ * `to` the share.
+ */
+export const addLiquidityArgs = (
+  tokenA: string,
+  tokenB: string,
+  amountA: bigint,
+  amountB: bigint,
+  minA: bigint,
+  minB: bigint,
+  to: string,
+  deadline: bigint,
+) => [
+  scAddr(tokenA),
+  scAddr(tokenB),
+  i128(amountA),
+  i128(amountB),
+  i128(minA),
+  i128(minB),
+  scAddr(to),
+  u64(deadline),
+];
+
+/** `remove_liquidity(token_a, token_b, liquidity, a_min, b_min, to, deadline)`: the share back to both tokens. */
+export const removeLiquidityArgs = (
+  tokenA: string,
+  tokenB: string,
+  shares: bigint,
+  minA: bigint,
+  minB: bigint,
+  to: string,
+  deadline: bigint,
+) => [
+  scAddr(tokenA),
+  scAddr(tokenB),
+  i128(shares),
+  i128(minA),
+  i128(minB),
+  scAddr(to),
+  u64(deadline),
+];
+
+/**
  * `merchant_pay.pay(from, merchant, amount, min_out, deadline)`: pays `amount` USDC from `from`,
  * and the merchant receives at least `minOut` of the asset it settles in.
  */

@@ -34,7 +34,7 @@ of them reach a phone. Three radii only (the figure tiles' 28px aside): 8px for 
 (`rounded-card`) for a surface, 16px (`rounded-t-sheet`) for a sheet. `rounded-full` is for shapes
 that are round in fact: a switch, an avatar, a status dot, a progress bar. The card artwork
 (`CardArtwork`, the card folder) is the one exception and keeps its finish. Desktop is a sidebar of
-places (Overview, Activity, Swap, Scheduled, Other chains, Cards, Agents, Agent map, Get paid, Report, Trusted contacts, Settings) beside the page,
+places (Overview, Scheduled, Other chains; Markets: Trade, Swap, Pools, Portfolio, Fund; Cards, Agents, Agent map, Get paid, Report, Trusted contacts, Settings) beside the page,
 with a card search on top; it folds to a rail of icons from the top bar's first button
 (`eldia.sidebar.v1`). Swap and Other chains are the actions listed there, Lana's choice; the others (Send,
 Add money, New card) sit on the page, not in the sidebar. **Every signed-in page is
@@ -78,7 +78,11 @@ Routes:
 | `/contacts`                               | trusted contacts: name three, choose the wait, hand over their links                     |
 | `/guard`                                  | **a trusted contact's screen**, outside `AuthGate`: agree to a recovery                  |
 | `/recover`                                | **lost device**, outside `AuthGate`: ask the contacts, wait, sign in                     |
-| `/swap`                                   | USDC, XLM and EURC through Soroswap (EURC through XLM), owner only, 1% minimum           |
+| `/swap`                                   | USDC, XLM and EURC through Soroswap (EURC through XLM), owner only, a review             |
+| `/trade`                                  | XLM/USD and EURC/USD: a chart from the pools' events, buy or sell, the market's trades   |
+| `/pools`, `/pools/[id]`                   | the two Soroswap pools: held, volume, fees; add to a share or withdraw part of it        |
+| `/portfolio`                              | the account in dollars: assets, pocket money, pool shares, its whole history, CSV        |
+| `/fund`                                   | Shield's Fund page: USDC from another chain to Stellar, then every other way in          |
 | `/request`                                | **get paid**: an amount and a note become a code; watches transfer events for it         |
 | `/scheduled`                              | standing orders: the same amount to one person every day, week or month, paid by the API |
 | `/pay`                                    | **a payment request opened**, outside `AuthGate`: pay with a held card or the account    |
@@ -177,6 +181,50 @@ limit left and what the card's account holds, which for a pocket card is its own
 `PocketMoney` moves money in and back; `/cards/new` makes the pocket (or reuses an empty one),
 funds it, then issues the card there.
 
+## Markets
+
+`components/market/`, read from the API's `/market/*` (`lib/eldia/market.ts`). The maximum price
+move is one setting for the device (`useSlippage`, `eldia.slippage.v1`, 1% unless changed, at most
+10%), used by Trade, Swap and the pools. Trade and Swap end in `SwapReview`, which reads the price
+again and gives it 30 seconds. Adding to a pool takes both assets at the pool's price, so typing
+one fills in the other (`pairedAmount`). Only the owner rule signs these; a card is refused.
+The pool page follows Shield's: a bar of figures, the chart, what the pool holds of each asset, the
+form, its details (average price over 5m to 24h, LP fees), and the pool's activity by anyone.
+**The account's own history is in one place, Portfolio**, Lana's choice, in two tabs: Payments
+(`PaymentsHistory`, once Home's Activity drawer; `/transactions` and `?panel=activity` on desktop
+land there) and Swaps and pools: every swap, buy and sell, and every deposit into or withdrawal from a pool, newest first, filtered All / Swaps / Pools, with a CSV in
+full base units. Trade, Swap and a pool keep no list of their own and link there (`HistoryLink`). The
+pool's form (`PositionForm`) has Shield's four tabs as Soroswap allows them: New position and Increase add
+both assets (one share per account, so a new one adds to it), Decrease withdraws, and Rebalance
+puts in one asset alone: `rebalanceSwap` gives the part to swap first, and then what the swap
+paid, read back from the balance, goes in with the rest. Two signed calls; if the second fails,
+the screen says the swap went through. On the pool page the price is a smooth area, as on Shield
+(candles stay on Trade); its Depth tab (`DepthChart`, `depthAt`) shows what it takes to move the
+price either way, from the reserves; and the add form has Full range and Custom: Custom opens Shield's
+range panel filled in as a Soroswap pool is (0 to no limit, the same liquidity everywhere) and says
+why no other range can be set; the deposit is full range either way.
+Trade follows Shield's: a pair button with a Switch pair list, the day's figures, a taller chart
+(420px, Reset view), everyone's trades as direction and price per asset, and beside them the order
+panel (Buy and Sell in green and red, the market's asset on top, USDC under it with 25/50/75/Max,
+the figures always shown, the price move behind its button) over the account's two balances.
+Every form there is Swap's form, from `components/market/FormParts.tsx` (which Swap itself uses):
+two tinted boxes with a button on the seam, the 32px figure, the action, then the rate and Details.
+Charts are TradingView's Lightweight Charts (`MarketChart`, Apache 2.0; its corner mark is the
+attribution its licence asks for, so it stays on). Prices are candles (open, high, low, close, the
+volume under them), green up and red down, drag to scroll and wheel or pinch to zoom; a pool
+holding under $50,000 shows no yearly fees (`yearlyFees`), since a few trades there read as
+thousands of percent.
+
+## Fund
+
+`/fund` (`components/fund/FundScreen.tsx`), Shield's "Fund Your Wallet" for Stellar: You send (USDC
+on a CCTP chain, from the browser's EVM wallet) becomes You receive (USDC in this account), then the
+other ways in. The burn is `burnToStellar` as in Other chains and kept under the same
+`eldia.cctp-in.v1`, so either screen picks up a wait the other started. On desktop it stands alone
+in the middle at 600px, as Shield's does (`centeredOnDesktop`), Lana's choice: no column beside it.
+Swap, Other chains and Scheduled stand the same way, each with the account's two figure tiles
+(`AccountFigures`, once the side column's top) above the page so it does not float in an empty one.
+
 ## Paying a shop in another asset
 
 `paymentCall` in `lib/eldia/cards.ts`: a shop whose `settles` is `xlm` gets `merchant_pay.pay` with
@@ -212,10 +260,12 @@ phone a flat `Card`. Verified on the test anchor by `e2e/deposit.live.spec.ts` a
 payments in More on a phone). Start makes a card with `standingOrderRules` (`lib/eldia/schedules.ts`:
 that recipient alone, the amount per payment and per period, no approvers) and hands its seed to the
 API with `startSchedule`, signed over `standingOrderDigest`, so the owner confirms twice. The API pays
-the first one at once. If the API turns it away, the card made for it is removed again. Stop removes
+the first one at once, or on the day chosen on the calendar (`FirstDayPicker`: no day before today,
+the days it pays again marked; a later day is sent as `startsAt`, 09:00 local). If the API turns it away, the card made for it is removed again. Stop removes
 the card on chain first, then `stopSchedule`: once the card is gone the key the API kept signs for
 nothing, whatever the server does. A standing order's card also shows in `/cards`; freezing it there
-pauses the order. The form is Swap's tinted boxes on both sizes, the orders beside it on desktop.
+pauses the order. On desktop it is two columns, Lana's choice: the calendar of the first day beside
+the form (Swap's tinted boxes), then the orders beside how it pays.
 
 ## Daily agent spending
 

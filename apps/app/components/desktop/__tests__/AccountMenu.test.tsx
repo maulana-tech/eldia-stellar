@@ -4,14 +4,10 @@ import { ToastProvider } from "../../../providers/ToastProvider";
 import { AccountMenu } from "../AccountMenu";
 
 const push = vi.fn();
-const openPanel = vi.fn();
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
   usePathname: () => "/home",
   useSearchParams: () => new URLSearchParams(""),
-}));
-vi.mock("../../../hooks/usePanel", () => ({
-  usePanel: () => ({ panel: null, open: openPanel, close: vi.fn() }),
 }));
 const useWallet = vi.fn();
 vi.mock("../../../hooks/useWallet", () => ({ useWallet: () => useWallet() }));
@@ -64,11 +60,11 @@ test("avatar toggles the dropdown, and it offers no setting nothing acts on", as
   expect(screen.queryByText(/reinvest|yield|APY/i)).toBeNull();
 });
 
-test("Activity row opens the activity panel; copy pill writes the address and shows 'Copied'", async () => {
+test("Activity row opens the history on Portfolio; copy pill writes the address and shows 'Copied'", async () => {
   const user = open();
   await user.click(screen.getByRole("button", { name: "Account" }));
   await user.click(screen.getByRole("menuitem", { name: /activity/i }));
-  expect(openPanel).toHaveBeenCalledWith("activity");
+  expect(push).toHaveBeenCalledWith("/portfolio?history=payments");
   // reopen (Activity click closed it) and copy
   await user.click(screen.getByRole("button", { name: "Account" }));
   await user.click(screen.getByRole("button", { name: "Copy address" }));

@@ -62,12 +62,9 @@ test("desktop chrome present: the desktop nav renders alongside the mobile botto
   const desktop = within(screen.getByRole("navigation", { name: "Primary" }));
   expect(desktop.getByRole("link", { name: "Overview" })).toHaveAttribute("href", "/home");
   expect(desktop.getByRole("link", { name: "Cards" })).toHaveAttribute("href", "/cards");
-  // Activity is a drawer on desktop by design, so the link addresses the drawer's own URL rather
-  // than /transactions, which the (flow) layout would bounce straight back to /home.
-  expect(desktop.getByRole("link", { name: "Activity" })).toHaveAttribute(
-    "href",
-    "/home?panel=activity",
-  );
+  // The account's history is on Portfolio, Lana's choice, so there is no Activity entry.
+  expect(desktop.queryByRole("link", { name: "Activity" })).toBeNull();
+  expect(desktop.getByRole("link", { name: "Portfolio" })).toHaveAttribute("href", "/portfolio");
 });
 
 test("the desktop nav marks the current route, and only it", () => {
@@ -83,16 +80,16 @@ test("the desktop nav marks the current route, and only it", () => {
   expect(desktop.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
 });
 
-test("with the activity drawer open, the sidebar marks Activity rather than Overview", () => {
+test("on Portfolio the sidebar marks Portfolio, not Overview", () => {
   useWallet.mockReturnValue({ isConnected: true, hydrated: true });
-  search = "panel=activity";
+  pathname = "/portfolio";
   render(
     <AppLayout>
-      <p>home body</p>
+      <p>portfolio body</p>
     </AppLayout>,
   );
   const desktop = within(screen.getByRole("navigation", { name: "Primary" }));
-  expect(desktop.getByRole("link", { name: "Activity" })).toHaveAttribute("aria-current", "page");
+  expect(desktop.getByRole("link", { name: "Portfolio" })).toHaveAttribute("aria-current", "page");
   expect(desktop.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current");
 });
 
