@@ -38,10 +38,9 @@ ReachSection       pinned while it scrolls through 8 places in a curved WebGL ca
 FeaturesSection    four columns, hairline rule, icon card each
 MoreSection        what else the account does (MORE): sticky heading, numbered hairline rows
 StartSection       "How it works": three steps on testnet (STEPS), and the button to the app
-InsightsSection    three stat cards over video
+InsightsSection    "The short version": three stat tiles on a 2x2 grid (`ui/fluid-expanding-grid.tsx`), one takes its row when pressed
 AgentSection       an AI agent paying per request (x402): plays once in view, "Run it again"
-ClosingSection
-Footer
+ClosingFooter      the FAQ as a split panel (`ui/split-faq.tsx`): numbered questions, the open one's picture beside it (hidden on a phone), then the closing card and the footer
 ```
 
 ## Copy
@@ -77,8 +76,8 @@ tab. The footer's GitHub link appears only when `NEXT_PUBLIC_REPO_URL` is set.
 
 ## Things that will bite you
 
-**Assets are remote and hardcoded.** Hero imagery comes from a Higgs CDN and the
-stat cards pull three CloudFront MP4s. There is no local fallback: offline, or
+**Assets are remote and hardcoded.** Hero imagery comes from a Higgs CDN. (The stat
+cards and the FAQ use pictures from `public/` only.) There is no local fallback: offline, or
 the day those URLs move, those sections render empty. Everything under `public/`
 is ours and safe.
 

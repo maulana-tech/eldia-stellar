@@ -1,49 +1,64 @@
-import gsap from "gsap";
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
 import { APP_URL, REPO_URL } from "../app-url";
 import { useT } from "../i18n";
+import { SplitFaq, type SplitFaqItem } from "./ui/split-faq";
 
-const FAQS: { question: string; answer: string }[] = [
+/** Each question with the landing picture shown beside it while it is open. */
+const FAQS: SplitFaqItem[] = [
   {
     question: "What do I need to get started?",
     answer:
       "A browser, or the Stellar wallet you already use. You open an account, add test money from inside the app, and issue your first card in a couple of minutes.",
+    image: "/hero-sky.webp",
+    fit: "cover",
   },
   {
     question: "Is this real money?",
     answer:
       "Not yet. Eldia runs on Stellar testnet, where every token is a test token and free. The rules are checked exactly the way they would be with real USDC.",
+    image: "/network-sky.webp",
+    fit: "contain",
   },
   {
     question: "Can I use the Stellar wallet I already have?",
     answer:
       "Yes. Freighter, xBull, Lobstr, Hana, Rabet and Albedo can open and own the account. Your wallet signs each payment, and the same wallet opens the same account in any browser.",
+    image: "/profile-sky.webp",
+    fit: "contain",
   },
   {
     question: "Does the person I give a card to need an account?",
     answer:
       "No. They open the card from a link or a QR code on their own phone and pay. Nothing to install, nothing to sign up for.",
+    image: "/hand-phone.webp",
+    fit: "cover",
   },
   {
     question: "Who decides what a card can pay for?",
     answer:
       "You do. Pick a limit, how often it resets, the shops or kinds of shop, an end date, and an amount above which you approve each payment.",
+    image: "/hero-sky-rules.webp",
+    fit: "cover",
   },
   {
     question: "What happens when a card tries to break its rules?",
     answer:
       "The payment is refused before any money moves, and the card is told why. Not by our app: the network checks every payment against the card's rules.",
+    image: "/shield-sky.webp",
+    fit: "contain",
   },
   {
     question: "What if a card is lost?",
     answer:
       "Freeze it or remove it from your account, from any device, and it stops working at once. The rest of your money is never reachable from a card.",
+    image: "/lock-sky.webp",
+    fit: "contain",
   },
   {
     question: "What if I lose my phone?",
     answer:
       "Name a few people you trust beforehand. If you lose your phone, enough of them agree, a wait begins that you can stop, and then your new phone owns the account.",
+    image: "/profile-sky.webp",
+    fit: "contain",
   },
 ];
 
@@ -65,43 +80,15 @@ const FOOTER_LINKS: { heading: string; items: { label: string; href: string }[] 
   },
 ];
 
-/**
- * The answer only exists while its question is open, so the reveal runs on mount
- * rather than on a class toggle. GSAP animates to `height: "auto"`, which CSS
- * transitions still cannot do without a hardcoded pixel height.
- */
-function FaqAnswer({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const tween = gsap.fromTo(
-      el,
-      { height: 0, opacity: 0 },
-      { height: "auto", opacity: 1, duration: 0.4, ease: "power2.out" },
-    );
-    return () => {
-      tween.kill();
-    };
-  }, []);
-
-  return (
-    <div ref={ref} className="overflow-hidden">
-      <p className="mt-3 text-[0.9rem] leading-[1.6] text-[#666]">{children}</p>
-    </div>
-  );
-}
-
 export function ClosingFooter({ faqId }: { faqId?: string }) {
   const t = useT();
-  const [activeIndex, setActiveIndex] = useState<number | null>(0);
 
   return (
     <div className="bg-white text-[#18161B]">
-      <main className="mx-auto w-full max-w-[1100px] px-5 py-[60px] md:py-20">
-        <div className="grid grid-cols-1 items-stretch gap-[60px] md:grid-cols-[1.6fr_1fr] md:gap-[30px]">
+      <main className="mx-auto w-full max-w-[1200px] px-5 py-[60px] md:py-20">
+        <SplitFaq items={FAQS} eyebrow="FAQ" id={faqId} t={t} />
+
+        <div className="mt-16 md:mt-24">
           <div
             className="cc-animated-gradient flex flex-col items-center justify-center rounded-[24px] px-6 py-14 text-center text-white sm:px-10 sm:py-20"
             style={{ boxShadow: "0 10px 30px rgba(0, 0, 0, 0.05)" }}
@@ -132,38 +119,6 @@ export function ClosingFooter({ faqId }: { faqId?: string }) {
             >
               {t("Get Eldia Card")}
             </a>
-          </div>
-
-          <div id={faqId} className="flex scroll-mt-24 flex-col justify-center gap-3">
-            {FAQS.map((faq, index) => {
-              const isActive = activeIndex === index;
-              return (
-                <button
-                  type="button"
-                  key={faq.question}
-                  onClick={() => setActiveIndex(isActive ? null : index)}
-                  className={`cursor-pointer rounded-[10px] border bg-white px-5 py-[18px] text-left transition-all duration-200 ${
-                    isActive ? "border-[#eaeaea]" : "border-[#f0f0f0] hover:border-[#eaeaea]"
-                  }`}
-                  style={{
-                    boxShadow: isActive
-                      ? "0 4px 12px rgba(0,0,0,0.04)"
-                      : "0 2px 8px rgba(0,0,0,0.02)",
-                  }}
-                  aria-expanded={isActive}
-                >
-                  <div className="flex items-center justify-between gap-3 text-[0.9rem] font-normal text-[#18161B]">
-                    <span>{t(faq.question)}</span>
-                    {isActive ? (
-                      <ChevronUp size={20} className="shrink-0" />
-                    ) : (
-                      <ChevronDown size={20} className="shrink-0" />
-                    )}
-                  </div>
-                  {isActive && <FaqAnswer>{t(faq.answer)}</FaqAnswer>}
-                </button>
-              );
-            })}
           </div>
         </div>
       </main>
