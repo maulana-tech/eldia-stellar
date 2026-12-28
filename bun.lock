@@ -123,6 +123,8 @@
         "@anthropic-ai/sdk": "^1.25.0",
         "@eldia/stellar": "workspace:*",
         "@stellar/stellar-sdk": "^17.5.0",
+        "@x402/core": "2.35.0",
+        "@x402/stellar": "2.35.0",
       },
       "devDependencies": {
         "@eldia/tsconfig": "workspace:*",
@@ -1062,6 +1064,10 @@
     "@walletconnect/window-getters": ["@walletconnect/window-getters@1.0.1", "", { "dependencies": { "tslib": "1.14.1" } }, "sha512-vHp+HqzGxORPAN8gY03qnbTMnhqIwjeRJNOMOAzePRg4xVEEE2WvYsI9G2NMjOknA8hnuYbU3/hwLcKbjhc8+Q=="],
 
     "@walletconnect/window-metadata": ["@walletconnect/window-metadata@1.0.1", "", { "dependencies": { "@walletconnect/window-getters": "^1.0.1", "tslib": "1.14.1" } }, "sha512-9koTqyGrM2cqFRW517BPY/iEtUDx2r1+Pwwu5m7sJ7ka79wi3EyqhqcICk/yDmv6jAS1rjKgTKXlEhanYjijcA=="],
+
+    "@x402/core": ["@x402/core@2.35.0", "", { "dependencies": { "zod": "^4.6.6" } }, "sha512-fvA+vvC+1d5cFoWyq8L0ZFe7iO/jjsqC39u7oLRN2MXDVggoCzi1kOaKaMvjFMXUcxfctnqJb3LgwD4nblttCw=="],
+
+    "@x402/stellar": ["@x402/stellar@2.35.0", "", { "dependencies": { "@stellar/stellar-sdk": "^17.4.0", "@x402/core": "~2.35.0" } }, "sha512-q8S/wSXKZWIFSuXlFwlbufN4fs97bUFAi3ndosPBe6kc70s6yMyZFnJgCVoHeqiPDAOffccdkIgJB8TzeqKksA=="],
 
     "abitype": ["abitype@1.2.3", "", { "peerDependencies": { "typescript": ">=5.0.4", "zod": "^3.22.0 || ^4.0.0" }, "optionalPeers": ["typescript", "zod"] }, "sha512-Ofer5QUnuUdTFsBRwARMoWKOH1ND5ehwYhJ3OJ/BQO+StkwQjHw0XyVh4vDttzHB7QOFhPHa/o413PJ82gU/Tg=="],
 

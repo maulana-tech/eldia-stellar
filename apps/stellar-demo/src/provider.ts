@@ -88,6 +88,9 @@ export async function paidIn(hash: string): Promise<bigint> {
 export function startProvider(port = Number(process.env.PROVIDER_PORT ?? 3009)) {
   return Bun.serve({
     port,
+    // A facilitator's settle waits for the network, which can pass Bun's default 10 s; a request
+    // cut off then is retried by the client with the same payment, already used.
+    idleTimeout: 120,
     async fetch(req) {
       const url = new URL(req.url);
       if (url.pathname !== "/quote") return new Response("not found", { status: 404 });

@@ -3,7 +3,7 @@
 //   CARD_LINK='https://…/hold#C…' bun run --cwd apps/stellar-demo agent-llm "What is XLM worth, and what does my account hold?"
 //
 // The model is Claude by default (`ant auth login`, or ANTHROPIC_API_KEY), or bring your own key
-// for any OpenAI-compatible endpoint: LLM_PROVIDER=gemini|groq|openrouter|ollama|openai (or
+// for any OpenAI-compatible endpoint: LLM_PROVIDER=gemini|groq|openrouter|featherless|ollama|openai (or
 // LLM_BASE_URL), LLM_MODEL and LLM_API_KEY. The script holds only the card key from the
 // link, never the account's. The model sees the list of paid APIs (`PAID_SERVICES`, served by the API
 // over x402 v2) and calls `buy_answer` for the ones it needs. Each purchase is a USDC payment the
@@ -136,6 +136,7 @@ const PRESETS: Record<string, string> = {
   openrouter: "https://openrouter.ai/api/v1",
   ollama: "http://localhost:11434/v1",
   openai: "https://api.openai.com/v1",
+  featherless: "https://api.featherless.ai/v1",
 };
 const provider = (
   process.env.LLM_PROVIDER ?? (process.env.LLM_BASE_URL ? "custom" : "anthropic")
@@ -252,5 +253,7 @@ const who =
   provider === "anthropic" ? "Claude" : `${provider} ${process.env.LLM_MODEL ?? ""}`.trim();
 console.log(`agent (${who}) on card ${card.ruleId} of ${account}\nquestion: ${question}\n`);
 const text = provider === "anthropic" ? await withClaude() : await withChat();
-console.log(`\n${text}\n\nspent ${formatUsdc(spent)} USDC: ${paid} paid, ${purchases - paid} not`);
+console.log(
+  `\n${text.trim()}\n\nspent ${formatUsdc(spent)} USDC: ${paid} paid, ${purchases - paid} not`,
+);
 process.exit(0);

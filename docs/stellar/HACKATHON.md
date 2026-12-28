@@ -133,6 +133,11 @@ hashes to the hash above.
   publishes `card_spent` on each payment. An OpenZeppelin API key would not change it if their
   facilitator runs the same checks (not verified). Not shipped: a facilitator that cannot settle a
   card payment is no use here.
+  **Settled 2026-12-28 by the reference code self-hosted with two changes**
+  (`apps/stellar-demo/src/facilitator.ts`): the fee ceiling at 1,000,000 stroops, and events from
+  `card_policy` and `card_policy_previous` set aside before `validateSimulationEvents` runs.
+  `FACILITATOR_URL=http://localhost:4021 bun run --cwd apps/api live:x402`: all passed, four card
+  payments verified and settled by `ExactStellarScheme`.
 - QR format: our own `/pay#` link, not SEP-7, because SEP-7 assumes a classic account.
 - A browser passkey signature through `verifier_webauthn`: checked by `e2e/passkey.live.spec.ts`.
 - [VERIFY] Gaian sandbox for Stellar.

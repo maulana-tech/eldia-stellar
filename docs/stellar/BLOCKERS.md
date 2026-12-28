@@ -6,16 +6,19 @@ dari 11 tes browser lolos. Yang gagal satu saja, setor dari bank, dan sebabnya a
 
 ## Ringkasan
 
-| #   | Yang kurang                                               | Siapa yang bisa menyelesaikan  | Status                                       |
-| --- | --------------------------------------------------------- | ------------------------------ | -------------------------------------------- |
-| 1   | API di VPS tertinggal, Markets di versi live 404          | teman Lana yang mengurus VPS   | menunggu pull dan restart                    |
-| 2   | Harga pool testnet jauh dari harga pasar                  | tidak ada (sifat testnet)      | sudah ditangani: kurs oracle tampil di Trade |
-| 3   | Setor dari bank gagal, anchor tes kehabisan USDC          | Stellar (pengelola anchor tes) | menunggu, tarik ke bank tetap jalan          |
-| 4   | Facilitator x402 referensi menolak pembayaran dari kartu  | maintainer facilitator         | draf usulan belum ditulis                    |
-| 5   | Bayar QR bank lewat Gaian belum pernah lunas sampai akhir | Gaian                          | draf pesan belum ditulis                     |
-| 6   | Bank lewat anchor hanya pura-pura                         | anchor sungguhan, di mainnet   | dibiarkan, ditulis jujur                     |
+| #   | Yang kurang                                               | Siapa yang bisa menyelesaikan  | Status                                                            |
+| --- | --------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------- |
+| 1   | API di VPS tertinggal, Markets di versi live 404          | teman Lana yang mengurus VPS   | selesai, dicek 28 Desember                                        |
+| 2   | Harga pool testnet jauh dari harga pasar                  | tidak ada (sifat testnet)      | sudah ditangani: kurs oracle tampil di Trade                      |
+| 3   | Setor dari bank gagal, anchor tes kehabisan USDC          | Stellar (pengelola anchor tes) | menunggu, tarik ke bank tetap jalan                               |
+| 4   | Facilitator x402 publik menolak pembayaran dari kartu     | maintainer x402                | facilitator resmi jalan di tempat kita; draf usulan belum ditulis |
+| 5   | Bayar QR bank lewat Gaian belum pernah lunas sampai akhir | Gaian                          | draf pesan belum ditulis                                          |
+| 6   | Bank lewat anchor hanya pura-pura                         | anchor sungguhan, di mainnet   | dibiarkan, ditulis jujur                                          |
 
 ## 1. API di VPS tertinggal
+
+**Selesai.** Dicek 28 Desember: `/market/pools` dan route Markets lain menjawab 200 di VPS, dan
+harga oracle Reflector ikut keluar.
 
 **Masalahnya.** eldia-money.vercel.app memakai API di VPS, dan API itu masih menjalankan kode lama.
 Enam route Markets dijawab 404 di sana, padahal ada di kode sekarang: `/market/pools`,
@@ -67,28 +70,26 @@ bank lewat anchor yang sama tetap lolos (`live:anchor` dan tes browser).
 tetap gagal, laporkan ke pengelola anchor tes, dan isinya ditunjukkan ke Lana dulu karena keluar atas
 namanya. Tes setor sekarang mencetak pesan anchor, jadi sebabnya langsung terlihat.
 
-## 4. Facilitator x402 referensi menolak pembayaran dari kartu
+## 4. Facilitator x402 publik menolak pembayaran dari kartu
 
-**Masalahnya.** Ada dua penolakan:
+**Masalahnya.** Kode facilitator resmi (`@x402/stellar` 2.35) menolak kartu Eldia karena dua hal:
 
-1. Batas biaya default facilitator. Ini pengaturan di sisi facilitator dan cukup dinaikkan.
-2. Facilitator hanya mengizinkan event `transfer` dari token. `card_policy` menerbitkan event
-   `card_spent` sendiri pada setiap pembayaran, jadi transaksinya ditolak.
+1. Batas biaya default 50.000 stroop, sedangkan pembayaran kartu butuh sekitar 294.000.
+2. Hanya event `transfer` dari token yang diizinkan, padahal `card_policy` menerbitkan `card_spent`
+   di setiap pembayaran.
 
-**Pilihan.**
+**Sudah dikerjakan (28 Desember).** `apps/stellar-demo/src/facilitator.ts` menjalankan kode
+facilitator resmi itu sendiri dengan dua perubahan: batas biaya 1.000.000 stroop, dan event dari
+`card_policy` / `card_policy_previous` disisihkan sebelum pemeriksaan event resmi berjalan. Semua
+pemeriksaan lain tetap kode resmi. `FACILITATOR_URL=http://localhost:4021 bun run --cwd apps/api
+live:x402` lolos semua: empat pembayaran kartu diverifikasi dan diselesaikan facilitator resmi.
 
-| Pilihan                                                                                  | Untung                                                  | Rugi                                                                                                             |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| (a) Usulkan perbaikan ke repo facilitator: izinkan event dari policy milik akun pembayar | Perbaikan yang benar, berguna untuk semua smart account | Bergantung pada maintainer                                                                                       |
-| (b) Hapus event `card_spent` dari kontrak, baca riwayat kartu dari event `transfer`      | Facilitator referensi langsung menerima                 | Kontrak berubah dan di-deploy ulang, cara API membaca aktivitas berubah, catatan kartu mana yang membayar hilang |
-| (c) Tetap pakai relayer Eldia sebagai facilitator, seperti sekarang                      | Sudah jalan dan teruji (`live:x402`, lolos 27 Desember) | Juri bisa bertanya kenapa bukan facilitator referensi                                                            |
+**Yang masih kurang.**
 
-**Rekomendasi.** (c) ditambah (a). Protokolnya tetap x402 v2, jadi facilitator mana pun bisa dipakai
-begitu event dari policy diterima. Usulan ke upstream bersifat publik, jadi isinya ditunjukkan ke
-Lana dulu sebelum dikirim, lalu tautannya dicantumkan di README. Pilihan (b) tidak sepadan dengan
-risikonya.
-
-**Yang masih kurang.** Draf usulan (a) belum ditulis.
+- Facilitator publik di x402.org tetap menolak, karena menjalankan kode resmi tanpa perubahan.
+- Draf usulan ke repo x402 (izinkan event dari kontrak policy milik akun pembayar, dan batas biaya
+  yang cukup untuk smart account) belum ditulis. Isinya publik, jadi ditunjukkan ke Lana dulu.
+- Facilitator ini baru jalan di lokal, belum di VPS.
 
 ## 5. Bayar QR bank lewat Gaian belum pernah lunas sampai akhir
 
