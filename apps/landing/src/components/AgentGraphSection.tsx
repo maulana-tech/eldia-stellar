@@ -113,6 +113,9 @@ export function AgentGraphSection() {
           <p className="max-w-xl text-lg text-[#18161B]/65">
             {t(
               "See where each agent's money comes from, what it paid, what it was refused, and which APIs it may call. Freeze one and its lines stop.",
+            )}{" "}
+            {t(
+              "Run an agent from the map and watch each step: the 402, the card's signature, the payment.",
             )}
           </p>
         </div>

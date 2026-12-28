@@ -171,6 +171,11 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "An API that is not on the card is refused before any money moves.":
       "不在卡片上的 API，会在资金转出之前被拒绝。",
     "Paid per request": "按请求付费",
+    "Works with x402's own code": "兼容 x402 官方代码",
+    "Each payment can be settled by Eldia or by the x402 Foundation's own facilitator. Either way the network checks the card's rules.":
+      "每笔付款可以由 Eldia 结算，也可以由 x402 基金会官方的 facilitator 结算。无论哪种方式，网络都会检查卡片的规则。",
+    "Run an agent from the map and watch each step: the 402, the card's signature, the payment.":
+      "在地图上运行一个智能体，看清每一步：402、卡片的签名、付款。",
     "No subscription and no stored card details. The agent pays for each answer as it asks.":
       "无需订阅，也不存储卡片信息。智能体每次提问时为每个回答付款。",
     "Send it.": "汇出去。",
@@ -517,6 +522,11 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "An API that is not on the card is refused before any money moves.":
       "API yang tidak ada di kartu ditolak sebelum uang berpindah.",
     "Paid per request": "Dibayar per permintaan",
+    "Works with x402's own code": "Bekerja dengan kode resmi x402",
+    "Each payment can be settled by Eldia or by the x402 Foundation's own facilitator. Either way the network checks the card's rules.":
+      "Setiap pembayaran bisa diselesaikan oleh Eldia atau oleh facilitator resmi x402 Foundation. Dengan cara mana pun, jaringan memeriksa aturan kartu.",
+    "Run an agent from the map and watch each step: the 402, the card's signature, the payment.":
+      "Jalankan agen dari peta dan lihat setiap langkahnya: 402, tanda tangan kartu, pembayarannya.",
     "No subscription and no stored card details. The agent pays for each answer as it asks.":
       "Tanpa langganan dan tanpa data kartu tersimpan. Agen membayar setiap jawaban saat memintanya.",
     "Send it.": "Kirim saja.",
@@ -876,6 +886,11 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "An API that is not on the card is refused before any money moves.":
       "カードにない API への支払いは、お金が動く前に断られます。",
     "Paid per request": "リクエストごとの支払い",
+    "Works with x402's own code": "x402 公式のコードで動く",
+    "Each payment can be settled by Eldia or by the x402 Foundation's own facilitator. Either way the network checks the card's rules.":
+      "各支払いは Eldia でも、x402 Foundation 公式の facilitator でも決済できます。どちらでも、カードのルールはネットワークが確認します。",
+    "Run an agent from the map and watch each step: the 402, the card's signature, the payment.":
+      "地図からエージェントを動かし、402、カードの署名、支払いと、一歩ずつ確かめられます。",
     "No subscription and no stored card details. The agent pays for each answer as it asks.":
       "定額契約も、カード情報の保存もありません。エージェントは答えを受け取るたびに、その分を支払います。",
     "Send it.": "送金する。",
@@ -1229,6 +1244,11 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "An API that is not on the card is refused before any money moves.":
       "카드에 없는 API는 돈이 움직이기 전에 거절됩니다.",
     "Paid per request": "요청마다 결제",
+    "Works with x402's own code": "x402 공식 코드와 함께 작동",
+    "Each payment can be settled by Eldia or by the x402 Foundation's own facilitator. Either way the network checks the card's rules.":
+      "각 결제는 Eldia가 정산할 수도, x402 Foundation 공식 facilitator가 정산할 수도 있습니다. 어느 쪽이든 카드의 규칙은 네트워크가 확인합니다.",
+    "Run an agent from the map and watch each step: the 402, the card's signature, the payment.":
+      "지도에서 에이전트를 실행하고 402, 카드의 서명, 결제까지 한 단계씩 지켜보세요.",
     "No subscription and no stored card details. The agent pays for each answer as it asks.":
       "구독도, 저장된 카드 정보도 없습니다. 에이전트는 요청할 때마다 그 응답에 대해 결제합니다.",
     "Send it.": "보내세요.",
@@ -1583,6 +1603,11 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "An API that is not on the card is refused before any money moves.":
       "Une API qui ne figure pas sur la carte est refusée avant que l'argent ne bouge.",
     "Paid per request": "Payé à la requête",
+    "Works with x402's own code": "Fonctionne avec le code officiel de x402",
+    "Each payment can be settled by Eldia or by the x402 Foundation's own facilitator. Either way the network checks the card's rules.":
+      "Chaque paiement peut être réglé par Eldia ou par le facilitator officiel de la x402 Foundation. Dans les deux cas, le réseau vérifie les règles de la carte.",
+    "Run an agent from the map and watch each step: the 402, the card's signature, the payment.":
+      "Lancez un agent depuis la carte et suivez chaque étape : le 402, la signature de la carte, le paiement.",
     "No subscription and no stored card details. The agent pays for each answer as it asks.":
       "Pas d'abonnement, aucune donnée de carte enregistrée. L'agent paie chaque réponse au moment où il la demande.",
     "Send it.": "Envoyez l'argent.",

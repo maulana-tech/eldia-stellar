@@ -48,6 +48,10 @@ const FACTS: { title: string; body: string }[] = [
     title: "Paid per request",
     body: "No subscription and no stored card details. The agent pays for each answer as it asks.",
   },
+  {
+    title: "Works with x402's own code",
+    body: "Each payment can be settled by Eldia or by the x402 Foundation's own facilitator. Either way the network checks the card's rules.",
+  },
 ];
 
 const cents = (s: string) => Math.round(Number(s) * 100);
