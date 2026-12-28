@@ -175,12 +175,15 @@ body {
 }
 
 .cc-animated-gradient {
-  background-color: #1b1a1f;
+  /* The landing's sky: deep blue at the top, paling to the cloud line, with soft light and
+     clouds drifting through it (the same moving blobs as before, in sky colours). */
+  background-color: #7fb6e4;
   background-image:
-    radial-gradient(circle at var(--cc-x1) var(--cc-y1), #cedfeb 0px, transparent var(--cc-s1)),
-    radial-gradient(circle at var(--cc-x2) var(--cc-y2), #f7ece9 0px, transparent var(--cc-s2)),
-    radial-gradient(circle at var(--cc-x3) var(--cc-y3), #b8c6d9 0px, transparent var(--cc-s3)),
-    radial-gradient(circle at var(--cc-x4) var(--cc-y4), #e8dfe0 0px, transparent var(--cc-s4));
+    radial-gradient(circle at var(--cc-x1) var(--cc-y1), #ffffffcc 0px, transparent var(--cc-s1)),
+    radial-gradient(circle at var(--cc-x2) var(--cc-y2), #dcebf7 0px, transparent var(--cc-s2)),
+    radial-gradient(circle at var(--cc-x3) var(--cc-y3), #5b9bd5 0px, transparent var(--cc-s3)),
+    radial-gradient(circle at var(--cc-x4) var(--cc-y4), #eef5fb 0px, transparent var(--cc-s4)),
+    linear-gradient(180deg, #4a8fcf 0%, #8fc0e9 55%, #e6f1fa 100%);
   animation:
     cc-blob1 9s ease-in-out infinite,
     cc-blob2 11s ease-in-out infinite,

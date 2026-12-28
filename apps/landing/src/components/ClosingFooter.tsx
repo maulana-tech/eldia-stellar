@@ -90,7 +90,7 @@ export function ClosingFooter({ faqId }: { faqId?: string }) {
 
         <div className="mt-16 md:mt-24">
           <div
-            className="cc-animated-gradient flex flex-col items-center justify-center rounded-[24px] px-6 py-14 text-center text-white sm:px-10 sm:py-20"
+            className="cc-animated-gradient flex flex-col items-center justify-center rounded-[24px] px-6 py-14 text-center text-[#00041F] sm:px-10 sm:py-20"
             style={{ boxShadow: "0 10px 30px rgba(0, 0, 0, 0.05)" }}
           >
             <h2
