@@ -32,12 +32,21 @@ export type Facilitator = {
   settle(p: PaymentPayload, req: Requirements): Promise<Settled>;
 };
 
-/** Any x402 facilitator over HTTP: `POST /verify` and `POST /settle` with the same body. */
-export function remoteFacilitator(base: string): Facilitator {
+/**
+ * Any x402 facilitator over HTTP: `POST /verify` and `POST /settle` with the same body. A hosted one
+ * that wants a key (Built on Stellar's does) gets it as a bearer token.
+ */
+export function remoteFacilitator(
+  base: string,
+  apiKey = process.env.FACILITATOR_API_KEY,
+): Facilitator {
   const call = async <T>(path: string, p: PaymentPayload, req: Requirements) => {
     const res = await fetch(`${base.replace(/\/$/, "")}${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
+      },
       body: JSON.stringify({ x402Version: 2, paymentPayload: p, paymentRequirements: req }),
     });
     return (await res.json()) as T;

@@ -6,14 +6,14 @@ dari 11 tes browser lolos. Yang gagal satu saja, setor dari bank, dan sebabnya a
 
 ## Ringkasan
 
-| #   | Yang kurang                                               | Siapa yang bisa menyelesaikan  | Status                                                            |
-| --- | --------------------------------------------------------- | ------------------------------ | ----------------------------------------------------------------- |
-| 1   | API di VPS tertinggal, Markets di versi live 404          | teman Lana yang mengurus VPS   | selesai, dicek 28 Desember                                        |
-| 2   | Harga pool testnet jauh dari harga pasar                  | tidak ada (sifat testnet)      | sudah ditangani: kurs oracle tampil di Trade                      |
-| 3   | Setor dari bank gagal, anchor tes kehabisan USDC          | Stellar (pengelola anchor tes) | menunggu, tarik ke bank tetap jalan                               |
-| 4   | Facilitator x402 publik menolak pembayaran dari kartu     | maintainer x402                | facilitator resmi jalan di tempat kita; draf usulan belum ditulis |
-| 5   | Bayar QR bank lewat Gaian belum pernah lunas sampai akhir | Gaian                          | draf pesan belum ditulis                                          |
-| 6   | Bank lewat anchor hanya pura-pura                         | anchor sungguhan, di mainnet   | dibiarkan, ditulis jujur                                          |
+| #   | Yang kurang                                               | Siapa yang bisa menyelesaikan                    | Status                                                            |
+| --- | --------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
+| 1   | API di VPS tertinggal, Markets di versi live 404          | teman Lana yang mengurus VPS                     | selesai, dicek 28 Desember                                        |
+| 2   | Harga pool testnet jauh dari harga pasar                  | tidak ada (sifat testnet)                        | sudah ditangani: kurs oracle tampil di Trade                      |
+| 3   | Setor dari bank gagal, anchor tes kehabisan USDC          | Stellar (pengelola anchor tes)                   | menunggu, tarik ke bank tetap jalan                               |
+| 4   | Facilitator x402 publik menolak pembayaran dari kartu     | OpenZeppelin (Built on Stellar), x402 Foundation | facilitator resmi jalan di tempat kita; tidak menunggu pihak lain |
+| 5   | Bayar QR bank lewat Gaian belum pernah lunas sampai akhir | Gaian                                            | draf pesan belum ditulis                                          |
+| 6   | Bank lewat anchor hanya pura-pura                         | anchor sungguhan, di mainnet                     | dibiarkan, ditulis jujur                                          |
 
 ## 1. API di VPS tertinggal
 
@@ -84,12 +84,21 @@ facilitator resmi itu sendiri dengan dua perubahan: batas biaya 1.000.000 stroop
 pemeriksaan lain tetap kode resmi. `FACILITATOR_URL=http://localhost:4021 bun run --cwd apps/api
 live:x402` lolos semua: empat pembayaran kartu diverifikasi dan diselesaikan facilitator resmi.
 
-**Yang masih kurang.**
+**Facilitator lain, dicek 28 Desember.**
 
-- Facilitator publik di x402.org tetap menolak, karena menjalankan kode resmi tanpa perubahan.
-- Draf usulan ke repo x402 (izinkan event dari kontrak policy milik akun pembayar, dan batas biaya
-  yang cukup untuk smart account) belum ditulis. Isinya publik, jadi ditunjukkan ke Lana dulu.
-- Facilitator ini baru jalan di lokal, belum di VPS.
+- **Built on Stellar** (`channels.openzeppelin.com/x402/testnet`, dijalankan OpenZeppelin): menolak
+  di verify dengan `invalid_exact_stellar_payload_event_not_transfer`. Biayanya lolos, jadi event
+  `card_spent` satu-satunya penghalang. Masalah yang sama sudah dilaporkan orang lain di
+  OpenZeppelin/relayer-plugin-x402-facilitator issue #53 (terbuka sejak 10 Oktober, belum dibalas).
+  Provider membawa key-nya lewat `FACILITATOR_API_KEY`.
+- **x402.org**: menolak karena batas biaya 50.000 stroop, lalu karena event.
+- **MPP** (`@stellar/mpp` 0.7.1, bukan x402): event selain `transfer` dilewati dan batas biayanya
+  10.000.000 stroop, tetapi pembayar harus key `G...`, jadi smart account `C...` ditolak lebih awal.
+  Pindah ke MPP tidak menyelesaikan apa pun.
+
+**Keputusan.** Tetap x402 lewat relayer Eldia. Tidak mengirim usulan ke upstream: tidak ada yang
+bergantung padanya, dan maintainer belum membalas laporan yang sama. Facilitator resmi baru jalan di
+lokal, belum di VPS.
 
 ## 5. Bayar QR bank lewat Gaian belum pernah lunas sampai akhir
 
