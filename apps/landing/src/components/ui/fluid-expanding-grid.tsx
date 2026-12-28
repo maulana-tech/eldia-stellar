@@ -48,7 +48,7 @@ export function FluidExpandingGrid({ items, className, id = "fluid-grid", t = (s
       <LayoutGroup id={id}>
         <motion.div
           layout
-          className="grid h-[420px] w-full grid-cols-2 grid-rows-2 gap-4 sm:h-[560px] sm:gap-5"
+          className="grid h-[460px] w-full grid-cols-2 grid-rows-2 gap-4 sm:h-[620px] sm:gap-5 lg:h-[720px]"
         >
           {items.map((item) => {
             const isRow1 = layout.row1.includes(item.id);
@@ -107,7 +107,7 @@ export function FluidExpandingGrid({ items, className, id = "fluid-grid", t = (s
                     layout="position"
                     className={clsx(
                       "font-helvetica-neue mt-2 text-[13px] leading-snug text-[#49484F] sm:text-base",
-                      selected ? "max-w-[420px]" : "max-w-[260px]",
+                      selected ? "max-w-[520px]" : "max-w-[340px]",
                     )}
                   >
                     {t(item.subtitle)}

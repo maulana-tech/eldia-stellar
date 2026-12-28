@@ -34,7 +34,7 @@ export function InsightsSection({ id }: { id?: string }) {
   const t = useT();
   return (
     <div id={id} className="scroll-mt-24 rounded-t-[32px] bg-white md:rounded-t-[56px]">
-      <div className="mx-auto grid max-w-[1320px] items-center gap-12 px-6 py-20 md:px-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:px-[60px]">
+      <div className="flex flex-col gap-12 px-6 py-20 md:gap-16 md:px-12 lg:px-[60px]">
         <div className="flex max-w-[517px] flex-col gap-10">
           <BlurIn>
             <h2 className="font-helvetica-neue text-4xl font-medium leading-[1] tracking-[-0.03em] text-[#00041F] md:text-5xl lg:text-6xl lg:leading-[60px]">

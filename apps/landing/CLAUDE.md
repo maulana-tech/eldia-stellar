@@ -38,7 +38,7 @@ ReachSection       pinned while it scrolls through 8 places in a curved WebGL ca
 FeaturesSection    four columns, hairline rule, icon card each
 MoreSection        what else the account does (MORE): sticky heading, numbered hairline rows
 StartSection       "How it works": three steps on testnet (STEPS), and the button to the app
-InsightsSection    "The short version": three stat tiles on a 2x2 grid (`ui/fluid-expanding-grid.tsx`), one takes its row when pressed
+InsightsSection    "The short version": three stat tiles on a 2x2 grid (`ui/fluid-expanding-grid.tsx`), the full width under the title, one takes its row when pressed
 AgentSection       an AI agent paying per request (x402): plays once in view, "Run it again"
 ClosingFooter      the FAQ as a split panel (`ui/split-faq.tsx`): numbered questions, the open one's picture beside it (hidden on a phone), then the closing card and the footer
 ```
@@ -83,7 +83,7 @@ is ours and safe.
 
 **Video needs `muted` set through a ref**, not only as a JSX prop. React does not
 reliably reflect it as a DOM attribute, and an unmuted video is blocked from
-autoplaying. `InsightsSection` does this.
+autoplaying. Any new `<video>` that autoplays needs it.
 
 **The counter's globe is our own canvas** (`ui/geo-globe.tsx`): the land is
 `ui/geo-globe-land.ts`, dots generated once from `dotted-map`, and the routes in
