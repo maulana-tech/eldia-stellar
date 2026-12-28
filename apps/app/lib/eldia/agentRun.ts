@@ -15,6 +15,7 @@ import {
   payWithCard,
   type Settled,
   TESTNET,
+  transferIn,
 } from "@eldia/stellar";
 import { heldCards, issuedSeed, parseCardLink } from "../device";
 import { ELDIA_API_URL } from "./api";
@@ -31,6 +32,15 @@ export type AgentAnswer =
 
 /** Where a request stands while it runs: shown as it moves. */
 export type AgentStep = "asking" | "priced" | "signing" | "settling";
+
+/** One line of the x402 exchange, as the agent saw it: what was sent and what came back. */
+export type AgentLog =
+  | { kind: "get"; url: string; paid: boolean }
+  | { kind: "required"; status: number; amount: bigint; payTo: string; network: string }
+  | { kind: "signed"; entries: number }
+  | { kind: "settled"; status: number; tx: string }
+  | { kind: "refused"; status: number | null; code: string }
+  | { kind: "failed"; reason: string };
 
 export const cardKey = (seedHex: string): Ed25519 => keyFromSeed(fromHex(seedHex));
 
@@ -77,9 +87,22 @@ export async function askPaid(
   card: { account: string; ruleId: number; key: Ed25519 },
   service: PaidService,
   onStep: (s: AgentStep, price?: bigint) => void = () => {},
+  onLog: (l: AgentLog) => void = () => {},
+): Promise<AgentAnswer> {
+  const answer = await exchange(card, service, onStep, onLog);
+  if (answer.kind === "failed") onLog({ kind: "failed", reason: answer.reason });
+  return answer;
+}
+
+async function exchange(
+  card: { account: string; ruleId: number; key: Ed25519 },
+  service: PaidService,
+  onStep: (s: AgentStep, price?: bigint) => void,
+  onLog: (l: AgentLog) => void,
 ): Promise<AgentAnswer> {
   const url = paidUrl(service);
   onStep("asking");
+  onLog({ kind: "get", url, paid: false });
   const first = await fetch(url).catch(() => null);
   if (!first) return { kind: "failed", reason: "The paid API did not answer." };
   const asked = decode<PaymentRequired>(first.headers.get("PAYMENT-REQUIRED"));
@@ -93,18 +116,31 @@ export async function askPaid(
     return { kind: "failed", reason: "The paid API asks for a payment this card cannot make." };
   const amount = BigInt(need.amount);
   onStep("priced", amount);
+  onLog({
+    kind: "required",
+    status: first.status,
+    amount,
+    payTo: need.payTo,
+    network: need.network,
+  });
 
   onStep("signing", amount);
   const pay = await payWithCard(ELDIA_API_URL, card, need, asked.resource);
-  if (!pay.ok) return { kind: "refused", code: pay.error, amount };
+  if (!pay.ok) {
+    onLog({ kind: "refused", status: null, code: pay.error });
+    return { kind: "refused", code: pay.error, amount };
+  }
+  onLog({ kind: "signed", entries: pay.payment.payload.transaction ? authCount(pay.payment) : 0 });
 
   onStep("settling", amount);
+  onLog({ kind: "get", url, paid: true });
   const answer = await fetch(url, { headers: { "PAYMENT-SIGNATURE": encode(pay.payment) } }).catch(
     () => null,
   );
   if (!answer) return { kind: "failed", reason: "The paid API did not answer." };
   if (answer.status === 402) {
     const why = decode<PaymentRequired>(answer.headers.get("PAYMENT-REQUIRED"))?.error;
+    onLog({ kind: "refused", status: 402, code: why ?? "refused" });
     return { kind: "refused", code: why ?? "refused", amount };
   }
   const settled = decode<Settled>(answer.headers.get("PAYMENT-RESPONSE"));
@@ -112,6 +148,7 @@ export async function askPaid(
   if (!answer.ok || !settled?.success || !body?.summary) {
     return { kind: "failed", reason: `The paid API answered ${answer.status}.` };
   }
+  onLog({ kind: "settled", status: answer.status, tx: settled.transaction });
   return {
     kind: "paid",
     summary: body.summary,
@@ -119,4 +156,9 @@ export async function askPaid(
     tx: settled.transaction,
     payTo: need.payTo,
   };
+}
+
+/** How many signed auth entries the payment carries, read from its transaction. */
+function authCount(p: { payload: { transaction: string } }): number {
+  return transferIn(p.payload.transaction)?.auth.length ?? 0;
 }

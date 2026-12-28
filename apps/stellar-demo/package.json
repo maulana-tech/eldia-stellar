@@ -14,6 +14,7 @@
     "billing": "bun src/billing.ts",
     "provider": "bun src/provider.ts",
     "facilitator": "bun src/facilitator.ts",
+    "demo:facilitator": "bun src/demo-facilitator.ts",
     "test": "bun test",
     "eurc-pool": "bun src/eurc-pool.ts"
   },

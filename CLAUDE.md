@@ -159,7 +159,8 @@ error names against the Rust and the deployment files.
   settlement, and a paid API not on the card (`/x402/ledger`) is refused outright. With
   `FACILITATOR_URL` pointing at `bun run --cwd apps/stellar-demo facilitator`, the sample provider's
   payments are verified and settled by the x402 Foundation's own facilitator code (`@x402/stellar`),
-  run with a higher fee ceiling and `card_policy`'s own event set aside.
+  run with a higher fee ceiling and `card_policy`'s own event set aside (`demo:facilitator` runs it
+  and the agent in one terminal).
 - `bun run --cwd apps/api live:cctp`: USDC to Arc testnet through Circle's CCTP, minted there by
   Circle, and 1 USDC burned back and completed by the relayer, read on both chains, refused twice.
 - `bun run --cwd apps/api live:wallet`: an account owned by a Stellar wallet (played by stellar-sdk's

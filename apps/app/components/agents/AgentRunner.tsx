@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { rememberIssued } from "../../lib/device";
 import {
   type AgentAnswer,
+  type AgentLog,
   type AgentStep,
   askPaid,
   cardKey,
@@ -33,6 +34,38 @@ export const cardMayPay = (card: IssuedCard, s: PaidService) =>
 const MAX_RUN = 20;
 
 type Result = { n: number; service: PaidService; answer: AgentAnswer };
+type LogLine = { id: number; n: number; at: number; line: AgentLog };
+
+const merchantOf = (address: string) =>
+  PAID_SERVICES.find((s) => s.payTo === address)?.merchant ??
+  `${address.slice(0, 4)}…${address.slice(-4)}`;
+const pathOf = (url: string) => {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return url;
+  }
+};
+
+/** A log line's words. A draft: the wording is Lana's. */
+function logText(l: AgentLog): string {
+  switch (l.kind) {
+    case "get":
+      return l.paid ? `GET ${pathOf(l.url)} with PAYMENT-SIGNATURE` : `GET ${pathOf(l.url)}`;
+    case "required":
+      return `${l.status} Payment Required: ${formatUsdc(l.amount)} USDC to ${merchantOf(l.payTo)}, ${l.network}`;
+    case "signed":
+      return `Signed with the card's key: ${l.entries} auth ${l.entries === 1 ? "entry" : "entries"}`;
+    case "settled":
+      return `${l.status} OK: settled by Eldia's relayer, the transfer read back on chain`;
+    case "refused":
+      return l.status === null
+        ? `Refused by the network before sending: ${l.code}`
+        : `${l.status}: refused at settlement, ${l.code}`;
+    case "failed":
+      return l.reason;
+  }
+}
 
 /**
  * The agent, run from this browser on the selected card. It uses the card key this browser kept
@@ -52,6 +85,8 @@ export function AgentRunner({
   const [seed, setSeed] = useState<string | null>(null);
   const [step, setStep] = useState<{ s: AgentStep; price?: bigint } | null>(null);
   const [results, setResults] = useState<Result[]>([]);
+  const [log, setLog] = useState<LogLine[]>([]);
+  const logId = useRef(0);
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
   const [serviceId, setServiceId] = useState(
@@ -88,10 +123,18 @@ export function AgentRunner({
     onRunning?.(true);
     try {
       for (let i = 0; i < times && !stop.current; i++) {
-        const answer = await askPaid({ account, ruleId: card.ruleId, key }, service, (s, price) =>
-          setStep({ s, price }),
+        const n = (results[0]?.n ?? 0) + i + 1;
+        const answer = await askPaid(
+          { account, ruleId: card.ruleId, key },
+          service,
+          (s, price) => setStep({ s, price }),
+          (line) => {
+            logId.current += 1;
+            const entry = { id: logId.current, n, at: Date.now(), line };
+            setLog((l) => [...l, entry].slice(-200));
+          },
         );
-        setResults((r) => [{ n: (r[0]?.n ?? 0) + 1, service, answer }, ...r]);
+        setResults((r) => [{ n, service, answer }, ...r]);
         // What the chain now holds, on the map and in the panel.
         void queryClient.invalidateQueries({ queryKey: ["eldia"] });
         if (answer.kind !== "paid") break;
@@ -213,6 +256,59 @@ export function AgentRunner({
           </p>
         ) : null}
       </section>
+
+      {log.length ? (
+        <section className="overflow-hidden rounded-card border border-line bg-pill">
+          <div className="flex items-center justify-between px-4 pb-1 pt-3.5">
+            <h3 className="text-[12.5px] font-medium text-muted">Log</h3>
+            <button
+              type="button"
+              onClick={() => setLog([])}
+              disabled={running}
+              className="text-[11.5px] text-muted hover:text-ink disabled:opacity-50"
+            >
+              Clear
+            </button>
+          </div>
+          <ol
+            aria-label="The x402 exchange, step by step"
+            className="max-h-72 overflow-y-auto px-4 pb-3 font-mono text-[11.5px] leading-relaxed"
+          >
+            {log.map(({ id, n, at, line }) => (
+              <li key={id} className="flex gap-2">
+                <span className="shrink-0 tabular-nums text-muted">
+                  {new Date(at).toLocaleTimeString([], { hour12: false })}
+                </span>
+                <span className="shrink-0 text-muted">#{n}</span>
+                <span
+                  className={`min-w-0 break-words ${
+                    line.kind === "settled"
+                      ? "text-ok"
+                      : line.kind === "refused" || line.kind === "failed"
+                        ? "text-bad"
+                        : "text-ink"
+                  }`}
+                >
+                  {logText(line)}
+                  {line.kind === "settled" ? (
+                    <>
+                      {" "}
+                      <a
+                        href={explorerTx(line.tx)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline hover:text-ink"
+                      >
+                        {line.tx.slice(0, 8)}…
+                      </a>
+                    </>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
 
       {results.length ? (
         <section className="overflow-hidden rounded-card border border-line bg-pill">
