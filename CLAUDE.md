@@ -54,7 +54,9 @@ apps/kyc → Didit                   card numbers (HMAC)            USDC SAC    
 - **`apps/app`** is the cardholder app (owner screens, and `/hold` for whoever was given a card).
 - **`apps/kyc`** is unchanged in shape: Didit, keyed now by a Stellar address.
 - **`apps/stellar-demo`** runs four personas from the command line, plus `agent` and the paid
-  402 API it calls (`provider`), and `billing`, a service charging a subscription card.
+  402 API it calls (`provider`), `agent-llm`, where a model (Claude, or any OpenAI-compatible
+  endpoint with your own key) decides which paid APIs the card buys from, and `billing`, a service
+  charging a subscription card.
 
 ## Ids and wallets
 

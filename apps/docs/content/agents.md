@@ -37,6 +37,41 @@ CARD_LINK='http://localhost:3000/hold#C…' bun run --cwd apps/stellar-demo agen
 It asks a paid API, gets 402, pays with its card key, retries, and stops on its own when the network
 refuses at the card's limit.
 
+## Let a model decide
+
+`agent-llm` puts a language model in front of the same card. The model reads your question, sees the
+three paid APIs and their prices, and decides which answers to buy. Each purchase is a payment the
+card signs, so the network still decides whether it happens.
+
+```bash
+CARD_LINK='http://localhost:3000/hold#C…' bun run --cwd apps/stellar-demo agent-llm \
+  "What is 1 XLM worth in USDC, and what is the latest ledger?"
+```
+
+The model is Claude by default (`ant auth login`, or `ANTHROPIC_API_KEY`). To bring your own key
+for any OpenAI-compatible endpoint, set three variables:
+
+| Variable       | Value                                                                     |
+| -------------- | ------------------------------------------------------------------------- |
+| `LLM_PROVIDER` | `gemini`, `groq`, `openrouter`, `ollama` or `openai` (or `LLM_BASE_URL`)  |
+| `LLM_MODEL`    | a model that provider serves with tool calling                            |
+| `LLM_API_KEY`  | your key for that provider (Ollama needs none)                            |
+
+When a purchase is refused, the model is told the network refused it and why, and answers with what
+it has. On a card that may pay the Data API and the Ledger API, with 1.20 USDC a day:
+
+```
+  buy price: paid 0.50 USDC
+  buy price: paid 0.50 USDC
+  buy price: refused: PeriodLimitExceeded
+  buy ledger: paid 0.10 USDC
+  buy account: refused: DestinationNotAllowed
+```
+
+The account went from 20.00 to 18.90 USDC, exactly what was paid. A run stops after 8 tries
+(`MAX_PURCHASES`), but that is only to keep a run short: the money is limited by the card, not by the
+script.
+
 ## Why the limit holds
 
 The limit is not in the agent, and not on Eldia's server. It is in `card_policy`, run by the account

@@ -10,14 +10,16 @@
     "clean": "rm -rf .turbo",
     "merchants": "bun src/merchants.ts",
     "agent": "bun src/agent.ts",
+    "agent-llm": "bun src/agent-llm.ts",
     "billing": "bun src/billing.ts",
     "provider": "bun src/provider.ts",
     "test": "bun test",
     "eurc-pool": "bun src/eurc-pool.ts"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "^17.5.0",
-    "@eldia/stellar": "workspace:*"
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@eldia/stellar": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {
     "@eldia/tsconfig": "workspace:*",
