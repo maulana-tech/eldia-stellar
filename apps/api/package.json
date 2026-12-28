@@ -36,6 +36,8 @@
   "dependencies": {
     "@eldia/stellar": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0",
+    "@x402/core": "2.35.0",
+    "@x402/stellar": "2.35.0",
     "web-push": "3"
   }
 }

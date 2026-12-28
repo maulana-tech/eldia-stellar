@@ -2,6 +2,7 @@
 // with one change so it settles a payment from an Eldia card.
 //
 //   bun run --cwd apps/stellar-demo facilitator        (http://localhost:4021)
+//   (the API serves the same at /facilitator, from apps/api/src/referenceFacilitator.ts)
 //   FACILITATOR_URL=http://localhost:4021 bun run --cwd apps/api live:x402
 //
 // Unchanged it refuses a card payment twice, both in `verify`:
@@ -15,16 +16,14 @@
 // `payTo`, of the amount; the auth entries; the fee; the settlement and its poll. The facilitator's
 // key only pays the fee, and the smart account's own checks decide whether the card may pay.
 
-import { TESTNET } from "@eldia/stellar";
-import { Address, Keypair, xdr } from "@stellar/stellar-sdk";
+import { Keypair } from "@stellar/stellar-sdk";
 import type { PaymentPayload, PaymentRequirements } from "@x402/core/types";
-import { createEd25519Signer } from "@x402/stellar";
-import { ExactStellarScheme } from "@x402/stellar/exact/facilitator";
+import {
+  makeReferenceScheme,
+  REFERENCE_NETWORK as NETWORK_ID,
+} from "../../api/src/referenceFacilitator";
 
 const PORT = Number(process.env.PORT ?? 4021);
-const NETWORK_ID = "stellar:testnet";
-/** Contracts whose own events are not a payment: Eldia's card policies, current and previous. */
-const POLICIES = new Set<string>([TESTNET.card_policy, TESTNET.card_policy_previous]);
 
 async function facilitatorKey(): Promise<Keypair> {
   if (process.env.FACILITATOR_SECRET) return Keypair.fromSecret(process.env.FACILITATOR_SECRET);
@@ -35,41 +34,8 @@ async function facilitatorKey(): Promise<Keypair> {
 }
 
 const key = await facilitatorKey();
-const scheme = new ExactStellarScheme([createEd25519Signer(key.secret(), NETWORK_ID)], {
-  maxTransactionFeeStroops: 1_000_000,
-});
-
-/** The one change: a policy's own event is set aside; the reference check sees the rest. */
-type DiagnosticEvent = { event: unknown };
-// The events come parsed (fields) or as XDR (methods), depending on the SDK build: read either.
-// biome-ignore lint/suspicious/noExplicitAny: XDR or parsed, read the same way
-const field = (o: unknown, k: string): any => {
-  const v = (o as Record<string, unknown> | null)?.[k];
-  return typeof v === "function" ? (v as () => unknown).call(o) : v;
-};
-const fromPolicy = (d: DiagnosticEvent) => {
-  const e = d.event;
-  if (field(field(e, "type"), "name") !== "contract") return false;
-  const id = field(e, "contractId");
-  if (!id) return false;
-  const address = Address.fromScAddress(xdr.ScAddress.scAddressTypeContract(id)).toString();
-  if (!POLICIES.has(address)) return false;
-  const first = field(field(field(e, "body"), "v0"), "topics")?.[0];
-  const isSymbol = field(first, "switch")?.name === "scvSymbol" || first?.type === "scvSymbol";
-  return !(isSymbol && String(field(first, "sym")) === "transfer");
-};
-const reference = (scheme as unknown as Record<string, (...a: unknown[]) => unknown>)
-  .validateSimulationEvents;
-if (typeof reference !== "function") throw new Error("ExactStellarScheme has no event check here");
-Object.assign(scheme, {
-  validateSimulationEvents(events: DiagnosticEvent[], ...rest: unknown[]) {
-    return reference.call(
-      scheme,
-      events.filter((d) => !fromPolicy(d)),
-      ...rest,
-    );
-  },
-});
+// The same scheme the API runs at /facilitator: the reference code, its two changes in one place.
+const scheme = makeReferenceScheme(key);
 
 type Body = { paymentPayload?: PaymentPayload; paymentRequirements?: PaymentRequirements };
 const read = async (req: Request): Promise<Required<Body> | null> => {

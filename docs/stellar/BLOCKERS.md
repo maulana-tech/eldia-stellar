@@ -97,8 +97,9 @@ live:x402` lolos semua: empat pembayaran kartu diverifikasi dan diselesaikan fac
   Pindah ke MPP tidak menyelesaikan apa pun.
 
 **Keputusan.** Tetap x402 lewat relayer Eldia. Tidak mengirim usulan ke upstream: tidak ada yang
-bergantung padanya, dan maintainer belum membalas laporan yang sama. Facilitator resmi baru jalan di
-lokal, belum di VPS.
+bergantung padanya, dan maintainer belum membalas laporan yang sama. Facilitator resmi sekarang
+jalan di dalam API (`/facilitator`, dan `?facilitator=reference` di API berbayar), dengan pilihan
+"Settled by" di Agent map. Di VPS baru jalan setelah `main` di-pull dan `eldia-api` di-restart.
 
 ## 5. Bayar QR bank lewat Gaian belum pernah lunas sampai akhir
 

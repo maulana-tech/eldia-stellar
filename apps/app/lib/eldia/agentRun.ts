@@ -20,8 +20,20 @@ import {
 import { heldCards, issuedSeed, parseCardLink } from "../device";
 import { ELDIA_API_URL } from "./api";
 
+/** Who settles the payment: Eldia's relayer, or the x402 reference facilitator in the API. */
+export type Settler = "relayer" | "reference";
+
 /** Where a paid API is served: `PAID_SERVICES` in `@eldia/stellar`, on the API. */
-export const paidUrl = (s: PaidService) => `${ELDIA_API_URL}${s.path}`;
+export const paidUrl = (s: PaidService, by: Settler = "relayer") =>
+  `${ELDIA_API_URL}${s.path}${by === "reference" ? "?facilitator=reference" : ""}`;
+
+/** What the API says its facilitator answered: `facilitator` in its reply. */
+type Trace = {
+  name?: string;
+  verify?: { isValid?: boolean; invalidReason?: string };
+  settle?: { success?: boolean; errorReason?: string };
+  refusedBy?: string;
+};
 
 /** What one request came to. */
 export type AgentAnswer =
@@ -38,7 +50,9 @@ export type AgentLog =
   | { kind: "get"; url: string; paid: boolean }
   | { kind: "required"; status: number; amount: bigint; payTo: string; network: string }
   | { kind: "signed"; entries: number }
-  | { kind: "settled"; status: number; tx: string }
+  | { kind: "verify"; by: string; ok: boolean; reason?: string }
+  | { kind: "settle"; by: string; ok: boolean; reason?: string }
+  | { kind: "settled"; status: number; tx: string; by: string }
   | { kind: "refused"; status: number | null; code: string }
   | { kind: "failed"; reason: string };
 
@@ -88,8 +102,9 @@ export async function askPaid(
   service: PaidService,
   onStep: (s: AgentStep, price?: bigint) => void = () => {},
   onLog: (l: AgentLog) => void = () => {},
+  by: Settler = "relayer",
 ): Promise<AgentAnswer> {
-  const answer = await exchange(card, service, onStep, onLog);
+  const answer = await exchange(card, service, onStep, onLog, by);
   if (answer.kind === "failed") onLog({ kind: "failed", reason: answer.reason });
   return answer;
 }
@@ -99,8 +114,9 @@ async function exchange(
   service: PaidService,
   onStep: (s: AgentStep, price?: bigint) => void,
   onLog: (l: AgentLog) => void,
+  by: Settler,
 ): Promise<AgentAnswer> {
-  const url = paidUrl(service);
+  const url = paidUrl(service, by);
   onStep("asking");
   onLog({ kind: "get", url, paid: false });
   const first = await fetch(url).catch(() => null);
@@ -138,17 +154,26 @@ async function exchange(
     () => null,
   );
   if (!answer) return { kind: "failed", reason: "The paid API did not answer." };
+  const body = (await answer.json().catch(() => null)) as {
+    summary?: string;
+    facilitator?: Trace;
+  } | null;
+  logTrace(body?.facilitator, onLog);
   if (answer.status === 402) {
     const why = decode<PaymentRequired>(answer.headers.get("PAYMENT-REQUIRED"))?.error;
     onLog({ kind: "refused", status: 402, code: why ?? "refused" });
     return { kind: "refused", code: why ?? "refused", amount };
   }
   const settled = decode<Settled>(answer.headers.get("PAYMENT-RESPONSE"));
-  const body = (await answer.json().catch(() => null)) as { summary?: string } | null;
   if (!answer.ok || !settled?.success || !body?.summary) {
     return { kind: "failed", reason: `The paid API answered ${answer.status}.` };
   }
-  onLog({ kind: "settled", status: answer.status, tx: settled.transaction });
+  onLog({
+    kind: "settled",
+    status: answer.status,
+    tx: settled.transaction,
+    by: body.facilitator?.name ?? "Eldia's relayer",
+  });
   return {
     kind: "paid",
     summary: body.summary,
@@ -161,4 +186,23 @@ async function exchange(
 /** How many signed auth entries the payment carries, read from its transaction. */
 function authCount(p: { payload: { transaction: string } }): number {
   return transferIn(p.payload.transaction)?.auth.length ?? 0;
+}
+
+/** The reference facilitator's own verify and settle, when it was the one asked. */
+function logTrace(t: Trace | undefined, onLog: (l: AgentLog) => void) {
+  if (!t?.name || (!t.verify && !t.settle)) return;
+  if (t.verify)
+    onLog({
+      kind: "verify",
+      by: t.name,
+      ok: t.verify.isValid === true,
+      reason: t.verify.invalidReason,
+    });
+  if (t.settle)
+    onLog({
+      kind: "settle",
+      by: t.name,
+      ok: t.settle.success === true,
+      reason: t.settle.errorReason,
+    });
 }

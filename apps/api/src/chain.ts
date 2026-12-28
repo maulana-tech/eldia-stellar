@@ -200,6 +200,26 @@ export async function submit(
   return settle(sent.hash);
 }
 
+/**
+ * Why a signed call would be refused, by simulation alone: nothing is sent. The reference
+ * facilitator reports only `simulation_failed`; this names the rule, as a relayed refusal does.
+ */
+export async function whyRefused(
+  contract: string,
+  fn: string,
+  args: xdr.ScVal[],
+  auth: xdr.SorobanAuthorizationEntry[],
+): Promise<ReturnType<typeof refuse> | null> {
+  const kp = await relayerKey();
+  const source = await server.getAccount(kp.publicKey());
+  const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+    .addOperation(Operation.invokeContractFunction({ contract, function: fn, args, auth }))
+    .setTimeout(60)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  return rpc.Api.isSimulationError(sim) ? refuse(sim) : null;
+}
+
 /** A receipt is not a success: wait for the ledger and read its status. */
 export async function settle(hash: string): Promise<Sent> {
   const done = await server.pollTransaction(hash, { attempts: 30 });

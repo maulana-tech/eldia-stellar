@@ -58,7 +58,7 @@ import {
 import { isRange } from "./marketRules";
 import { noticesFor, subscribe, unsubscribe, vapidPublicKey } from "./notices";
 import { docsHtml, openapi } from "./openapi";
-import { paid } from "./paid";
+import { facilitatorCall, facilitatorSupported, paid } from "./paid";
 import { openPocket, pocketsOf } from "./pockets";
 import { ownerProof, ownerSigned } from "./proof";
 import { cardsOf, historyOf, merchantNames, rulesOf, startIndexer } from "./reads";
@@ -259,6 +259,10 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
 
   /** Paid APIs over x402 (`PAID_SERVICES`): 402 until a card's payment settles, then the answer. */
   "/x402/:id": (req) => paid(req, req.params.id ?? ""),
+  /** The x402 reference facilitator (`@x402/stellar`) for Eldia cards: see `referenceFacilitator.ts`. */
+  "/facilitator/supported": () => facilitatorSupported(),
+  "/facilitator/verify": { POST: (req) => facilitatorCall(req, "verify") },
+  "/facilitator/settle": { POST: (req) => facilitatorCall(req, "settle") },
 
   /** Circle's CCTP: the fee to forward a burn, where a burn stands, and receiving one. */
   "/cctp/fee": async (req) => {
@@ -732,6 +736,9 @@ const served = Object.fromEntries(
 
 const server = Bun.serve({
   port: env.port,
+  // A settlement waits for the network; the reference facilitator's can pass Bun's default 10 s,
+  // and a request cut off then is retried by the agent with the same payment, already used.
+  idleTimeout: 120,
   // biome-ignore lint/suspicious/noExplicitAny: Bun's route table typing does not accept a computed map
   routes: served as any,
   fetch: (req) => wrap(() => new Response("not found", { status: 404 }))(req as Req),

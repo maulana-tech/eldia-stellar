@@ -72,8 +72,10 @@ check("account opened", typeof account === "string", account);
 const drip = await post(`/account/${account}/faucet`);
 check("faucet", typeof drip.hash === "string", drip.hash ?? drip.error);
 
-// The AI agent template's shape: one service, a daily budget. Four answers from each API.
-const BUDGET = 8n * PRICE;
+// The AI agent template's shape: one service, a daily budget. Four answers from each of three:
+// the sample provider, the API's own /x402/price settled by the relayer, and settled by the
+// x402 reference facilitator inside the API (`?facilitator=reference`).
+const BUDGET = 12n * PRICE;
 const cardKey = newKey();
 const issue = await relayCall(
   API,
@@ -119,11 +121,17 @@ const payOnce = async () => {
   const pay = await payWithCard(API, card, need, asked.resource);
   if (!pay.ok) return { status: 0, error: pay.error } as const;
   const res = await fetch(url, { headers: { "PAYMENT-SIGNATURE": encode(pay.payment) } });
+  const json = (await res.json().catch(() => null)) as {
+    price?: string;
+    units?: string;
+    facilitator?: { name?: string; verify?: unknown; settle?: unknown; refusedBy?: string };
+  } | null;
   return {
     status: res.status,
     payment: pay.payment,
     settled: decode<Settled>(res.headers.get("PAYMENT-RESPONSE")),
-    body: res.ok ? ((await res.json()) as { price?: string; units?: string }) : null,
+    body: res.ok ? json : null,
+    facilitator: json?.facilitator,
     error: decode<PaymentRequired>(res.headers.get("PAYMENT-REQUIRED"))?.error,
   };
 };
@@ -144,17 +152,58 @@ const payOnce = async () => {
   url = `http://localhost:${server.port}/quote?symbol=XLM`;
 }
 
-for (const target of ["the sample provider", "the API's own /x402/price"] as const) {
-  if (target !== "the sample provider") url = `${API}/x402/price`;
-  console.log(`\n  ${target}`);
-  const last_ = await story(target === "the sample provider");
+const targets = [
+  {
+    name: "the sample provider",
+    url: `http://localhost:${server.port}/quote?symbol=XLM`,
+    fixed: true,
+  },
+  {
+    name: "the API's own /x402/price, settled by the relayer",
+    url: `${API}/x402/price`,
+    fixed: false,
+  },
+  {
+    name: "the API's own /x402/price, settled by the x402 reference facilitator",
+    url: `${API}/x402/price?facilitator=reference`,
+    fixed: false,
+    last: true,
+  },
+];
+for (const target of targets) {
+  url = target.url;
+  console.log(`\n  ${target.name}`);
+  const last_ = await story(target.fixed, Boolean(target.last));
   if (last_ && "payment" in last_ && last_.payment) {
     const replay = await fetch(url, { headers: { "PAYMENT-SIGNATURE": encode(last_.payment) } });
     check("a payment already used buys nothing", replay.status === 402);
   }
+  if (target.last && last_ && "facilitator" in last_) {
+    check(
+      "the answer names the reference facilitator, which verified and settled it",
+      /reference facilitator/.test(String(last_.facilitator?.name)) &&
+        (last_.facilitator?.verify as { isValid?: boolean } | undefined)?.isValid === true &&
+        (last_.facilitator?.settle as { success?: boolean } | undefined)?.success === true,
+      String(last_.facilitator?.name),
+    );
+  }
 }
 
-async function story(firstHalf: boolean) {
+{
+  const sup = (await get("/facilitator/supported")) as {
+    kinds?: { scheme: string; network: string }[];
+    signers?: Record<string, string[]>;
+  };
+  check(
+    "/facilitator/supported: exact on stellar:testnet, with its own key, not the relayer's",
+    sup.kinds?.[0]?.scheme === "exact" &&
+      sup.kinds?.[0]?.network === "stellar:testnet" &&
+      (sup.signers?.["stellar:testnet"]?.length ?? 0) === 1,
+    sup.signers?.["stellar:testnet"]?.[0] ?? "",
+  );
+}
+
+async function story(fixed: boolean, refuseAfter: boolean) {
   const first = await ask();
   check(
     "unpaid, the API answers 402 with v2 requirements: the price, in USDC, to the provider",
@@ -168,7 +217,7 @@ async function story(firstHalf: boolean) {
     const [a0, p0] = [await usdcOf(account), await usdcAt(PAY_TO)];
     last = await payOnce();
     const [a1, p1] = [await usdcOf(account), await usdcAt(PAY_TO)];
-    const priced = firstHalf || ("body" in last && BigInt(last.body?.units ?? "0") > 0n);
+    const priced = fixed || ("body" in last && BigInt(last.body?.units ?? "0") > 0n);
     check(
       `answer ${n}: paid over x402, settled, charged once for the price`,
       last.status === 200 &&
@@ -179,7 +228,7 @@ async function story(firstHalf: boolean) {
       `${last.settled?.transaction ?? last.error ?? ""}${"body" in last && last.body?.price ? `  XLM at ${last.body.price}` : ""}`,
     );
   }
-  if (firstHalf) return last;
+  if (!refuseAfter) return last;
   const a0 = await usdcOf(account);
   const fifth = await payOnce();
   check(

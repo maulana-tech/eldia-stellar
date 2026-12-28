@@ -9,6 +9,7 @@ import {
   type AgentStep,
   askPaid,
   cardKey,
+  type Settler,
   seedFor,
   seedFromLink,
 } from "../../lib/eldia/agentRun";
@@ -56,8 +57,14 @@ function logText(l: AgentLog): string {
       return `${l.status} Payment Required: ${formatUsdc(l.amount)} USDC to ${merchantOf(l.payTo)}, ${l.network}`;
     case "signed":
       return `Signed with the card's key: ${l.entries} auth ${l.entries === 1 ? "entry" : "entries"}`;
+    case "verify":
+      return l.ok ? `verify: valid, by ${l.by}` : `verify: not valid, ${l.reason ?? "no reason"}`;
+    case "settle":
+      return l.ok
+        ? `settle: sent and applied, by ${l.by}`
+        : `settle: failed, ${l.reason ?? "no reason"}`;
     case "settled":
-      return `${l.status} OK: settled by Eldia's relayer, the transfer read back on chain`;
+      return `${l.status} OK: settled by ${l.by}, the transfer read back on chain`;
     case "refused":
       return l.status === null
         ? `Refused by the network before sending: ${l.code}`
@@ -86,6 +93,7 @@ export function AgentRunner({
   const [step, setStep] = useState<{ s: AgentStep; price?: bigint } | null>(null);
   const [results, setResults] = useState<Result[]>([]);
   const [log, setLog] = useState<LogLine[]>([]);
+  const [settler, setSettler] = useState<Settler>("relayer");
   const logId = useRef(0);
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
@@ -133,6 +141,7 @@ export function AgentRunner({
             const entry = { id: logId.current, n, at: Date.now(), line };
             setLog((l) => [...l, entry].slice(-200));
           },
+          settler,
         );
         setResults((r) => [{ n, service, answer }, ...r]);
         // What the chain now holds, on the map and in the panel.
@@ -186,6 +195,33 @@ export function AgentRunner({
                 </label>
               );
             })}
+          </div>
+        </fieldset>
+        <fieldset className="mt-3 min-w-0">
+          <legend className="mb-1.5 text-[12px] text-muted">Settled by</legend>
+          <div className="grid grid-cols-2 gap-1 rounded-[8px] border border-line bg-card p-1">
+            {(
+              [
+                ["relayer", "Eldia relayer"],
+                ["reference", "x402 reference facilitator"],
+              ] as const
+            ).map(([id, label]) => (
+              <label
+                key={id}
+                className="cursor-pointer rounded-[6px] px-2 py-1.5 text-center text-[12px] font-medium text-muted has-[:checked]:bg-ink has-[:checked]:text-white"
+              >
+                <input
+                  type="radio"
+                  name="settled-by"
+                  value={id}
+                  checked={settler === id}
+                  onChange={() => setSettler(id)}
+                  disabled={running}
+                  className="sr-only"
+                />
+                {label}
+              </label>
+            ))}
           </div>
         </fieldset>
         <p className="mt-3 text-[12.5px] leading-snug text-muted">

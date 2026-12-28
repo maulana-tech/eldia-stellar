@@ -135,6 +135,19 @@ services its rules name, so one agent card is refused at the others with `Destin
 cannot read the 402. A refusal's notice is recorded before the answer (`submitCall` waits for it),
 so the agent's screen finds it the moment it is refused. Verified by `bun run live:x402`.
 
+**The x402 reference facilitator, inside the API** (`src/referenceFacilitator.ts`): `@x402/stellar`'s
+`ExactStellarScheme` with a 1,000,000 stroop fee ceiling and `card_policy`'s own events set aside
+before its event check, which otherwise allows only `transfer`. Its key is `FACILITATOR_SECRET`, or a
+fresh friendbot key made on first use; settlements are serialized on it. `/x402/:id?facilitator=reference`
+settles through it instead of the relayer (verify, then settle, then the transfer read back as
+always), and the answer's `facilitator` says who settled and what verify and settle answered. It
+names no rule when simulation refuses, so `whyRefused` in `src/chain.ts` simulates the call again
+and the 402 carries the card policy's code, and the owner's notice is recorded with `tellOwner`.
+`GET /facilitator/supported`, `POST /facilitator/verify` and `/facilitator/settle` serve it to anyone
+in the x402 Facilitator API's shape, for a USDC payment from a card account only. The server's
+`idleTimeout` is 120 s: its settle polls longer than Bun's default 10 s, and a request cut off is
+retried by the agent with the same payment, already used.
+
 ## Other chains (CCTP)
 
 `src/cctp.ts`, with the encoding in `@eldia/stellar` (`cctp.ts`). `GET /cctp/fee?domain&amount` is

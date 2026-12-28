@@ -162,7 +162,7 @@ export async function submitCall(body: unknown) {
  * A card's payment, sent or refused, as a notice for its owner. Only a card's (a rule other than
  * the owner's) and only a payment: the owner does not need telling about their own taps.
  */
-async function tellOwner(
+export async function tellOwner(
   call: Call,
   auth: xdr.SorobanAuthorizationEntry[],
   r: Awaited<ReturnType<typeof submit>>,

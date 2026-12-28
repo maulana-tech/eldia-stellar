@@ -67,7 +67,9 @@ kept when it issued the card, it asks one of the API's paid APIs (`PAID_SERVICES
 this card or not), pays over x402 with `payWithCard`
 from `@eldia/stellar`, and shows each answer or the network's refusal, with a Log of the x402
 exchange step by step (`AgentLog` from `askPaid`: the GET, the 402 and its price, the signature, the
-paid GET, the settlement or refusal; its wording is a draft for Lana); the card's lines on the
+paid GET, the settlement or refusal; its wording is a draft for Lana) and a choice of who settles
+(**Settled by**: Eldia's relayer, or the x402 reference facilitator in the API, `?facilitator=reference`,
+whose own verify and settle the Log shows); the card's lines on the
 canvas move (`.map-flow`) while it pays. Every paid API is on the canvas once there is an agent
 card; one no card here may pay is dashed and has no line. A browser that did not issue the card has no key and says
 so, and takes the card's link pasted instead (`seedFromLink`: the same account and rule, and a seed

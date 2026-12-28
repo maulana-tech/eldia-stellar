@@ -26,8 +26,14 @@ import {
   transferIn,
 } from "@eldia/stellar";
 import { rpc, scValToNative } from "@stellar/stellar-sdk";
-import { quote, read, server } from "./chain";
-import { submitCall } from "./relay";
+import type {
+  PaymentPayload as X402Payload,
+  PaymentRequirements as X402Requirements,
+} from "@x402/core/types";
+import { isCardAccount, quote, read, server, whyRefused } from "./chain";
+import { env } from "./env";
+import { reference } from "./referenceFacilitator";
+import { submitCall, tellOwner } from "./relay";
 
 /** Payments already used, so the same signed transaction buys one answer. In memory. */
 const spent = new Set<string>();
@@ -54,9 +60,12 @@ const required = (s: PaidService, url: string, error?: string): PaymentRequired 
 });
 
 /** A 402: the requirements in the header, as the spec puts them, and in the body for people. */
-const payFirst = (s: PaidService, url: string, error?: string) => {
+const payFirst = (s: PaidService, url: string, error?: string, facilitator?: unknown) => {
   const body = required(s, url, error);
-  return Response.json(body, { status: 402, headers: { "PAYMENT-REQUIRED": encode(body) } });
+  return Response.json(facilitator ? { ...body, facilitator } : body, {
+    status: 402,
+    headers: { "PAYMENT-REQUIRED": encode(body) },
+  });
 };
 
 /** The USDC that reached `to` in transaction `hash`, read from the RPC. 0 if none. */
@@ -72,6 +81,67 @@ async function paidIn(hash: string, to: string): Promise<bigint> {
     total += typeof value === "bigint" ? value : value.amount;
   }
   return total;
+}
+
+/** Who settles a payment: Eldia's relayer, or the x402 reference facilitator in this API. */
+export type Settler = "relayer" | "reference";
+export const settlerOf = (url: URL): Settler =>
+  url.searchParams.get("facilitator") === "reference" ? "reference" : "relayer";
+const SETTLER_NAME: Record<Settler, string> = {
+  relayer: "Eldia's relayer",
+  reference: "the x402 reference facilitator (@x402/stellar)",
+};
+
+/** What the facilitator said, for the agent's log. */
+type Trace = { name: string; verify?: unknown; settle?: unknown; refusedBy?: string };
+
+/**
+ * Settle through the reference facilitator: its own verify, then its own settle. A payment it
+ * turns away in simulation is read again here for the rule that refused it, which it does not
+ * name, and the owner is told either way, as a relayed payment's owner is.
+ */
+async function settleByReference(
+  p: PaymentPayload,
+  req: Requirements,
+  trace: Trace,
+): Promise<Settled> {
+  const ref = reference(env.rpcUrl);
+  const shape = checkShape(p, req);
+  const fail = (errorReason: string): Settled => ({
+    success: false,
+    transaction: "",
+    network: NETWORK_ID,
+    payer: shape.payer,
+    errorReason,
+  });
+  if (!shape.isValid) return fail(shape.invalidReason ?? "invalid");
+  const t = transferIn(p.payload.transaction);
+  if (!t) return fail("invalid_exact_stellar_payload_wrong_operation");
+  const call = { contract: t.contract, fn: t.fn, args: t.args };
+  const verified = await ref.verify(
+    p as unknown as X402Payload,
+    req as unknown as X402Requirements,
+  );
+  trace.verify = verified;
+  if (!verified.isValid) {
+    const why = await whyRefused(t.contract, t.fn, t.args, t.auth).catch(() => null);
+    if (why) {
+      trace.refusedBy = why.code;
+      await tellOwner(call, t.auth, { ok: false, refused: why }).catch(() => {});
+      return fail(why.code);
+    }
+    return fail(verified.invalidReason ?? "invalid");
+  }
+  const settled = await ref.settle(p as unknown as X402Payload, req as unknown as X402Requirements);
+  trace.settle = settled;
+  if (!settled.success) return fail(settled.errorReason ?? "settle failed");
+  void tellOwner(call, t.auth, { ok: true, hash: settled.transaction } as never).catch(() => {});
+  return {
+    success: true,
+    transaction: settled.transaction,
+    network: NETWORK_ID,
+    payer: shape.payer,
+  };
 }
 
 /** Settle through the relayer: the same allowlist and the same refusal as any card payment. */
@@ -150,8 +220,13 @@ export async function paid(req: Request, id: string): Promise<Response> {
     return payFirst(s, resource, "that payment was already used");
   }
   spent.add(payment.payload.transaction);
-  const settled = await settle(payment, requirementsFor(s));
-  if (!settled.success) return payFirst(s, resource, settled.errorReason);
+  const by = settlerOf(url);
+  const trace: Trace = { name: SETTLER_NAME[by] };
+  const settled =
+    by === "reference"
+      ? await settleByReference(payment, requirementsFor(s), trace)
+      : await settle(payment, requirementsFor(s));
+  if (!settled.success) return payFirst(s, resource, settled.errorReason, trace);
   // A settlement is the facilitator's word. The chain's is the transfer in the transaction.
   const got = await paidIn(settled.transaction, s.payTo).catch(() => 0n);
   if (got < s.price) {
@@ -159,7 +234,54 @@ export async function paid(req: Request, id: string): Promise<Response> {
   }
   const body = await answer(s, settled.payer ?? "");
   return Response.json(
-    { service: s.id, ...body, at: new Date().toISOString(), paidWith: settled.transaction },
+    {
+      service: s.id,
+      ...body,
+      at: new Date().toISOString(),
+      paidWith: settled.transaction,
+      facilitator: trace,
+    },
     { headers: { "PAYMENT-RESPONSE": encode(settled) } },
   );
 }
+
+/**
+ * `POST /facilitator/verify` and `/facilitator/settle`: the reference facilitator for anyone's paid
+ * API, the x402 Facilitator API's own shape. Its key pays the fee, so like the relayer it does that
+ * only for a USDC payment on testnet from an Eldia card account; the card's rules still decide.
+ */
+export async function facilitatorCall(
+  req: Request,
+  action: "verify" | "settle",
+): Promise<Response> {
+  const body = (await req.json().catch(() => ({}))) as {
+    paymentPayload?: PaymentPayload;
+    paymentRequirements?: Requirements;
+  };
+  const p = body.paymentPayload;
+  const r = body.paymentRequirements;
+  if (!p?.payload?.transaction || !r)
+    return Response.json({ error: "paymentPayload and paymentRequirements" }, { status: 400 });
+  const no = (reason: string, payer?: string) =>
+    Response.json(
+      action === "verify"
+        ? { isValid: false, invalidReason: reason, payer }
+        : { success: false, errorReason: reason, transaction: "", network: r.network, payer },
+    );
+  if (r.scheme !== "exact" || r.network !== NETWORK_ID) return no("unsupported_scheme_or_network");
+  if (r.asset !== dep.usdc_sac) return no("this facilitator settles USDC only");
+  const shape = checkShape(p, r);
+  if (!shape.isValid) return no(shape.invalidReason ?? "invalid", shape.payer);
+  if (!shape.payer || !(await isCardAccount(shape.payer)))
+    return no("this facilitator pays fees for Eldia card accounts only", shape.payer);
+  const ref = reference(env.rpcUrl);
+  const out =
+    action === "verify"
+      ? await ref.verify(p as unknown as X402Payload, r as unknown as X402Requirements)
+      : await ref.settle(p as unknown as X402Payload, r as unknown as X402Requirements);
+  return Response.json(out);
+}
+
+/** `GET /facilitator/supported`. */
+export const facilitatorSupported = async () =>
+  Response.json(await reference(env.rpcUrl).supported());
