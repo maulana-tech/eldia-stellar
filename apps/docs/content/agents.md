@@ -51,11 +51,11 @@ CARD_LINK='http://localhost:3000/hold#C…' bun run --cwd apps/stellar-demo agen
 The model is Claude by default (`ant auth login`, or `ANTHROPIC_API_KEY`). To bring your own key
 for any OpenAI-compatible endpoint, set three variables:
 
-| Variable       | Value                                                                     |
-| -------------- | ------------------------------------------------------------------------- |
-| `LLM_PROVIDER` | `gemini`, `groq`, `openrouter`, `ollama` or `openai` (or `LLM_BASE_URL`)  |
-| `LLM_MODEL`    | a model that provider serves with tool calling                            |
-| `LLM_API_KEY`  | your key for that provider (Ollama needs none)                            |
+| Variable       | Value                                                                    |
+| -------------- | ------------------------------------------------------------------------ |
+| `LLM_PROVIDER` | `gemini`, `groq`, `openrouter`, `ollama` or `openai` (or `LLM_BASE_URL`) |
+| `LLM_MODEL`    | a model that provider serves with tool calling                           |
+| `LLM_API_KEY`  | your key for that provider (Ollama needs none)                           |
 
 When a purchase is refused, the model is told the network refused it and why, and answers with what
 it has. On a card that may pay the Data API and the Ledger API, with 1.20 USDC a day:
