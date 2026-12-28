@@ -99,7 +99,9 @@ live:x402` lolos semua: empat pembayaran kartu diverifikasi dan diselesaikan fac
 **Keputusan.** Tetap x402 lewat relayer Eldia. Tidak mengirim usulan ke upstream: tidak ada yang
 bergantung padanya, dan maintainer belum membalas laporan yang sama. Facilitator resmi sekarang
 jalan di dalam API (`/facilitator`, dan `?facilitator=reference` di API berbayar), dengan pilihan
-"Settled by" di Agent map. Di VPS baru jalan setelah `main` di-pull dan `eldia-api` di-restart.
+"Settled by" di Agent map. Sudah jalan di VPS juga (dicek 28 Desember: `live:x402` ke API VPS
+lolos semua, empat pembayaran diselesaikan facilitator resmi, yang kelima ditolak
+`PeriodLimitExceeded`).
 
 ## 5. Bayar QR bank lewat Gaian belum pernah lunas sampai akhir
 
@@ -160,8 +162,8 @@ dicek.
    versi live.
 2. Ganti kalimat EURC di README, Pool dan Portfolio dengan penjelasan oracle (poin 2). Kalimatnya
    dipilih Lana.
-3. Tulis draf pesan ke Gaian (5a) dan draf usulan untuk facilitator (4a), tunjukkan ke Lana, kirim
-   setelah disetujui.
+3. Tulis draf pesan ke Gaian (5a), tunjukkan ke Lana, kirim setelah disetujui. (Usulan ke
+   facilitator, 4a, tidak dikirim: keputusan Lana.)
 4. Coba setor dari bank lagi beberapa hari kemudian (poin 3).
 5. Begitu Gaian menyetujui akun uji: perpanjang `live:gaian` sampai pesanan lunas, coba QRIS.
 6. Riset anchor dengan sandbox partner (poin 6), hanya kalau waktu tersisa.

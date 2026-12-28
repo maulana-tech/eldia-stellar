@@ -21,6 +21,12 @@ with it, and shows the answer with the payment on Stellar. A service not on the 
 map without a line, and asking it anyway is refused by the network. **Ask until refused** goes on
 until the card's limit stops it, and the card's lines on the map move while it pays.
 
+**Settled by** chooses who settles each payment: Eldia's relayer, or the x402 reference facilitator
+(`@x402/stellar`) the API runs itself. The **Log** under it shows every step of the exchange: the
+GET, the 402 and its price, the card's signature, the paid GET, and the settlement or the refusal,
+with the reference facilitator's own `verify` and `settle` when it is the one asked. See
+[x402](/x402#facilitators).
+
 > [!TIP]
 > The card's key is in the browser that issued it. In another browser, **Run it** asks for the
 > card's link: open the card in the browser that issued it, choose **Share**, and paste the link.

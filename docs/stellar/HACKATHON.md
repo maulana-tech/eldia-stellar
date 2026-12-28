@@ -138,6 +138,10 @@ hashes to the hash above.
   `card_policy` and `card_policy_previous` set aside before `validateSimulationEvents` runs.
   `FACILITATOR_URL=http://localhost:4021 bun run --cwd apps/api live:x402`: all passed, four card
   payments verified and settled by `ExactStellarScheme`.
+  **Since 2026-12-28 the same code runs inside the API** (`apps/api/src/referenceFacilitator.ts`,
+  `/facilitator/*`, `/x402/:id?facilitator=reference`), on the VPS too: `live:x402` against the
+  VPS passed, four payments settled by the reference facilitator, the fifth refused with
+  `PeriodLimitExceeded`.
 - QR format: our own `/pay#` link, not SEP-7, because SEP-7 assumes a classic account.
 - A browser passkey signature through `verifier_webauthn`: checked by `e2e/passkey.live.spec.ts`.
 - [VERIFY] Gaian sandbox for Stellar.
