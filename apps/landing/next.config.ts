@@ -14,7 +14,20 @@ import type { NextConfig } from "next";
  */
 const appZone = process.env.APP_ZONE_URL?.replace(/\/$/, "");
 
+/**
+ * No other site may frame these pages: a page in someone else's frame can be made to take a
+ * click its owner never meant, and the app under `/app` signs for an account whose key is in the
+ * browser without a prompt. The type and referrer headers are the usual two.
+ */
+const SECURITY_HEADERS = [
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 const nextConfig: NextConfig = {
+  headers: () => Promise.resolve([{ source: "/:path*", headers: SECURITY_HEADERS }]),
   rewrites: () =>
     Promise.resolve({
       beforeFiles: appZone
