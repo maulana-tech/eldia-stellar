@@ -264,6 +264,33 @@ export const POOL_NAME_ORDER = Object.fromEntries(
   POOLS.map((p) => [p.id, [p.assets.indexOf(p.quote), p.assets.indexOf(p.base)]]),
 ) as Record<PoolId, [0 | 1, 0 | 1]>;
 
+/**
+ * Assets a holding is valued at the market's price rather than the pool's. EURC's only testnet pool
+ * is small and priced by whoever traded it last, often hundreds of dollars a euro; Reflector's
+ * price is the euro's. XLM stays at its pool's price, which is what a swap of it pays.
+ */
+const AT_MARKET: readonly SwapAsset[] = ["eurc"];
+
+/**
+ * The prices to value holdings at: the pools', with EURC at Reflector's price when the oracle has
+ * a fresh one (the API leaves a stale one out), and `atMarket` says which were replaced. Pure.
+ */
+export function holdingPrices(
+  pools: Prices,
+  reference: Reference | undefined,
+): { prices: Prices; atMarket: SwapAsset[] } {
+  const prices = { ...pools };
+  const atMarket: SwapAsset[] = [];
+  for (const a of AT_MARKET) {
+    const m = reference?.prices[a];
+    if (m != null && BigInt(m) > 0n) {
+      prices[a] = m;
+      atMarket.push(a);
+    }
+  }
+  return { prices, atMarket };
+}
+
 /** Dollar value of `amount` of `asset` at `prices`, or null when a price is unknown. */
 export function dollarsOf(asset: SwapAsset, amount: bigint, prices: Prices): bigint | null {
   const p = prices[asset];

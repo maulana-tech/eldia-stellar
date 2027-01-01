@@ -11,6 +11,7 @@ import {
   dollarsOf,
   fetchAccountMarket,
   heldUnits,
+  holdingPrices,
   NAME,
   ONE,
   POOL_ASSETS,
@@ -81,7 +82,10 @@ export function PortfolioScreen() {
   const [view, setView] = useState<"payments" | "markets">(
     asked === "markets" ? "markets" : "payments",
   );
-  const prices = market.data?.prices ?? pools.data?.prices;
+  const poolPrices = market.data?.prices ?? pools.data?.prices;
+  const held = poolPrices ? holdingPrices(poolPrices, pools.data?.reference) : null;
+  const prices = held?.prices;
+  const eurcAtMarket = held?.atMarket.includes("eurc") ?? false;
 
   const assets = SWAP_ASSETS.map((a) => {
     const amount = heldUnits(account, a);
@@ -174,7 +178,11 @@ export function PortfolioScreen() {
         <Tile
           label="Total"
           value={total === null ? "…" : usd(total)}
-          hint="At the pools' prices now"
+          hint={
+            eurcAtMarket
+              ? "At the pools' prices now, EURC at the euro's"
+              : "At the pools' prices now"
+          }
         />
         <Tile label="In the account" value={inAccount === null ? "…" : usd(inAccount)} />
         <Tile
@@ -206,8 +214,9 @@ export function PortfolioScreen() {
               ))}
             </ul>
             <p className="border-t border-line px-4 py-2.5 text-[12px] text-muted">
-              XLM is priced by the USDC/XLM pool, and EURC through XLM by a small pool whose price
-              is often far from a euro.
+              {eurcAtMarket
+                ? "XLM is priced by the USDC/XLM pool. EURC is priced at the euro's market price, from the Reflector oracle: its small testnet pool trades far from it."
+                : "XLM is priced by the USDC/XLM pool, and EURC through XLM by a small pool whose price is often far from a euro."}
             </p>
           </section>
 
