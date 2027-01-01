@@ -414,13 +414,17 @@ export function twap(pool: PoolId, states: State[], from: number, to: number): b
   return span > 0n ? sum / span : null;
 }
 
+/**
+ * Each range and its candle. A testnet pool trades a few times an hour, so a candle holds a longer
+ * stretch than an exchange's would: fewer, wider candles, and fewer of them empty.
+ */
 export const RANGES = {
-  "1h": { span: 60 * 60_000, step: 2 * 60_000 },
-  "4h": { span: 4 * 60 * 60_000, step: 10 * 60_000 },
-  "1d": { span: DAY, step: 30 * 60_000 },
-  "3d": { span: 3 * DAY, step: 2 * 60 * 60_000 },
-  "7d": { span: 7 * DAY, step: 4 * 60 * 60_000 },
-  "30d": { span: 30 * DAY, step: 12 * 60 * 60_000 },
+  "1h": { span: 60 * 60_000, step: 5 * 60_000 },
+  "4h": { span: 4 * 60 * 60_000, step: 20 * 60_000 },
+  "1d": { span: DAY, step: 60 * 60_000 },
+  "3d": { span: 3 * DAY, step: 4 * 60 * 60_000 },
+  "7d": { span: 7 * DAY, step: 8 * 60 * 60_000 },
+  "30d": { span: 30 * DAY, step: DAY },
   all: { span: Number.POSITIVE_INFINITY, step: DAY },
 } as const;
 export type Range = keyof typeof RANGES;
@@ -556,6 +560,8 @@ export type MarketTrade = {
   /** The base's price in dollars at that trade, from its own amounts. */
   priceUsd: bigint | null;
   valueUsd: bigint;
+  /** Who the pool paid. */
+  to: string;
 };
 
 /** A market's trades, newest first: the swaps of the pool that prices its asset. */
@@ -585,6 +591,7 @@ export function marketTrades(
       baseAmount,
       priceUsd: quoted === null || quoteUsd === null ? null : (quoted * quoteUsd) / ONE,
       valueUsd: swapUsd(e, states),
+      to: e.to,
     };
   });
 }

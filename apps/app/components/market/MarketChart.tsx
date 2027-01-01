@@ -14,7 +14,15 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type Candle, RANGE_LABEL, RANGES, type Range, usd } from "../../lib/eldia/market";
+import {
+  type Autoscale,
+  atLeastSpan,
+  type Candle,
+  RANGE_LABEL,
+  RANGES,
+  type Range,
+  usd,
+} from "../../lib/eldia/market";
 
 /**
  * One series over time, from the API's candles, drawn by TradingView's Lightweight Charts: the
@@ -142,6 +150,7 @@ export function MarketChart({
         wickDownColor: p.neg,
         borderVisible: false,
         priceLineColor: p.muted,
+        autoscaleInfoProvider: (fitted: () => Autoscale) => atLeastSpan(fitted()),
       });
       main.current.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.24 } });
       vol.current = c.addSeries(HistogramSeries, {
@@ -160,6 +169,7 @@ export function MarketChart({
         topColor: alpha(p.accent, 0.22),
         bottomColor: alpha(p.accent, 0),
         priceLineVisible: false,
+        autoscaleInfoProvider: (fitted: () => Autoscale) => atLeastSpan(fitted()),
       });
       main.current.priceScale().applyOptions({ scaleMargins: { top: 0.12, bottom: 0.08 } });
     } else if (kind === "volume") {

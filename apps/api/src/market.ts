@@ -15,6 +15,7 @@ import {
 import { xdr } from "@stellar/stellar-sdk";
 import { read } from "./chain";
 import { dep } from "./env";
+import { isTestTrader } from "./marketBot";
 import {
   accountTrades,
   candles,
@@ -212,6 +213,8 @@ const tradeJson = (t: MarketTrade) => ({
   baseAmount: t.baseAmount.toString(),
   priceUsd: s(t.priceUsd),
   valueUsd: t.valueUsd.toString(),
+  /** Made by this API's own test trader (`marketBot.ts`), and shown as such. */
+  testTrader: isTestTrader(t.to),
 });
 
 /** A pool's latest swaps, deposits and withdrawals, by anyone. */

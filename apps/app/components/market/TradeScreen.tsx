@@ -123,6 +123,12 @@ export function TradeScreen() {
               <h2 className="text-[14px] font-semibold">Trade history</h2>
               <HistoryLink />
             </div>
+            {trades.data?.trades.some((t) => t.testTrader) ? (
+              <p className="border-b border-line px-4 py-2.5 text-[12px] text-muted">
+                Trades marked Test trader are Eldia&apos;s own swaps on testnet, so this market
+                moves. They are real swaps in the pool, at its price.
+              </p>
+            ) : null}
             <Table
               head={["", "Price", NAME[market], "Value", "When"]}
               empty={trades.isLoading ? "Reading the pool" : "No trades in this pool yet"}
@@ -138,6 +144,11 @@ export function TradeScreen() {
                     <span className="text-muted">
                       {t.side === "buy" ? `USDC → ${NAME[market]}` : `${NAME[market]} → USDC`}
                     </span>
+                    {t.testTrader ? (
+                      <span className="rounded-[8px] bg-pill px-1.5 py-0.5 text-[11px] font-medium text-pill-ink">
+                        Test trader
+                      </span>
+                    ) : null}
                   </span>,
                   t.priceUsd === null ? (
                     "…"

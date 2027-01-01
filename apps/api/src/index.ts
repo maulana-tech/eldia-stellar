@@ -55,6 +55,7 @@ import {
   poolsView,
   startMarketIndexer,
 } from "./market";
+import { startMarketBot } from "./marketBot";
 import { isRange } from "./marketRules";
 import { noticesFor, subscribe, unsubscribe, vapidPublicKey } from "./notices";
 import { docsHtml, openapi } from "./openapi";
@@ -748,6 +749,7 @@ const server = Bun.serve({
 startIndexer();
 startMarketIndexer();
 startScheduler();
+startMarketBot();
 
 void relayerKey().then((kp) =>
   console.log(`eldia api on :${server.port}, relayer ${kp.publicKey()}`),

@@ -1,4 +1,11 @@
-import { holdingPrices, ONE, offMarketBps, SMALL_POOL_USD, yearlyFees } from "../market";
+import {
+  atLeastSpan,
+  holdingPrices,
+  ONE,
+  offMarketBps,
+  SMALL_POOL_USD,
+  yearlyFees,
+} from "../market";
 
 test("a small pool shows no yearly fees, however busy it was", () => {
   const small = (SMALL_POOL_USD - 1n).toString();
@@ -40,4 +47,17 @@ test("without a fresh oracle price, EURC keeps its pool's", () => {
   const stale = { prices: { eurc: null }, at: null, source: "reflector" as const };
   expect(holdingPrices(pools, stale)).toEqual({ prices: pools, atMarket: [] });
   expect(holdingPrices(pools, undefined)).toEqual({ prices: pools, atMarket: [] });
+});
+
+test("a move of a few thousandths of a percent is drawn on an axis one percent wide", () => {
+  const r = atLeastSpan({ priceRange: { minValue: 0.34692, maxValue: 0.34694 } })?.priceRange;
+  expect(r?.maxValue ?? 0).toBeCloseTo(0.34693 * 1.005, 6);
+  expect(r?.minValue ?? 0).toBeCloseTo(0.34693 * 0.995, 6);
+});
+
+test("a wider move keeps the range the chart fitted", () => {
+  const r = atLeastSpan({ priceRange: { minValue: 0.3, maxValue: 0.4 } })?.priceRange;
+  expect(r?.minValue ?? 0).toBeCloseTo(0.3, 9);
+  expect(r?.maxValue ?? 0).toBeCloseTo(0.4, 9);
+  expect(atLeastSpan(null)).toBeNull();
 });

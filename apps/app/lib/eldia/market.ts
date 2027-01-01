@@ -110,6 +110,8 @@ export type MarketTrade = {
   baseAmount: string;
   priceUsd: string | null;
   valueUsd: string;
+  /** Made by the API's own test trader. An API from before it leaves it out. */
+  testTrader?: boolean;
 };
 export type Position = {
   pool: PoolId;
@@ -495,4 +497,25 @@ export function toCsv(rows: (string | number)[][]): string {
         .join(","),
     )
     .join("\n");
+}
+
+/**
+ * The price axis spans at least this share of the price, centred on what is drawn. A quiet testnet
+ * pool moves a few thousandths of a percent, and an axis fitted to that draws it as a leap; this
+ * keeps such a move as small on the screen as it is.
+ */
+const MIN_SPAN = 0.01;
+
+export type Autoscale = {
+  priceRange: { minValue: number; maxValue: number } | null;
+  margins?: { above: number; below: number };
+} | null;
+
+/** The library's own fitted range, widened to `MIN_SPAN` of the price when it is narrower. */
+export function atLeastSpan(fitted: Autoscale): Autoscale {
+  const r = fitted?.priceRange;
+  if (!fitted || !r) return fitted;
+  const mid = (r.minValue + r.maxValue) / 2;
+  const half = Math.max((r.maxValue - r.minValue) / 2, (Math.abs(mid) * MIN_SPAN) / 2);
+  return { ...fitted, priceRange: { minValue: mid - half, maxValue: mid + half } };
 }

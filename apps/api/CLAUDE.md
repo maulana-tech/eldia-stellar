@@ -113,6 +113,14 @@ the last seven days of fees at that pace over what the pool holds, null under an
 - `GET /account/:address/market`: its pool shares and what they withdraw, its adds and
   withdrawals, and every swap a pool paid to it.
 
+Candles are wide for a testnet pool (5 minutes in 1h, an hour in 1d, a day in 30d, `RANGES`),
+since it trades a few times an hour. **The test trader** (`src/marketBot.ts`, on with
+`MARKET_BOT=1`) trades the USDC/XLM pool every few minutes with its own key
+(`MARKET_BOT_SECRET`, or a fresh friendbot key): 1,500 to 6,000 XLM a trade, leaning towards half
+XLM and half USDC, topped up by merging another friendbot account when it runs low. Its
+addresses are kept (public keys only), and `/market/:market/trades` marks its trades
+`testTrader: true`, which Trade shows. It is a plain account, never the relayer.
+
 Soroswap pools are constant product: one range, the whole curve, and the fee stays in the pool,
 so there is nothing to collect. `add_liquidity` checks the minimum only on the side it trims.
 Verified by `bun run live:pools`: a share added and withdrawn back within 0.1%, a greedy minimum

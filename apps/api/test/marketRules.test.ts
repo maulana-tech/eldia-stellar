@@ -222,8 +222,8 @@ describe("a week of one pool", () => {
     // The first bucket opens at 0.40 and closes after someone's sale at 961/2600.
     expect(cs[0]?.open).toBe(4_000_000n);
     expect(cs[0]?.close).toBe((961n * ONE * ONE) / (2600n * ONE));
-    // Every 4 hours from the first event to now.
-    expect(cs.length).toBe(Math.floor((now - T0) / (4 * H)) + 1);
+    // Every 8 hours from the first event to now.
+    expect(cs.length).toBe(Math.floor((now - T0) / (8 * H)) + 1);
     const quiet = cs[5];
     expect(quiet?.open).toBe(quiet?.close);
     expect(quiet?.volumeUsd).toBe(0n);
