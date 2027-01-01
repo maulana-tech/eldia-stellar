@@ -626,18 +626,31 @@ export function marketPriceCandles(points: MarketPoint[], range: Range, now: num
   }
   const out: Candle[] = [];
   for (let t = t0; t <= now; t += step) {
-    let open = close;
-    let high = close;
-    let low = close;
-    for (; i < sorted.length && (sorted[i] as MarketPoint).at < t + step; i++) {
-      const p = (sorted[i] as MarketPoint).price;
-      if (open === null) open = p;
-      high = high === null || p > high ? p : high;
-      low = low === null || p < low ? p : low;
-      close = p;
-    }
-    if (open === null || high === null || low === null || close === null) continue;
-    out.push({ t, open, high, low, close, volumeUsd: 0n, tvlUsd: null });
+    let j = i;
+    while (j < sorted.length && (sorted[j] as MarketPoint).at < t + step) j++;
+    const c = bucketOf(sorted.slice(i, j), close);
+    i = j;
+    if (!c) continue;
+    close = c.close;
+    out.push({ t, ...c, volumeUsd: 0n, tvlUsd: null });
   }
   return out;
+}
+
+/** One bucket's open, high, low and close from its prices, opening at the last close. */
+function bucketOf(
+  prices: MarketPoint[],
+  last: bigint | null,
+): { open: bigint; high: bigint; low: bigint; close: bigint } | null {
+  const all = [...(last === null ? [] : [last]), ...prices.map((p) => p.price)];
+  const [open] = all;
+  if (open === undefined) return null;
+  // Sorted, not Math.max: these are bigints.
+  const sorted = [...all].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
+  return {
+    open,
+    high: sorted[sorted.length - 1] as bigint,
+    low: sorted[0] as bigint,
+    close: all[all.length - 1] as bigint,
+  };
 }
