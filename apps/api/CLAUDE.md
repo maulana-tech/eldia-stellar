@@ -125,11 +125,14 @@ since it trades a few times an hour. **The test trader** (`src/marketBot.ts`, on
 (`MARKET_BOT_SECRET`, or a fresh friendbot key): 1,500 to 6,000 XLM a trade, leaning towards half
 XLM and half USDC, topped up by merging another friendbot account when it runs low. Its
 addresses are kept (public keys only), and `/market/:market/trades` marks its trades
-`testTrader: true`, which Trade shows. It is a plain account, never the relayer. It also keeps the
-XLM/EURC pool within 2% of Reflector's euro (in XLM at the USDC/XLM pool's price, `eurcRepair`),
-selling EURC into it or buying EURC from it with what it holds. Testnet EURC comes only from
-Circle's faucet (the DEX has no offers, and Soroswap's USDC/EURC pool is as far off), so its EURC
-is sent to its address by hand, and `MARKET_BOT_SECRET` must be set for that address to last.
+`testTrader: true`, which Trade shows. It is a plain account, never the relayer.
+
+EURC is Soroswap's own testnet token (`CBQDUWBO…WNOT`, a plain Soroban token, not a SAC), through
+its XLM/EURC pair `CDRKRVJL…WOX5`, about 6,900 EURC deep. Circle's testnet EURC was dropped on
+2027-01-01: every pool holding it, on Soroswap, Aquarius and Stellar's own AMM, had a few euros at
+most, and the order book no sellers. A plain token's `transfer` event has three topics where a
+SAC's has four, so `historyOf` asks for both shapes. A wallet cannot hold it through a trustline,
+so a wallet moves USDC or XLM in, not EURC.
 
 A swap's dollar volume is its leg in the pool's quote (USDC, or XLM for XLM/EURC), in or out
 (`swapUsd`). Valuing what went in at the price before it counted a sale of EURC into the thin
@@ -249,7 +252,7 @@ key)`, salt `walletSalt(key)` = `sha256("eldia-wallet" || key)`. Verified by `bu
 source: the wallet signs the whole transaction and pays its own fee. `GET /wallet/:G` reads what it
 holds (Horizon), `POST /wallet/:G/fund` asks friendbot for test XLM, `POST /wallet/:G/prepare
 {kind}` builds `buy` (a USDC trustline if missing, then a path payment of XLM for 20 test USDC to
-itself) or `deposit` (a USDC, EURC or XLM SAC `transfer` from the wallet into a card account,
+itself) or `deposit` (a USDC or XLM SAC `transfer` from the wallet into a card account,
 simulated), and `POST /wallet/submit {xdr}` sends what the wallet signed **only if it is one of
 those shapes** (`kindOf`): anything else is a 400, so the route is not a free broadcaster.
 Verified by `bun run live:wallet-funds`, which also sends a plain payment the network would have

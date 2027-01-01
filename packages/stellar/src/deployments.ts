@@ -34,13 +34,16 @@ export const TESTNET = {
   recovery_policy_wasm: "bdc34cab8a057809e31fc79b89c1a26eaf850ce85275814e32f08223d3a17cb9",
   /** Not ours: the native asset's contract, and Soroswap's router (its testnet.contracts.json). */
   xlm_sac: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-  /** Circle's testnet EURC (issuer GB3Q6QDZ…ZTVO). The owner can hold and send it; cards spend USDC. */
-  eurc_sac: "CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ",
+  /**
+   * Soroswap's testnet EURC, a Soroban token (not a SAC) and the one with a deep pool on testnet:
+   * Circle's testnet EURC has none anywhere. The owner can hold and send it; cards spend USDC.
+   */
+  eurc_sac: "CBQDUWBOHS7P4TZIJ3KUPUZQOWMKJC6CQPPFEONSV3BH4X27YVEXWNOT",
   soroswap_router: "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
   /** The router's USDC/XLM pair (factory `get_pair`): where a conversion's USDC goes. */
   soroswap_usdc_xlm_pair: "CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS",
-  /** The XLM/EURC pair: EURC's one route (`eurc-pool` keeps it near the euro's price). */
-  soroswap_xlm_eurc_pair: "CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY",
+  /** The XLM/EURC pair: EURC's one route, from Circle's USDC through XLM. */
+  soroswap_xlm_eurc_pair: "CDRKRVJLWZNKB4W5GCJU27R6LVT2GD2WNYVUPBB2J3MXBEOHMB74WOX5",
   /**
    * Classic assets with a pool against Circle's USDC on Soroswap testnet (factory `get_pair`), read
    * from all 1,445 of its pairs as the deepest that pair with the USDC an account holds. Not ours.

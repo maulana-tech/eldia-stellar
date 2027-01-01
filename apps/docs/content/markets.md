@@ -10,7 +10,7 @@ no router call, so a card is refused if it tries (`UnvalidatedContext`).
 | ----- | ----------------------------- | ---------------------- |
 | USDC  | Circle's testnet USDC         | XLM, AQUA, GOLD, USTRY |
 | XLM   | Stellar's own asset           | USDC, EURC             |
-| EURC  | Circle's testnet euro         | XLM                    |
+| EURC  | Soroswap's testnet euro       | XLM                    |
 | AQUA  | Aquarius                      | USDC                   |
 | GOLD  | a gold token on testnet       | USDC                   |
 | USTRY | Etherfuse's US Treasury token | USDC                   |
@@ -55,6 +55,6 @@ refused.
 history of every trade, swap and pool change.
 
 > [!WARNING]
-> These are small testnet pools anyone can trade. A large swap moves the price, and someone else's
-> trade can leave EURC far from the euro until `bun run --cwd apps/stellar-demo eurc-pool` is run
-> again.
+> These are testnet pools anyone can trade, so their prices are not the market's. A large swap
+> moves the price. EURC is Soroswap's own testnet euro, whose XLM pool is the deepest one on
+> testnet: Circle's testnet EURC has no pool anywhere that holds more than a few euros.

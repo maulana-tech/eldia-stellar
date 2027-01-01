@@ -164,6 +164,13 @@ hashes to the hash above.
   (`swapRoute` in `@eldia/stellar`), and the relayer refuses the direct pair. The pool is small:
   a swap of a few EURC moves its price by a few percent. Anyone can move it again; `eurc-pool`
   moves it back with more EURC.
+  **Replaced 2027-01-01.** Someone's trade had left that pool at about $986 a euro again, and no
+  pool holding Circle's EURC was any deeper: on Soroswap USDC/EURC 13.6 EURC, on Aquarius testnet
+  (all 769 pools read) 1.34 EURC at most, Stellar's own AMM 0.04 EURC, the order book no sellers.
+  EURC is now Soroswap's own testnet token `CBQDUWBOHS7P4TZIJ3KUPUZQOWMKJC6CQPPFEONSV3BH4X27YVEXWNOT`
+  through its XLM/EURC pair `CDRKRVJLWZNKB4W5GCJU27R6LVT2GD2WNYVUPBB2J3MXBEOHMB74WOX5` (6,905 EURC,
+  37,169 XLM): 1 USDC buys 0.537 EURC through XLM, read back by `live:swap`. It is not Circle's, so
+  a wallet cannot bring it in and the faucet does not give it. `eurc-pool` is gone.
 - A card paying a shop in XLM in one transaction: **built and checked 2026-12-24** with
   `merchant_pay` (`live:merchant-pay`, the demo's persona 4, `e2e/cardtools.live.spec.ts`). The
   earlier "two transactions" limit is gone: the swap's output goes to `merchant_pay`, which forwards

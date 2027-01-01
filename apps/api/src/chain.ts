@@ -91,9 +91,6 @@ export const balanceOf = async (who: string): Promise<bigint> =>
 export const xlmBalanceOf = async (who: string): Promise<bigint> =>
   (await read(dep.xlm_sac, "balance", [scAddr(who)])) as bigint;
 
-export const eurcBalanceOf = async (who: string): Promise<bigint> =>
-  (await read(dep.eurc_sac, "balance", [scAddr(who)])) as bigint;
-
 /** What an account holds of each asset it can swap, read from each asset's contract. */
 export async function holdingsOf(who: string): Promise<Record<SwapAsset, bigint>> {
   const units = await Promise.all(

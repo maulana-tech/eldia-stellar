@@ -223,7 +223,6 @@ Notes: [`apps/kyc/CLAUDE.md`](apps/kyc/CLAUDE.md).
 | `provider`  | a sample paid API the agent can call                                              |
 | `billing`   | a service charging a subscription card once a period                              |
 | `merchants` | seed the merchant registry                                                        |
-| `eurc-pool` | bring the testnet XLM/EURC pool to the euro's price                               |
 
 ### `packages/stellar`: the shared TypeScript
 
@@ -498,11 +497,10 @@ x402 facilitator, Gaian's sandbox) and how each could be solved are in
 - **A recovered account is found on that device only.** Its address comes from the old key, so a
   third device signs in through recovery again, not through a synced passkey.
 - **Shops are paid in USDC or XLM only. Swap is between USDC, XLM and EURC**, and USDC and EURC
-  go through XLM: Soroswap testnet's own USDC/EURC pool is priced at thousands of dollars to the
-  euro, and the XLM/EURC pool is brought to the euro's price with faucet EURC
-  (`bun run --cwd apps/stellar-demo eurc-pool`). It is a small pool that anyone on testnet can
-  trade, so a large swap moves its price, the 1% minimum refuses it, and someone else's trade can
-  leave it far from the euro until the script is run again.
+  go through XLM. EURC is Soroswap's own testnet euro, whose XLM pool is the deepest on testnet:
+  no pool holding Circle's testnet EURC has more than a few euros. Testnet pools are not the
+  market, so a euro there costs about $1.85 rather than $1.05, and a large swap still moves the
+  price enough for the 1% minimum to refuse it.
 - **The agent's API is ours, and its facilitator is Eldia's relayer by default.** It speaks x402 v2
   and takes any facilitator, but the reference one refuses a card payment twice over: on its
   default fee ceiling, and, with that raised, on `card_policy`'s own `card_spent` event, since it

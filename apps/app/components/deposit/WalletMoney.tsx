@@ -15,10 +15,9 @@ import { Button, CopyButton, Segmented, TransactionStatus } from "../ui";
 import { AssetBox } from "../ui/AssetBox";
 import { cleanAmount } from "../ui/Keypad";
 
-const NAME: Record<WalletAsset, "USDC" | "XLM" | "EURC"> = {
+const NAME: Record<WalletAsset, "USDC" | "XLM"> = {
   usdc: "USDC",
   xlm: "XLM",
-  eurc: "EURC",
 };
 /** XLM the wallet keeps for its own reserve and fees: Max never moves it. */
 const XLM_KEEP = 5n * 10_000_000n;
@@ -181,7 +180,7 @@ export function WalletMoney({ wallet, account }: { wallet: StellarWallet; accoun
         <Segmented
           label="Asset"
           variant="currency"
-          options={["usdc", "xlm", "eurc"] as const}
+          options={["usdc", "xlm"] as const}
           value={asset}
           onChange={(a) => {
             setAsset(a);

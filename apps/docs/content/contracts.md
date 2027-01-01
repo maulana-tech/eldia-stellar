@@ -33,12 +33,12 @@ These are not ours; the pools are Soroswap's.
 
 |                   |                                                                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| EURC (SAC)        | [`CCUUDM43…MCGZ`](https://stellar.expert/explorer/testnet/contract/CCUUDM434BMZMYWYDITHFXHDMIVTGGD6T2I5UKNX5BSLXLW7HVR4MCGZ) |
+| EURC (Soroswap)   | [`CBQDUWBO…WNOT`](https://stellar.expert/explorer/testnet/contract/CBQDUWBOHS7P4TZIJ3KUPUZQOWMKJC6CQPPFEONSV3BH4X27YVEXWNOT) |
 | AQUA (SAC)        | [`CDNVQW44…RRUE`](https://stellar.expert/explorer/testnet/contract/CDNVQW44C3HALYNVQ4SOBXY5EWYTGVYXX6JPESOLQDABJI5FC5LTRRUE) |
 | GOLD (SAC)        | [`CAJNJZSY…OVOY`](https://stellar.expert/explorer/testnet/contract/CAJNJZSY7M6Q2QPHM2SZWG5NE7DXPUOM3CJ7W6UX6N3XAV3I5GJAOVOY) |
 | USTRY (SAC)       | [`CCUGMX7H…ALBC`](https://stellar.expert/explorer/testnet/contract/CCUGMX7HX6CH6T4XNPALQ7HCVU37RLUNHAYNSAIALTPFHFQVIRIHALBC) |
 | USDC / XLM pool   | [`CCBX3NZT…7RQS`](https://stellar.expert/explorer/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) |
-| XLM / EURC pool   | [`CBN4KOPL…2FLY`](https://stellar.expert/explorer/testnet/contract/CBN4KOPLJLU5BV76APSVSY62ASNDJDYYXJU64URZDD2UZROLLON32FLY) |
+| XLM / EURC pool   | [`CDRKRVJL…WOX5`](https://stellar.expert/explorer/testnet/contract/CDRKRVJLWZNKB4W5GCJU27R6LVT2GD2WNYVUPBB2J3MXBEOHMB74WOX5) |
 | USDC / AQUA pool  | [`CARBQ6K2…QPJF`](https://stellar.expert/explorer/testnet/contract/CARBQ6K22KZJUDM6RRDZHWES4BMOYATCVZQ3VDHD7QMI5XPY5VNFQPJF) |
 | USDC / GOLD pool  | [`CCTOGLAE…F4RW`](https://stellar.expert/explorer/testnet/contract/CCTOGLAEB26TIHBPOBZ6YGDEDTCIVAKH6MRQAGZJPPFDGOOXGVXRF4RW) |
 | USDC / USTRY pool | [`CDBA6TSD…22EF`](https://stellar.expert/explorer/testnet/contract/CDBA6TSDRLM27GRIN6MMLKMBE5EFGCT4SIPZSHSRTW2G7UWLDJJ722EF) |

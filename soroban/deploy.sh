@@ -20,11 +20,12 @@ case "$NETWORK" in
   testnet)
     USDC_ISSUER="${USDC_ISSUER:-GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5}"
     USDC_SAC="${USDC_SAC:-CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA}"
-    EURC_ISSUER="${EURC_ISSUER:-GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO}" ;;
+    # Soroswap's testnet EURC, a Soroban token: Circle's testnet EURC has no deep pool anywhere.
+    EURC="${EURC:-CBQDUWBOHS7P4TZIJ3KUPUZQOWMKJC6CQPPFEONSV3BH4X27YVEXWNOT}" ;;
   mainnet)
     USDC_ISSUER="${USDC_ISSUER:-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN}"
     USDC_SAC="${USDC_SAC:-CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75}"
-    EURC_ISSUER="${EURC_ISSUER:-GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2}" ;;
+    EURC="${EURC:-$(stellar contract id asset --network mainnet --asset "EURC:GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2")}" ;;
   *) echo "NETWORK must be testnet or mainnet" >&2; exit 1 ;;
 esac
 
@@ -89,7 +90,7 @@ cat > "deployments/$NETWORK.json" <<EOF
   "merchant_pay_wasm": "$(hash_of merchant_pay)",
   "recovery_policy_wasm": "$(hash_of recovery_policy)",
   "xlm_sac": "$(stellar contract id asset --network "$NETWORK" --asset native)",
-  "eurc_sac": "$(stellar contract id asset --network "$NETWORK" --asset "EURC:$EURC_ISSUER")",
+  "eurc_sac": "$EURC",
   "soroswap_router": "$ROUTER",
   "soroswap_usdc_xlm_pair": "$(stellar contract invoke --network "$NETWORK" --source-account "$ADMIN" \
     --id "$ROUTER" --send=no -- router_pair_for --token_a "$USDC_SAC" \

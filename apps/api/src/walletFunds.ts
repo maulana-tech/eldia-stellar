@@ -27,18 +27,16 @@ import { dep, env, PASSPHRASE } from "./env";
  * and the reserve), then test USDC bought with that XLM, or from Circle's faucet.
  */
 
-export const EURC_ISSUER = "GB3Q6QDZYTHWT7E5PVS3W7FUT5GVAFC5KSZFFLPU25GO7VTC3NM2ZTVO";
-export type WalletAsset = "usdc" | "eurc" | "xlm";
-export const isWalletAsset = (s: unknown): s is WalletAsset =>
-  s === "usdc" || s === "eurc" || s === "xlm";
+/**
+ * What a wallet can move in. Not EURC: testnet's EURC with a pool is Soroswap's Soroban token,
+ * which no wallet holds through a trustline, so a wallet has none to send.
+ */
+export type WalletAsset = "usdc" | "xlm";
+export const isWalletAsset = (s: unknown): s is WalletAsset => s === "usdc" || s === "xlm";
 
-const classic: Record<"usdc" | "eurc", Asset> = {
-  usdc: new Asset("USDC", dep.usdc_issuer),
-  eurc: new Asset("EURC", EURC_ISSUER),
-};
+const testUsdc = new Asset("USDC", dep.usdc_issuer);
 const sacOf: Record<WalletAsset, string> = {
   usdc: dep.usdc_sac,
-  eurc: dep.eurc_sac,
   xlm: dep.xlm_sac,
 };
 
@@ -49,9 +47,8 @@ export type WalletState = {
   /** False until the account has been funded with XLM: it does not exist on the ledger yet. */
   exists: boolean;
   xlm: string;
-  /** Per asset: null without a trustline, else the balance in base units. */
+  /** Null without a trustline, else the balance in base units. */
   usdc: string | null;
-  eurc: string | null;
 };
 
 const units = (decimal: string) => {
@@ -65,7 +62,7 @@ export async function walletState(address: string): Promise<WalletState> {
     account = await horizon.loadAccount(address);
   } catch (e) {
     if ((e as { response?: { status?: number } }).response?.status === 404)
-      return { address, exists: false, xlm: "0", usdc: null, eurc: null };
+      return { address, exists: false, xlm: "0", usdc: null };
     throw e;
   }
   const line = (a: Asset) => {
@@ -79,8 +76,7 @@ export async function walletState(address: string): Promise<WalletState> {
     address,
     exists: true,
     xlm: units(native?.balance ?? "0"),
-    usdc: line(classic.usdc),
-    eurc: line(classic.eurc),
+    usdc: line(testUsdc),
   };
 }
 
@@ -100,13 +96,13 @@ async function source(address: string) {
   }
 }
 
-/** A trustline for testnet USDC or EURC, for the wallet to sign: Circle's faucet needs one. */
-export async function prepareTrust(address: string, asset: "usdc" | "eurc"): Promise<string> {
+/** A trustline for testnet USDC, for the wallet to sign: Circle's faucet needs one. */
+export async function prepareTrust(address: string): Promise<string> {
   const tx = new TransactionBuilder(await source(address), {
     fee: BASE_FEE,
     networkPassphrase: PASSPHRASE,
   })
-    .addOperation(Operation.changeTrust({ asset: classic[asset] }))
+    .addOperation(Operation.changeTrust({ asset: testUsdc }))
     .setTimeout(300)
     .build();
   return tx.toXDR();
@@ -129,13 +125,13 @@ export async function prepareBuy(address: string): Promise<string> {
     (b) => "asset_code" in b && b.asset_code === "USDC" && b.asset_issuer === dep.usdc_issuer,
   );
   const builder = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE });
-  if (!hasLine) builder.addOperation(Operation.changeTrust({ asset: classic.usdc }));
+  if (!hasLine) builder.addOperation(Operation.changeTrust({ asset: testUsdc }));
   builder.addOperation(
     Operation.pathPaymentStrictReceive({
       sendAsset: Asset.native(),
       sendMax: decimal(BUY_MAX_XLM),
       destination: address,
-      destAsset: classic.usdc,
+      destAsset: testUsdc,
       destAmount: decimal(BUY_USDC),
       path: [],
     }),
@@ -182,33 +178,30 @@ async function checkDeposit(fn: xdr.HostFunction, wallet: string): Promise<void>
   const call = fn.invokeContract;
   const contract = Address.fromScAddress(call.contractAddress).toString();
   if (!Object.values(sacOf).includes(contract) || call.functionName.toString() !== "transfer")
-    throw new RelayError("a USDC, EURC or XLM transfer only");
+    throw new RelayError("a USDC or XLM transfer only");
   const [from, to] = call.args.map((a) => String(scValToNative(a)));
   if (from !== wallet) throw new RelayError("the transfer is from the wallet itself");
   if (!to || !(await isCardAccount(to))) throw new RelayError("into a card account only");
 }
 
-const isTestLine = (line: Asset) =>
-  (["usdc", "eurc"] as const).some(
-    (a) => line.code === classic[a].code && line.issuer === classic[a].issuer,
-  );
+const isTestLine = (line: Asset) => line.code === testUsdc.code && line.issuer === testUsdc.issuer;
 
 /**
  * What the transaction does, if it is one this module builds; otherwise why it is refused. Three
- * shapes: a trustline for test USDC or EURC; test USDC bought with XLM and paid to the wallet
- * itself (after a USDC trustline or not); one USDC, EURC or XLM transfer into a card account.
+ * shapes: a trustline for test USDC; test USDC bought with XLM and paid to the wallet itself
+ * (after a USDC trustline or not); one USDC or XLM transfer into a card account.
  */
 async function kindOf(tx: Transaction): Promise<"trust" | "buy" | "deposit"> {
   const last = checkFrame(tx);
   if (last.type === "changeTrust") {
     if (tx.operations.length !== 1 || !isTestLine(last.line as Asset))
-      throw new RelayError("a trustline for testnet USDC or EURC only");
+      throw new RelayError("a trustline for testnet USDC only");
     return "trust";
   }
   if (last.type === "pathPaymentStrictReceive") {
     const ok =
       last.sendAsset.isNative() &&
-      last.destAsset.equals(classic.usdc) &&
+      last.destAsset.equals(testUsdc) &&
       last.destination === tx.source &&
       last.path.length === 0;
     if (!ok) throw new RelayError("test USDC bought with XLM, for the wallet itself, only");
@@ -270,13 +263,12 @@ export async function submitWalletTx(signedXdr: string) {
 /** The body of `POST /wallet/:address/prepare`, checked: which transaction, for what. */
 export function prepareFor(address: string, body: Record<string, unknown>): Promise<string> {
   if (body.kind === "trust") {
-    if (body.asset !== "usdc" && body.asset !== "eurc")
-      throw new RelayError("asset is usdc or eurc");
-    return prepareTrust(address, body.asset);
+    if (body.asset !== "usdc") throw new RelayError("asset is usdc");
+    return prepareTrust(address);
   }
   if (body.kind === "buy") return prepareBuy(address);
   if (body.kind !== "deposit") throw new RelayError("kind is trust, buy or deposit");
-  if (!isWalletAsset(body.asset)) throw new RelayError("asset is usdc, eurc or xlm");
+  if (!isWalletAsset(body.asset)) throw new RelayError("asset is usdc or xlm");
   if (typeof body.account !== "string" || !/^C[A-Z2-7]{55}$/.test(body.account))
     throw new RelayError("account is a C... address");
   if (typeof body.amount !== "string" || !/^[1-9][0-9]*$/.test(body.amount))

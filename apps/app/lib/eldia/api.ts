@@ -552,15 +552,14 @@ export const signRecoveryRequest = (
     pockets?: { account: string; sent: boolean; hash: string | null }[];
   }>(`/recoveries/${id}/sign`, post({ publicKey, signature, pockets }));
 
-/** What a person's own Stellar wallet holds. `usdc`/`eurc` are null without a trustline. */
+/** What a person's own Stellar wallet holds. `usdc` is null without a trustline. */
 export type WalletHoldings = {
   address: string;
   exists: boolean;
   xlm: string;
   usdc: string | null;
-  eurc: string | null;
 };
-export type WalletAsset = "usdc" | "eurc" | "xlm";
+export type WalletAsset = "usdc" | "xlm";
 
 export const getWalletHoldings = (wallet: string) => request<WalletHoldings>(`/wallet/${wallet}`);
 
@@ -573,7 +572,7 @@ export const prepareWalletTx = (
   wallet: string,
   body:
     | { kind: "buy" }
-    | { kind: "trust"; asset: "usdc" | "eurc" }
+    | { kind: "trust"; asset: "usdc" }
     | { kind: "deposit"; asset: WalletAsset; account: string; amount: string },
 ) => request<{ xdr: string }>(`/wallet/${wallet}/prepare`, post(body));
 

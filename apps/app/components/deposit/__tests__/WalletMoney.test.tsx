@@ -41,7 +41,7 @@ beforeEach(() => {
 test("an empty wallet: no step is ticked, and USDC cannot be bought before there is XLM", async () => {
   holdings.mockResolvedValue({
     ok: true,
-    value: { address: "GWALLET", exists: false, xlm: "0", usdc: null, eurc: null },
+    value: { address: "GWALLET", exists: false, xlm: "0", usdc: null },
   });
   renderIt();
   expect(await screen.findByText("0.00 USDC in your wallet")).toBeInTheDocument();
@@ -55,7 +55,7 @@ test("moves exactly what was typed, in base units, signed by the wallet, then sa
   // 25 XLM and 12.5 USDC.
   holdings.mockResolvedValue({
     ok: true,
-    value: { address: "GWALLET", exists: true, xlm: "250000000", usdc: "125000000", eurc: null },
+    value: { address: "GWALLET", exists: true, xlm: "250000000", usdc: "125000000" },
   });
   renderIt();
   expect(await screen.findByText("12.50 USDC in your wallet")).toBeInTheDocument();
@@ -83,7 +83,7 @@ test("Max on XLM leaves the wallet 5 XLM for its own reserve and fees", async ()
   const user = userEvent.setup();
   holdings.mockResolvedValue({
     ok: true,
-    value: { address: "GWALLET", exists: true, xlm: "250000000", usdc: null, eurc: null },
+    value: { address: "GWALLET", exists: true, xlm: "250000000", usdc: null },
   });
   renderIt();
   await user.click(await screen.findByRole("button", { name: "XLM" }));
@@ -96,7 +96,7 @@ test("a wallet that will not sign is said plainly, and nothing is sent", async (
   const user = userEvent.setup();
   holdings.mockResolvedValue({
     ok: true,
-    value: { address: "GWALLET", exists: true, xlm: "250000000", usdc: "125000000", eurc: null },
+    value: { address: "GWALLET", exists: true, xlm: "250000000", usdc: "125000000" },
   });
   sign.mockRejectedValue(new Error(""));
   renderIt();

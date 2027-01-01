@@ -5,9 +5,9 @@ import { poolsOf } from "./pools";
  * What the owner can swap between, and the way each swap goes through Soroswap.
  *
  * Each asset has its own pool against one other (`POOLS` in `pools.ts`), and a swap follows the
- * fewest pools between two assets. EURC trades on Soroswap testnet against XLM only: the
- * USDC/EURC pair there was made by someone else at about 8,400 USDC to the euro, while the
- * XLM/EURC pair was brought to the euro's price (`apps/stellar-demo/src/eurc-pool.ts`). AQUA, GOLD
+ * fewest pools between two assets. EURC is Soroswap's own testnet token, traded against XLM
+ * only: no pool joins it to Circle's USDC, and its XLM pool is the deepest EURC pool on testnet
+ * (no pool of Circle's testnet EURC holds more than a few euros). AQUA, GOLD
  * and USTRY each have a pool against Circle's USDC, the deepest of the factory's pairs that do. So
  * USDC and EURC meet at XLM, and AQUA and XLM at USDC. The relayer pays only for these paths, and
  * the API's quote and the app's call read them here, so the three cannot disagree.

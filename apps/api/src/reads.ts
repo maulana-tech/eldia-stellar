@@ -136,9 +136,12 @@ export async function historyOf(
     {
       type: "contract",
       contractIds: [dep.usdc_sac, dep.eurc_sac],
+      // A SAC's transfer has four topics (the asset last); Soroswap's EURC, a plain token, three.
       topics: [
         [t, a, "*", "*"],
         [t, "*", a, "*"],
+        [t, a, "*"],
+        [t, "*", a],
       ],
     },
     {

@@ -20,8 +20,7 @@ the balance back before it answers. It does this once per account every ten minu
 
 > [!TIP]
 > With a Stellar wallet as the owner, Add money walks you through funding the wallet first (test
-> XLM, then test USDC bought with it), then moving USDC, XLM or EURC from the wallet into the
-> account.
+> XLM, then test USDC bought with it), then moving USDC or XLM from the wallet into the account.
 
 ## 3. Issue a card
 

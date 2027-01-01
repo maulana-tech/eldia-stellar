@@ -7,7 +7,7 @@
 | Way                | What happens                                                                  |
 | ------------------ | ----------------------------------------------------------------------------- |
 | Get test USDC      | the relayer sends 20.00 USDC, at most once every ten minutes per account      |
-| From a wallet      | a connected Stellar wallet sends USDC, XLM or EURC to the account             |
+| From a wallet      | a connected Stellar wallet sends USDC or XLM to the account                   |
 | From a bank        | a SEP-24 deposit through the test anchor, whose bank is pretend               |
 | From another chain | USDC from Ethereum Sepolia, Base Sepolia or Arc testnet through Circle's CCTP |
 
