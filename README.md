@@ -10,6 +10,14 @@ refuses the transaction. Not our app, not our server: the account itself.
 Built for **Stellar Hacks: Full Orbit**, on Stellar testnet, with OpenZeppelin's smart account
 (`stellar-accounts` 0.8.0).
 
+[![The demo: an account, a family card, a payment refused by the network, an AI agent paying over x402, Trade](docs/demo/eldia-demo.png)](docs/demo/eldia-demo.mp4)
+
+**The demo, three minutes** ([video](docs/demo/eldia-demo.mp4)): an account opened and funded, a
+family card paid with from a phone and refused at a shop outside its rules, an AI agent card paying
+per request over x402 and refused at an API not on its card, Trade with the market's own price,
+swaps and pools, a standing order and the shareable report. Every payment in it is a real
+transaction on Stellar testnet.
+
 - [The problem](#the-problem)
 - [What Eldia does](#what-eldia-does)
 - [The apps](#the-apps)
