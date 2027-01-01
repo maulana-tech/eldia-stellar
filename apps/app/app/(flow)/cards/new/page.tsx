@@ -240,7 +240,7 @@ export default function NewCardPage() {
           value={draft.name}
           maxLength={20}
           onChange={(e) => set({ name: e.target.value })}
-          placeholder="Ibu, Agent, Budi"
+          placeholder="Mom, Agent, Sam"
         />
       </Field>
 

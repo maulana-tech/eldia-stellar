@@ -243,21 +243,21 @@ const NOTICES = [
   {
     at: 0.12,
     title: "Mum's card paid",
-    body: "6.00 USDC to Apotek Sehat.",
+    body: "6.00 USDC to Green Cross Pharmacy.",
     spot: "md:left-[5%] md:top-[56%]",
     depth: 26,
   },
   {
     at: 0.42,
     title: "Trip card was refused",
-    body: "40.00 USDC to Toko Elektronik: the card cannot pay there.",
+    body: "40.00 USDC to Volt Electronics: the card cannot pay there.",
     spot: "md:left-auto md:right-[5%] md:top-[24%]",
     depth: 16,
   },
   {
     at: 0.7,
     title: "Staff card asks for approval",
-    body: "250.00 USDC to Toko Kantor. Open Eldia to approve or decline.",
+    body: "250.00 USDC to Desk & Paper. Open Eldia to approve or decline.",
     spot: "md:left-auto md:right-[6%] md:top-[58%]",
     depth: 34,
   },
@@ -381,7 +381,7 @@ function PhoneScreen({ step }: { step: Step }) {
             BS
           </span>
           <div>
-            <div className="text-[14px] font-semibold">Warung Bu Sri</div>
+            <div className="text-[14px] font-semibold">Corner Grocery</div>
             <div className="text-[11.5px] text-[#808080]">Jakarta, Indonesia</div>
           </div>
         </div>
@@ -473,7 +473,7 @@ function PhoneScreen({ step }: { step: Step }) {
           style={layer(paid, 16, 400)}
         >
           {[
-            ["Warung Bu Sri", "45,000 IDR"],
+            ["Corner Grocery", "45,000 IDR"],
             ["From your account", "2.85 USDC"],
           ].map(([k, v], i) => (
             <div

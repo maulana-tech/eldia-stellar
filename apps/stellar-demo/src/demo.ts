@@ -197,10 +197,10 @@ if ((await read(admin, dep.merchant_registry, "admin", [])) !== admin.publicKey(
 }
 // Every persona's funding below, added up: 60 + 30 + 150 + 40.
 await ensureAdminUsdc(admin, 280n * USDC);
-const pharmacy = await registerMerchant("Apotek Sehat", "health");
-const grocer = await registerMerchant("Warung Bu Sri", "food");
-const electronics = await registerMerchant("Toko Elektronik", "electro");
-const office = await registerMerchant("Toko Kantor", "office");
+const pharmacy = await registerMerchant("Green Cross Pharmacy", "health");
+const grocer = await registerMerchant("Corner Grocery", "food");
+const electronics = await registerMerchant("Volt Electronics", "electro");
+const office = await registerMerchant("Desk & Paper", "office");
 const api = await deployAccount(admin, new CardKey()); // an API provider, not in the registry
 console.log(
   `  merchants: pharmacy ${pharmacy}, grocer ${grocer}, electronics ${electronics}, office ${office}`,
@@ -217,7 +217,7 @@ console.log(`  API provider ${api}`);
   const mother = new CardKey();
   const account = await deployAccount(admin, worker);
   console.log(`  account ${account}, funded ${EXPLORER}${await fund(admin, account, 60n * USDC)}`);
-  const card = await issueCard(account, worker, "Ibu", {
+  const card = await issueCard(account, worker, "Mom", {
     cardKey: mother,
     periodLimit: 50n * USDC,
     periodSecs: 7n * 86_400n,
@@ -365,7 +365,7 @@ console.log(`  API provider ${api}`);
   const shop = await deployAccount(admin, owner);
   const reg = await call(admin, dep.merchant_registry, "set_merchant", [
     scAddr(shop),
-    xdr.ScVal.scvString("Warung Pantai"),
+    xdr.ScVal.scvString("Beach Cafe"),
     scSym("food"),
     scAddr(dep.usdc_sac),
   ]);
@@ -397,7 +397,7 @@ console.log(`  API provider ${api}`);
 
   // A second shop is paid in XLM. The same card pays it in USDC through merchant_pay, which
   // converts on Soroswap in the same payment; the card is charged the USDC once.
-  const kopi = await registerMerchant("Kopi Canggu", "food", dep.xlm_sac);
+  const kopi = await registerMerchant("Harbor Coffee", "food", dep.xlm_sac);
   const give = 5n * USDC;
   const kopiQuote =
     (
@@ -423,11 +423,11 @@ console.log(`  API provider ${api}`);
   );
   const [w1, k1] = [await balance(admin, wallet), await xlm(kopi)];
   if (paidXlm.ok && (w0 - w1 !== give || k1 - k0 < kopiMin)) {
-    throw new Error(`paid Kopi Canggu but USDC moved ${w0 - w1}, XLM ${k1 - k0}`);
+    throw new Error(`paid Harbor Coffee but USDC moved ${w0 - w1}, XLM ${k1 - k0}`);
   }
   if (!paidXlm.ok && (w1 !== w0 || k1 !== k0)) throw new Error("refused payment moved money");
   log(P, "the same card pays a shop paid in XLM (5.00)", "ok", paidXlm);
-  if (paidXlm.ok) console.log(`      Kopi Canggu got ${fmt(k1 - k0).replace(/ USDC$/, "")} XLM`);
+  if (paidXlm.ok) console.log(`      Harbor Coffee got ${fmt(k1 - k0).replace(/ USDC$/, "")} XLM`);
   const sell = 20n * USDC;
   const path = xdr.ScVal.scvVec([scAddr(dep.usdc_sac), scAddr(dep.xlm_sac)]);
   const quoted =

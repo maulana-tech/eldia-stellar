@@ -14,7 +14,7 @@ const item = (over: Partial<ActivityItem>): ActivityItem =>
     cat: "you",
     kind: "card-paid",
     when: "1m ago",
-    detail: "4.00 USDC to Apotek Sehat · Ibu",
+    detail: "4.00 USDC to Green Cross Pharmacy · Mom",
     group: "card",
     ...over,
   }) as ActivityItem;

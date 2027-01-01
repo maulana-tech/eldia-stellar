@@ -17,17 +17,17 @@ const shop = MERCHANTS[0];
 
 describe("the words", () => {
   test("a payment, a refusal and an approval each say who, how much and where", () => {
-    expect(paidText("Ibu", 40_000_000n, shop?.address ?? null)).toEqual({
-      title: "Ibu paid",
+    expect(paidText("Mom", 40_000_000n, shop?.address ?? null)).toEqual({
+      title: "Mom paid",
       body: `4.00 USDC to ${shop?.name}.`,
     });
-    expect(refusedText("Ibu", "PeriodLimitExceeded", 10_000_000n, shop?.address ?? null).body).toBe(
+    expect(refusedText("Mom", "PeriodLimitExceeded", 10_000_000n, shop?.address ?? null).body).toBe(
       `1.00 USDC to ${shop?.name}: its limit is used up.`,
     );
     // A code with no sentence still says what the chain said, rather than nothing.
-    expect(refusedText("Ibu", "#99", null, null).body).toBe("A payment to someone: #99.");
-    expect(approvalText("Budi", 60_000_000n, shop?.address ?? "").title).toBe(
-      "Budi asks for approval",
+    expect(refusedText("Mom", "#99", null, null).body).toBe("A payment to someone: #99.");
+    expect(approvalText("Sam", 60_000_000n, shop?.address ?? "").title).toBe(
+      "Sam asks for approval",
     );
   });
 });

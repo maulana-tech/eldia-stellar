@@ -31,7 +31,7 @@ test("issue a family card, pay with it from a second device, get refused where i
   // A family card, from the template, with a 10 USDC weekly limit.
   await page.goto("/cards/new");
   await page.getByRole("button", { name: /^Family/ }).click();
-  await page.getByPlaceholder("Ibu, Agent, Budi").fill("Ibu");
+  await page.getByPlaceholder("Mom, Agent, Sam").fill("Mom");
   await page.getByPlaceholder("50").fill("10");
   await page.getByRole("button", { name: "Issue card" }).click();
   await expect(page.getByText("Card issued")).toBeVisible();
@@ -47,16 +47,16 @@ test("issue a family card, pay with it from a second device, get refused where i
 
   // Pharmacy: allowed.
   await holder.getByRole("button", { name: "Pay", exact: true }).click();
-  await holder.getByRole("button", { name: /Apotek Sehat/ }).click();
+  await holder.getByRole("button", { name: /Green Cross Pharmacy/ }).click();
   await holder.keyboard.type("4");
   await holder.getByRole("button", { name: "Pay 4.00 USDC" }).click();
-  await expect(holder.getByText("4.00 USDC paid to Apotek Sehat.")).toBeVisible();
+  await expect(holder.getByText("4.00 USDC paid to Green Cross Pharmacy.")).toBeVisible();
   await holder.getByRole("button", { name: "Done" }).click();
   await expect(holder.getByText("6.00 USDC", { exact: true })).toBeVisible();
 
   // Electronics: refused by the card policy, nothing moves.
   await holder.getByRole("button", { name: "Pay", exact: true }).click();
-  await holder.getByRole("button", { name: /Toko Elektronik/ }).click();
+  await holder.getByRole("button", { name: /Volt Electronics/ }).click();
   await holder.keyboard.type("1");
   await holder.getByRole("button", { name: "Pay 1.00 USDC" }).click();
   await expect(holder.getByText("This card cannot pay here.")).toBeVisible();
@@ -71,11 +71,11 @@ test("issue a family card, pay with it from a second device, get refused where i
 
   // The owner was told: the payment, and the refusal, which only the relayer ever saw.
   const alerts = page.getByTestId("home-mobile");
-  await expect(alerts.getByText("Ibu paid")).toBeVisible();
-  await expect(alerts.getByText("4.00 USDC to Apotek Sehat.")).toBeVisible();
-  await expect(alerts.getByText("Ibu was refused")).toBeVisible();
+  await expect(alerts.getByText("Mom paid")).toBeVisible();
+  await expect(alerts.getByText("4.00 USDC to Green Cross Pharmacy.")).toBeVisible();
+  await expect(alerts.getByText("Mom was refused")).toBeVisible();
   await expect(
-    alerts.getByText("1.00 USDC to Toko Elektronik: the card cannot pay there."),
+    alerts.getByText("1.00 USDC to Volt Electronics: the card cannot pay there."),
   ).toBeVisible();
 
   await holderContext.close();
@@ -99,7 +99,7 @@ test("a staff payment over the threshold waits for the owner, who approves it fr
 
   await page.goto("/cards/new");
   await page.getByRole("button", { name: /^Staff/ }).click();
-  await page.getByPlaceholder("Ibu, Agent, Budi").fill("Budi");
+  await page.getByPlaceholder("Mom, Agent, Sam").fill("Sam");
   await page.getByPlaceholder("50").fill("10");
   await page.getByPlaceholder("Never ask").fill("2");
   await page.getByRole("button", { name: "Issue card" }).click();
@@ -111,7 +111,7 @@ test("a staff payment over the threshold waits for the owner, who approves it fr
   await holder.goto(link);
   await expect(holder.getByText("Payments over 2.00 USDC need your approval")).toBeVisible();
   await holder.getByRole("button", { name: "Pay", exact: true }).click();
-  await holder.getByRole("button", { name: /Toko Kantor/ }).click();
+  await holder.getByRole("button", { name: /Desk & Paper/ }).click();
   await holder.keyboard.type("3");
   await holder.getByRole("button", { name: "Pay 3.00 USDC" }).click();
   await expect(holder.getByText("A payment this large needs the owner's approval.")).toBeVisible();
@@ -121,9 +121,9 @@ test("a staff payment over the threshold waits for the owner, who approves it fr
   // The owner's Home shows the request; approving sends it.
   await page.goto("/home");
   const home = page.getByTestId("home-mobile");
-  await expect(home.getByText("Budi wants to pay 3.00 USDC")).toBeVisible();
+  await expect(home.getByText("Sam wants to pay 3.00 USDC")).toBeVisible();
   await home.getByRole("button", { name: "Approve" }).click();
-  await expect(home.getByText("Budi wants to pay 3.00 USDC")).toHaveCount(0);
+  await expect(home.getByText("Sam wants to pay 3.00 USDC")).toHaveCount(0);
   await expect(home.getByText("17.00 USDC", { exact: true })).toBeVisible();
 
   await expect(holder.getByText("Approved and paid.")).toBeVisible();

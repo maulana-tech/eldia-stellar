@@ -22,7 +22,7 @@ describe("one card's spending", () => {
     const s = cardSpending(
       [
         pay({ amount: "10000000", card: { ruleId: 1, name: "Main", account: "CMAIN" } }),
-        pay({ amount: "3000000", card: { ruleId: 1, name: "Adik", account: "CPOCKET" } }),
+        pay({ amount: "3000000", card: { ruleId: 1, name: "Alex", account: "CPOCKET" } }),
       ],
       1,
       NOW,
@@ -36,8 +36,8 @@ describe("one card's spending", () => {
   const entries = [
     pay({}),
     pay({ amount: "5000000" }),
-    pay({ counterparty: "CSHOP", counterpartyName: "Warung", amount: "20000000" }),
-    pay({ card: { ruleId: 3, name: "Ibu" }, amount: "90000000" }),
+    pay({ counterparty: "CSHOP", counterpartyName: "Grocery", amount: "20000000" }),
+    pay({ card: { ruleId: 3, name: "Mom" }, amount: "90000000" }),
     pay({ card: null, amount: "70000000" }),
     pay({ direction: "in", amount: "40000000" }),
     pay({ at: "2026-12-21T23:59:00.000Z", amount: "1000000" }),

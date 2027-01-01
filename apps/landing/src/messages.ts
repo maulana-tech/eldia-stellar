@@ -84,8 +84,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Why Eldia": "为什么选择 Eldia",
     "How it works": "使用方法",
     "pay the pharmacy 4 dollars": "给药店付 4 美元",
-    "done. 4 USDC to Apotek Sehat, 6 left this week.":
-      "好了。已向 Apotek Sehat 支付 4 USDC，本周还剩 6。",
+    "done. 4 USDC to Green Cross Pharmacy, 6 left this week.":
+      "好了。已向 Green Cross Pharmacy 支付 4 USDC，本周还剩 6。",
     "and the electronics shop?": "那电器店呢？",
     "this card cannot pay there.": "这张卡片不能在那里付款。",
     "what if I need more?": "如果我需要更多呢？",
@@ -238,7 +238,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Send it as a link. It pays the shops you chose, up to the limit you set, and nothing else.":
       "以链接发送。它只在您选定的商店付款，不超过您设定的限额，别的都不行。",
     Mum: "妈妈",
-    "Only at Apotek Sehat": "仅限 Apotek Sehat",
+    "Only at Green Cross Pharmacy": "仅限 Green Cross Pharmacy",
     "Electronics shop": "电器店",
     "AI agent": "AI 智能体",
     "A card for your agent": "给智能体的卡片",
@@ -268,7 +268,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "1 Dec": "12月1日",
     "1 Dec, again": "12月1日，再次",
     "1 Jan": "1月1日",
-    "Apotek Sehat": "Apotek Sehat",
+    "Green Cross Pharmacy": "Green Cross Pharmacy",
     "Limit 10.00": "限额 10.00",
     Spent: "已花费",
     "Open the app: {label}": "打开应用：{label}",
@@ -277,8 +277,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     Alerts: "提醒",
     "This week on Mum's card": "妈妈的卡片本周动态",
     "Mum's card": "妈妈的卡片",
-    "4.00 USDC to Apotek Sehat. 6.00 left this week.":
-      "已向 Apotek Sehat 支付 4.00 USDC。本周还剩 6.00。",
+    "4.00 USDC to Green Cross Pharmacy. 6.00 left this week.":
+      "已向 Green Cross Pharmacy 支付 4.00 USDC。本周还剩 6.00。",
     "2m ago": "2分钟前",
     "Refused at an electronics shop. Not a shop this card may pay.":
       "在电器店被拒绝。这张卡片不能在这家店付款。",
@@ -428,8 +428,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Why Eldia": "Mengapa Eldia",
     "How it works": "Cara kerjanya",
     "pay the pharmacy 4 dollars": "bayar apotek 4 dolar",
-    "done. 4 USDC to Apotek Sehat, 6 left this week.":
-      "selesai. 4 USDC ke Apotek Sehat, sisa 6 minggu ini.",
+    "done. 4 USDC to Green Cross Pharmacy, 6 left this week.":
+      "selesai. 4 USDC ke Green Cross Pharmacy, sisa 6 minggu ini.",
     "and the electronics shop?": "kalau toko elektronik?",
     "this card cannot pay there.": "kartu ini tidak bisa membayar di sana.",
     "what if I need more?": "kalau saya butuh lebih?",
@@ -594,7 +594,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Send it as a link. It pays the shops you chose, up to the limit you set, and nothing else.":
       "Kirim sebagai tautan. Kartu membayar di toko yang Anda pilih, sampai batas yang Anda tetapkan, dan tidak di tempat lain.",
     Mum: "Ibu",
-    "Only at Apotek Sehat": "Hanya di Apotek Sehat",
+    "Only at Green Cross Pharmacy": "Hanya di Green Cross Pharmacy",
     "Electronics shop": "Toko elektronik",
     "AI agent": "Agen AI",
     "A card for your agent": "Kartu untuk agen Anda",
@@ -624,7 +624,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "1 Dec": "1 Des",
     "1 Dec, again": "1 Des, lagi",
     "1 Jan": "1 Jan",
-    "Apotek Sehat": "Apotek Sehat",
+    "Green Cross Pharmacy": "Green Cross Pharmacy",
     "Limit 10.00": "Batas 10.00",
     Spent: "Terpakai",
     "Open the app: {label}": "Buka aplikasi: {label}",
@@ -633,8 +633,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     Alerts: "Pemberitahuan",
     "This week on Mum's card": "Minggu ini di kartu Ibu",
     "Mum's card": "Kartu Ibu",
-    "4.00 USDC to Apotek Sehat. 6.00 left this week.":
-      "4.00 USDC ke Apotek Sehat. Sisa 6.00 minggu ini.",
+    "4.00 USDC to Green Cross Pharmacy. 6.00 left this week.":
+      "4.00 USDC ke Green Cross Pharmacy. Sisa 6.00 minggu ini.",
     "2m ago": "2 mnt lalu",
     "Refused at an electronics shop. Not a shop this card may pay.":
       "Ditolak di toko elektronik. Bukan toko yang boleh dibayar kartu ini.",
@@ -787,8 +787,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Why Eldia": "Eldia を選ぶ理由",
     "How it works": "しくみ",
     "pay the pharmacy 4 dollars": "薬局に 4 ドル払って",
-    "done. 4 USDC to Apotek Sehat, 6 left this week.":
-      "完了しました。Apotek Sehat に 4 USDC、今週の残りは 6 です。",
+    "done. 4 USDC to Green Cross Pharmacy, 6 left this week.":
+      "完了しました。Green Cross Pharmacy に 4 USDC、今週の残りは 6 です。",
     "and the electronics shop?": "家電店は？",
     "this card cannot pay there.": "このカードはそこでは支払えません。",
     "what if I need more?": "もっと必要なときは？",
@@ -947,7 +947,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Send it as a link. It pays the shops you chose, up to the limit you set, and nothing else.":
       "リンクで送れます。選んだお店で、決めた上限まで支払え、それ以外には使えません。",
     Mum: "お母さん",
-    "Only at Apotek Sehat": "Apotek Sehat でのみ",
+    "Only at Green Cross Pharmacy": "Green Cross Pharmacy でのみ",
     "Electronics shop": "家電店",
     "AI agent": "AI エージェント",
     "A card for your agent": "エージェントにカードを",
@@ -977,7 +977,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "1 Dec": "12月1日",
     "1 Dec, again": "12月1日（2 回目）",
     "1 Jan": "1月1日",
-    "Apotek Sehat": "Apotek Sehat",
+    "Green Cross Pharmacy": "Green Cross Pharmacy",
     "Limit 10.00": "上限 10.00",
     Spent: "利用額",
     "Open the app: {label}": "アプリを開く：{label}",
@@ -986,8 +986,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     Alerts: "お知らせ",
     "This week on Mum's card": "お母さんのカードの今週",
     "Mum's card": "お母さんのカード",
-    "4.00 USDC to Apotek Sehat. 6.00 left this week.":
-      "Apotek Sehat に 4.00 USDC。今週の残りは 6.00 です。",
+    "4.00 USDC to Green Cross Pharmacy. 6.00 left this week.":
+      "Green Cross Pharmacy に 4.00 USDC。今週の残りは 6.00 です。",
     "2m ago": "2分前",
     "Refused at an electronics shop. Not a shop this card may pay.":
       "家電店で断られました。このカードで支払えないお店です。",
@@ -1140,8 +1140,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Why Eldia": "왜 Eldia인가",
     "How it works": "이용 방법",
     "pay the pharmacy 4 dollars": "약국에 4달러 결제해 줘",
-    "done. 4 USDC to Apotek Sehat, 6 left this week.":
-      "완료. Apotek Sehat에 4 USDC, 이번 주 6 남았어.",
+    "done. 4 USDC to Green Cross Pharmacy, 6 left this week.":
+      "완료. Green Cross Pharmacy에 4 USDC, 이번 주 6 남았어.",
     "and the electronics shop?": "전자제품 매장은?",
     "this card cannot pay there.": "이 카드로는 거기서 결제할 수 없어.",
     "what if I need more?": "더 필요하면?",
@@ -1301,7 +1301,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Send it as a link. It pays the shops you chose, up to the limit you set, and nothing else.":
       "링크로 보내세요. 고른 매장에서, 정한 한도까지만 결제하고 그 외에는 결제하지 않습니다.",
     Mum: "엄마",
-    "Only at Apotek Sehat": "Apotek Sehat에서만",
+    "Only at Green Cross Pharmacy": "Green Cross Pharmacy에서만",
     "Electronics shop": "전자제품 매장",
     "AI agent": "AI 에이전트",
     "A card for your agent": "에이전트를 위한 카드",
@@ -1331,7 +1331,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "1 Dec": "12월 1일",
     "1 Dec, again": "12월 1일, 다시",
     "1 Jan": "1월 1일",
-    "Apotek Sehat": "Apotek Sehat",
+    "Green Cross Pharmacy": "Green Cross Pharmacy",
     "Limit 10.00": "한도 10.00",
     Spent: "사용",
     "Open the app: {label}": "앱 열기: {label}",
@@ -1340,8 +1340,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     Alerts: "알림",
     "This week on Mum's card": "이번 주 엄마의 카드",
     "Mum's card": "엄마의 카드",
-    "4.00 USDC to Apotek Sehat. 6.00 left this week.":
-      "Apotek Sehat에 4.00 USDC. 이번 주 6.00 남음.",
+    "4.00 USDC to Green Cross Pharmacy. 6.00 left this week.":
+      "Green Cross Pharmacy에 4.00 USDC. 이번 주 6.00 남음.",
     "2m ago": "2분 전",
     "Refused at an electronics shop. Not a shop this card may pay.":
       "전자제품 매장에서 거절됨. 이 카드로 결제할 수 없는 매장입니다.",
@@ -1493,8 +1493,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Why Eldia": "Pourquoi Eldia",
     "How it works": "Comment ça marche",
     "pay the pharmacy 4 dollars": "paie 4 dollars à la pharmacie",
-    "done. 4 USDC to Apotek Sehat, 6 left this week.":
-      "c'est fait. 4 USDC à Apotek Sehat, il reste 6 cette semaine.",
+    "done. 4 USDC to Green Cross Pharmacy, 6 left this week.":
+      "c'est fait. 4 USDC à Green Cross Pharmacy, il reste 6 cette semaine.",
     "and the electronics shop?": "et le magasin d'électronique ?",
     "this card cannot pay there.": "cette carte ne peut pas payer là-bas.",
     "what if I need more?": "et si j'ai besoin de plus ?",
@@ -1661,7 +1661,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Send it as a link. It pays the shops you chose, up to the limit you set, and nothing else.":
       "Envoyez-la sous forme de lien. Elle paie les commerces que vous avez choisis, jusqu'à la limite que vous fixez, et rien d'autre.",
     Mum: "Maman",
-    "Only at Apotek Sehat": "Seulement chez Apotek Sehat",
+    "Only at Green Cross Pharmacy": "Seulement chez Green Cross Pharmacy",
     "Electronics shop": "Magasin d'électronique",
     "AI agent": "Agent IA",
     "A card for your agent": "Une carte pour votre agent",
@@ -1691,7 +1691,7 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "1 Dec": "1 déc.",
     "1 Dec, again": "1 déc., à nouveau",
     "1 Jan": "1 janv.",
-    "Apotek Sehat": "Apotek Sehat",
+    "Green Cross Pharmacy": "Green Cross Pharmacy",
     "Limit 10.00": "Limite 10.00",
     Spent: "Dépensé",
     "Open the app: {label}": "Ouvrir l'application : {label}",
@@ -1700,8 +1700,8 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     Alerts: "Alertes",
     "This week on Mum's card": "Cette semaine sur la carte de Maman",
     "Mum's card": "Carte de Maman",
-    "4.00 USDC to Apotek Sehat. 6.00 left this week.":
-      "4.00 USDC à Apotek Sehat. 6.00 restants cette semaine.",
+    "4.00 USDC to Green Cross Pharmacy. 6.00 left this week.":
+      "4.00 USDC à Green Cross Pharmacy. 6.00 restants cette semaine.",
     "2m ago": "il y a 2 min",
     "Refused at an electronics shop. Not a shop this card may pay.":
       "Refusé dans un magasin d'électronique. Cette carte ne peut pas payer dans ce commerce.",

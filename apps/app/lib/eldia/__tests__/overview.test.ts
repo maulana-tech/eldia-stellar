@@ -6,11 +6,11 @@ const entry = (over: Partial<ActivityEntry>): ActivityEntry => ({
   direction: "out",
   amount: "10000000",
   counterparty: "GSHOP",
-  counterpartyName: "Apotek Sehat",
+  counterpartyName: "Green Cross Pharmacy",
   txHash: "h",
   ledger: 1,
   at: "2026-12-24T00:00:00Z",
-  card: { ruleId: 1, name: "Ibu" },
+  card: { ruleId: 1, name: "Mom" },
   ...over,
 });
 
@@ -28,9 +28,9 @@ describe("a card's status", () => {
 describe("a card's latest payments", () => {
   test("only its own, newest first, and not the same rule id in a pocket", () => {
     const entries = [
-      entry({ ledger: 5, card: { ruleId: 1, name: "Ibu", account: "CMAIN" } }),
-      entry({ ledger: 9, card: { ruleId: 1, name: "Adik", account: "CPOCKET" } }),
-      entry({ ledger: 7, card: { ruleId: 1, name: "Ibu", account: "CMAIN" } }),
+      entry({ ledger: 5, card: { ruleId: 1, name: "Mom", account: "CMAIN" } }),
+      entry({ ledger: 9, card: { ruleId: 1, name: "Alex", account: "CPOCKET" } }),
+      entry({ ledger: 7, card: { ruleId: 1, name: "Mom", account: "CMAIN" } }),
       entry({ ledger: 8, card: { ruleId: 2, name: "Bali", account: "CMAIN" } }),
       entry({ ledger: 6, direction: "in", card: null }),
     ];
@@ -59,11 +59,11 @@ describe("who the cards paid", () => {
 });
 
 describe("finding a card by name", () => {
-  const cards = [{ name: "Ibu" }, { name: "Ibu kos" }, { name: "Bali trip" }];
+  const cards = [{ name: "Mom" }, { name: "Mom flat" }, { name: "Bali trip" }];
   test("exact name first, then contains, ignoring case", () => {
-    expect(findCard(cards, "ibu")?.name).toBe("Ibu");
+    expect(findCard(cards, "mom")?.name).toBe("Mom");
     expect(findCard(cards, "BALI")?.name).toBe("Bali trip");
-    expect(findCard(cards, "  kos ")?.name).toBe("Ibu kos");
+    expect(findCard(cards, "  flat ")?.name).toBe("Mom flat");
     expect(findCard(cards, "nope")).toBeNull();
     expect(findCard(cards, "  ")).toBeNull();
   });

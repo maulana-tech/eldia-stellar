@@ -10,7 +10,7 @@ land. A shop paid this way can then convert what it took on [Markets](/markets).
 ## A shop paid in another asset
 
 A shop can be paid in its own asset. `merchant_registry` records which asset each shop takes: on
-testnet, Kopi Canggu takes XLM. When a card pays it, `merchant_pay` takes the USDC, swaps it on
+testnet, Harbor Coffee takes XLM. When a card pays it, `merchant_pay` takes the USDC, swaps it on
 Soroswap, and sends the shop all of the XLM, in one payment.
 
 The card is charged once. `card_policy` counts the payment at `pay`, and leaves a note for that

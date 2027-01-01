@@ -18,7 +18,7 @@ fn setup() -> (Env, MerchantPayClient<'static>, Address, Address) {
     let usdc_shop = Address::generate(&e);
     MerchantRegistryClient::new(&e, &registry_id).set_merchant(
         &usdc_shop,
-        &String::from_str(&e, "Warung"),
+        &String::from_str(&e, "Grocery"),
         &symbol_short!("food"),
         &usdc,
     );

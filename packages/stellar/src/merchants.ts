@@ -13,25 +13,25 @@ export type Merchant = {
 
 export const MERCHANTS: readonly Merchant[] = [
   {
-    name: "Apotek Sehat",
+    name: "Green Cross Pharmacy",
     category: "health",
     settles: "usdc",
     address: "CCLYAHXFUHH2FQGZDZKHZDRX7G2DZ2R2C7G6L2BXLZR2GJS76OHIZMOW",
   },
   {
-    name: "Warung Bu Sri",
+    name: "Corner Grocery",
     category: "food",
     settles: "usdc",
     address: "CC3Q7YGBHHZRJHH44XFVTUQ7FL6EV2SSZXJPB5UPKX73DKPH32Q3GKCV",
   },
   {
-    name: "Toko Elektronik",
+    name: "Volt Electronics",
     category: "electro",
     settles: "usdc",
     address: "CA5QZZXO3EDNOYI6GX3ND6G3NQAHSC2YBZLCOC3MMBPWGSCY542LCTZR",
   },
   {
-    name: "Toko Kantor",
+    name: "Desk & Paper",
     category: "office",
     settles: "usdc",
     address: "CCTFT44N77ZLKEA57TE5USEIKSGVMZ2ZXI43ZTO76PLS7HCSJLQMSGW5",
@@ -55,7 +55,7 @@ export const MERCHANTS: readonly Merchant[] = [
     address: "CBB5XNSW2HFLT3IDLY7MUZZLGQEZTDMPEYE5LEUGWCSSY4HOFQFDO2MC",
   },
   {
-    name: "Kopi Canggu",
+    name: "Harbor Coffee",
     category: "food",
     settles: "xlm",
     address: "CCGYPPC5N7KFP5BU2X4THDSHREDY6L6LLHKREASNOFZBNQ5RGF627KBK",

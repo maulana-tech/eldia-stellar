@@ -19,8 +19,8 @@ import { useT } from "../../i18n";
  * Four tiles that show what one card does after it is sent: where it is, what it tells you, what
  * it has spent against its limit, and two things the account does around it.
  *
- * Everything here follows the page's own example: Mum's card, 10.00 USDC a week, only at Apotek
- * Sehat. The chat section above it pays 4.00 there and leaves 6.00, and the chart and the alerts
+ * Everything here follows the page's own example: Mum's card, 10.00 USDC a week, only at Green
+ * Cross Pharmacy. The chat section above it pays 4.00 there and leaves 6.00, and the chart and the alerts
  * show that same week. The alert kinds are the ones the app sends (a payment, a refusal, an
  * approval waiting, a frozen card). All copy is a draft for Lana.
  */
@@ -67,7 +67,7 @@ const ALERTS: Alert[] = [
   {
     card: "Mum's card",
     when: "now",
-    text: "4.00 USDC to Apotek Sehat. 6.00 left this week.",
+    text: "4.00 USDC to Green Cross Pharmacy. 6.00 left this week.",
     tone: "paid",
   },
   {
@@ -322,7 +322,7 @@ export default function CombinedFeaturedSection() {
             rest="A staff card's payment over its threshold needs your yes."
             art={
               <div className="flex h-full flex-col justify-end gap-1 p-3 text-[#18161B]">
-                <span className="text-[10px] text-[#18161B]/50">Toko Kantor</span>
+                <span className="text-[10px] text-[#18161B]/50">Desk & Paper</span>
                 <span className="text-lg font-medium tabular-nums">120.00</span>
                 <span className="flex items-center gap-1.5 text-[10px]">
                   <span className="h-2 w-2 rounded-full bg-[#2B78B8]" />

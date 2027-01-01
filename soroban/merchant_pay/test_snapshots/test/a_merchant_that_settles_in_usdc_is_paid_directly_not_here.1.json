@@ -20,7 +20,7 @@
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDR4"
                 },
                 {
-                  "string": "Warung"
+                  "string": "Grocery"
                 },
                 {
                   "symbol": "food"
@@ -100,7 +100,7 @@
                       "symbol": "name"
                     },
                     "val": {
-                      "string": "Warung"
+                      "string": "Grocery"
                     }
                   },
                   {

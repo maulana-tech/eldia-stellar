@@ -21,7 +21,7 @@ const entry = (over: Partial<ActivityEntry>): ActivityEntry => ({
   direction: "out",
   amount: "40000000",
   counterparty: SHOP,
-  counterpartyName: "Apotek Sehat",
+  counterpartyName: "Green Cross Pharmacy",
   txHash: "abc",
   ledger: 1,
   at: "2026-12-23T11:00:00Z",
@@ -31,7 +31,7 @@ const entry = (over: Partial<ActivityEntry>): ActivityEntry => ({
 
 /** Built by the real mapper, so the wording under test is the wording the screen gets. */
 const ROWS = [
-  toItem(entry({ id: "a", card: { ruleId: 1, name: "Ibu" }, txHash: "tx-card" }), 0, NOW),
+  toItem(entry({ id: "a", card: { ruleId: 1, name: "Mom" }, txHash: "tx-card" }), 0, NOW),
   toItem(
     entry({
       id: "b",
@@ -54,7 +54,7 @@ test("the mapper names the shop, the card that paid, and the amount in USDC", ()
   expect(ROWS[0]).toMatchObject({
     kind: "card-paid",
     group: "card",
-    detail: "4.00 USDC to Apotek Sehat · Ibu",
+    detail: "4.00 USDC to Green Cross Pharmacy · Mom",
     when: "1h ago",
   });
   expect(ROWS[1]).toMatchObject({

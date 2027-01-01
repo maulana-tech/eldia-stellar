@@ -47,4 +47,4 @@ The frame at about 3.0 s: the card on its back, edge-on to the sun, its rules ca
 | 72-110 | proof | the viewer: the card carries its own rules | card shows its back: holder, limit, the two shops | the turn continues into the landing |
 | 110-150 | land | the viewer: here is the card, ready | card settles diagonally, a slow drift, held 0.6 s | the last frame is the card-section still, so the page's crossfade is invisible |
 
-The card's back: IBU / 10.00 A WEEK / PAYS AT APOTEK SEHAT, WARUNG BU SRI (the landing's own chat: 4 to Apotek Sehat, 6 left this week).
+The card's back: IBU / 10.00 A WEEK / PAYS AT APOTEK SEHAT, WARUNG BU SRI (the landing's own chat: 4 to Green Cross Pharmacy, 6 left this week).

@@ -14,6 +14,6 @@ describe("payment request links", () => {
   test("refuses a zero amount, a decimal amount, and a card link", () => {
     expect(parsePayLink(`#${SHOP}.0.x`)).toBeNull();
     expect(parsePayLink(`#${SHOP}.1,5`)).toBeNull();
-    expect(parsePayLink(`https://eldia.test/hold#${SHOP}.1.${"a".repeat(64)}.Ibu`)).toBeNull();
+    expect(parsePayLink(`https://eldia.test/hold#${SHOP}.1.${"a".repeat(64)}.Mom`)).toBeNull();
   });
 });

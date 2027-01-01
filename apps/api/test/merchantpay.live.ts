@@ -129,7 +129,7 @@ check(
 );
 
 const health = newKey();
-const ibu = await issue("Ibu", health, ["health"]);
+const ibu = await issue("Mom", health, ["health"]);
 const wrong = await payShop(ibu.ruleId, health, amount, 0n);
 check(
   "a pharmacy-only card cannot pay a food shop by converting",
@@ -157,7 +157,7 @@ check(
 // the holder signs, the owner signs on another device, the API combines them. The entry has two
 // auth contexts here, so both signatures carry two rule ids.
 const staffKey = newKey();
-const staff = await issue("Budi", staffKey, ["food"], {
+const staff = await issue("Sam", staffKey, ["food"], {
   approvers: [owner.publicKey],
   approvalAbove: 1n * USDC_UNIT,
 });

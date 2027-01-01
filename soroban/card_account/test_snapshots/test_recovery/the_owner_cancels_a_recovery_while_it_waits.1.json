@@ -64,7 +64,7 @@
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYRE5"
                 },
                 {
-                  "string": "Apotek"
+                  "string": "Pharmacy"
                 },
                 {
                   "symbol": "health"
@@ -92,7 +92,7 @@
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2ZMN"
                 },
                 {
-                  "string": "Warung"
+                  "string": "Grocery"
                 },
                 {
                   "symbol": "food"
@@ -120,7 +120,7 @@
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4BV5"
                 },
                 {
-                  "string": "Toko"
+                  "string": "Electronics"
                 },
                 {
                   "symbol": "electro"
@@ -170,7 +170,7 @@
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA6J5N"
                 },
                 {
-                  "string": "Warung Bali"
+                  "string": "Harbor Coffee"
                 },
                 {
                   "symbol": "food"
@@ -567,7 +567,7 @@
                       "symbol": "name"
                     },
                     "val": {
-                      "string": "Apotek"
+                      "string": "Pharmacy"
                     }
                   },
                   {
@@ -619,7 +619,7 @@
                       "symbol": "name"
                     },
                     "val": {
-                      "string": "Warung"
+                      "string": "Grocery"
                     }
                   },
                   {
@@ -671,7 +671,7 @@
                       "symbol": "name"
                     },
                     "val": {
-                      "string": "Toko"
+                      "string": "Electronics"
                     }
                   },
                   {
@@ -723,7 +723,7 @@
                       "symbol": "name"
                     },
                     "val": {
-                      "string": "Warung Bali"
+                      "string": "Harbor Coffee"
                     }
                   },
                   {

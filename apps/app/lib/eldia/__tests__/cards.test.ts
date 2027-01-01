@@ -10,7 +10,7 @@ import { draftProblem, EXPIRY_CHOICES, TEMPLATES, toUnits } from "../templates";
 
 const card = (over: Partial<IssuedCard> = {}): IssuedCard => ({
   ruleId: 1,
-  name: "Ibu",
+  name: "Mom",
   frozen: false,
   validUntilLedger: null,
   cardKey: "00",
@@ -95,7 +95,7 @@ describe("card links", () => {
     account: "CCW4CNCRINTSNHWI7AI6NH525Q3GNCHJEGJPBZ2KUCBSZDGHSNJV5HY6",
     ruleId: 4,
     seed: "ab".repeat(32),
-    name: "Ibu & Bapak",
+    name: "Mom & Bapak",
   };
   test("round trip, the key only ever in the fragment", () => {
     const link = cardLink("https://eldia.app", held);
@@ -107,7 +107,7 @@ describe("card links", () => {
   });
   test("a malformed fragment is not a card", () => {
     expect(parseCardLink("#nope")).toBeNull();
-    expect(parseCardLink(`#${held.account}.4.abc.Ibu`)).toBeNull();
+    expect(parseCardLink(`#${held.account}.4.abc.Mom`)).toBeNull();
   });
 });
 

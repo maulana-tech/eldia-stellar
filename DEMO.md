@@ -26,15 +26,15 @@ per card, in one country.
 
 ### 2. One account, many cards (0:20 to 0:50)
 
-Owner window. Home shows the balance. **New card → Family**: name "Ibu", 10 USDC a week, Health and
+Owner window. Home shows the balance. **New card → Family**: name "Mom", 10 USDC a week, Health and
 Food. Issue. Show the share sheet with the QR code.
 
 ### 3. The holder pays (0:50 to 1:30)
 
 Holder window, open the link. No sign-up. The card shows 10 USDC and "Only at Health, Food".
 
-- Pay **Apotek Sehat 4 USDC**: goes through. Card shows 6 left.
-- Pay **Toko Elektronik 1 USDC**: "This card cannot pay here." Point out that this was the network
+- Pay **Green Cross Pharmacy 4 USDC**: goes through. Card shows 6 left.
+- Pay **Volt Electronics 1 USDC**: "This card cannot pay here." Point out that this was the network
   refusing, not the app, and nothing was sent.
 
 ### 4. The owner stays in control (1:30 to 2:00)
@@ -44,8 +44,8 @@ Holder tries again: refused.
 
 ### 5. Staff, and a payment that needs approval (2:00 to 2:30)
 
-New card → **Staff**, approval above 2 USDC. Holder pays Toko Kantor 3 USDC: refused, "needs the
-owner's approval", **Ask the owner to approve**. Owner's Home shows "Budi wants to pay 3.00 USDC",
+New card → **Staff**, approval above 2 USDC. Holder pays Desk & Paper 3 USDC: refused, "needs the
+owner's approval", **Ask the owner to approve**. Owner's Home shows "Sam wants to pay 3.00 USDC",
 Approve. Holder screen turns to "Approved and paid." Two signatures, two devices, one payment.
 
 ### 6. The agent (2:30 to 2:50)
@@ -67,11 +67,11 @@ shows the XLM under the balance. More → **Share a report** shows it all read-o
 
 ### 6c. More, if there is time (each about 20 seconds)
 
-- **A shop paid in XLM.** On the holder's phone, Pay → **Kopi Canggu**: the form says the shop gets
+- **A shop paid in XLM.** On the holder's phone, Pay → **Harbor Coffee**: the form says the shop gets
   about N XLM, converted on Soroswap in the same payment. One transaction, the card charged once.
 - **A card with its own balance.** New card → Family, "Its own balance" 5. The holder sees 5, pays
   3, and 3 more is refused though the limit is 50. The card page moves the rest back.
-- **Alerts.** Home lists "Ibu paid" and "Ibu was refused" moments after the holder's taps. A
+- **Alerts.** Home lists "Mom paid" and "Mom was refused" moments after the holder's taps. A
   refusal is never on chain; only the relayer saw it.
 - **Cash out.** More → **Cash out** → Start with the anchor. On the test anchor's screen type 2 and
   any bank details, Submit, then Send 2.00 USDC. The anchor reports it paid out. Say that the bank

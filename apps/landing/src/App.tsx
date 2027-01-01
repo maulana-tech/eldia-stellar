@@ -66,7 +66,7 @@ const NAV_ITEMS: NavItem[] = [
  */
 const TRANSCRIPT: { speaker: "you" | "card"; text: string; emphasis?: boolean }[] = [
   { speaker: "you", text: "pay the pharmacy 4 dollars" },
-  { speaker: "card", text: "done. 4 USDC to Apotek Sehat, 6 left this week." },
+  { speaker: "card", text: "done. 4 USDC to Green Cross Pharmacy, 6 left this week." },
   { speaker: "you", text: "and the electronics shop?" },
   { speaker: "card", text: "this card cannot pay there." },
   { speaker: "you", text: "what if I need more?" },
@@ -528,7 +528,7 @@ function CardSection({ visible, imagesVisible }: { visible: boolean; imagesVisib
               style={{ opacity: "clamp(0, calc(3 - var(--p) * 6), 1)" }}
             >
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#8CCAF7]" />
-              {t("4.00 USDC to Apotek Sehat. 6.00 left this week.")}
+              {t("4.00 USDC to Green Cross Pharmacy. 6.00 left this week.")}
             </p>
             <p
               className="absolute inset-x-0 flex items-center justify-center gap-2 text-center text-[13px] text-white/85 sm:text-sm"

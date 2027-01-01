@@ -37,10 +37,10 @@ key in its `#fragment`, which never reaches a server.
 Open the link in a private window, or scan the QR with a phone. This is the holder's screen: no
 sign-in, no account, no install. It shows what the card can spend right now.
 
-Choose **Pay**, pick **Apotek Sehat** (a pharmacy), type an amount and pay. The payment goes to the
+Choose **Pay**, pick **Green Cross Pharmacy** (a pharmacy), type an amount and pay. The payment goes to the
 network and lands in a few seconds.
 
-Now try **Toko Elektronik**, an electronics shop. The card cannot pay there, and the screen says so:
+Now try **Volt Electronics**, an electronics shop. The card cannot pay there, and the screen says so:
 "This card cannot pay here." Nothing was sent. The network refused it in simulation.
 
 ## 5. Stay in control

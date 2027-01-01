@@ -107,19 +107,19 @@ pub(crate) fn setup() -> T {
     let registry = MerchantRegistryClient::new(&e, &registry_id);
     registry.set_merchant(
         &pharmacy,
-        &String::from_str(&e, "Apotek"),
+        &String::from_str(&e, "Pharmacy"),
         &symbol_short!("health"),
         &token_id,
     );
     registry.set_merchant(
         &grocer,
-        &String::from_str(&e, "Warung"),
+        &String::from_str(&e, "Grocery"),
         &symbol_short!("food"),
         &token_id,
     );
     registry.set_merchant(
         &electronics,
-        &String::from_str(&e, "Toko"),
+        &String::from_str(&e, "Electronics"),
         &symbol_short!("electro"),
         &token_id,
     );
@@ -128,7 +128,7 @@ pub(crate) fn setup() -> T {
     let bali = Address::generate(&e);
     registry.set_merchant(
         &bali,
-        &String::from_str(&e, "Warung Bali"),
+        &String::from_str(&e, "Harbor Coffee"),
         &symbol_short!("food"),
         &xlm_id,
     );

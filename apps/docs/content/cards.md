@@ -28,16 +28,16 @@ holds when you sign.
 
 ## The shops on testnet
 
-| Shop            | Kind     | Paid in |
-| --------------- | -------- | ------- |
-| Apotek Sehat    | health   | USDC    |
-| Warung Bu Sri   | food     | USDC    |
-| Toko Elektronik | electro  | USDC    |
-| Toko Kantor     | office   | USDC    |
-| Data API        | software | USDC    |
-| Ledger API      | software | USDC    |
-| Account API     | software | USDC    |
-| Kopi Canggu     | food     | XLM     |
+| Shop                 | Kind     | Paid in |
+| -------------------- | -------- | ------- |
+| Green Cross Pharmacy | health   | USDC    |
+| Corner Grocery       | food     | USDC    |
+| Volt Electronics     | electro  | USDC    |
+| Desk & Paper         | office   | USDC    |
+| Data API             | software | USDC    |
+| Ledger API           | software | USDC    |
+| Account API          | software | USDC    |
+| Harbor Coffee        | food     | XLM     |
 
 ## Sharing a card
 

@@ -42,7 +42,7 @@
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
                 },
                 {
-                  "string": "Apotek"
+                  "string": "Pharmacy"
                 },
                 {
                   "symbol": "health"
@@ -70,7 +70,7 @@
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
                 },
                 {
-                  "string": "Warung"
+                  "string": "Grocery"
                 },
                 {
                   "symbol": "food"
@@ -98,7 +98,7 @@
                   "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAX5"
                 },
                 {
-                  "string": "Toko"
+                  "string": "Electronics"
                 },
                 {
                   "symbol": "electro"
@@ -447,7 +447,7 @@
                       "symbol": "name"
                     },
                     "val": {
-                      "string": "Apotek"
+                      "string": "Pharmacy"
                     }
                   },
                   {
@@ -499,7 +499,7 @@
                       "symbol": "name"
                     },
                     "val": {
-                      "string": "Warung"
+                      "string": "Grocery"
                     }
                   },
                   {
@@ -551,7 +551,7 @@
                       "symbol": "name"
                     },
                     "val": {
-                      "string": "Toko"
+                      "string": "Electronics"
                     }
                   },
                   {

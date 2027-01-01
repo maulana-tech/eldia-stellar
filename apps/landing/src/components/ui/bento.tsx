@@ -151,9 +151,13 @@ export default function FUIBentoGridDark({ id }: { id?: string }) {
             )}
             graphic={
               <Scene className="items-center justify-center">
-                <MiniCard name={t("Mum")} rule={t("Only at Apotek Sehat")} className="-rotate-6" />
+                <MiniCard
+                  name={t("Mum")}
+                  rule={t("Only at Green Cross Pharmacy")}
+                  className="-rotate-6"
+                />
                 <div className="w-full max-w-sm space-y-2">
-                  <Row left="Apotek Sehat" right="4.00" />
+                  <Row left="Green Cross Pharmacy" right="4.00" />
                   <Row left={t("Electronics shop")} right={t("Refused")} tone="no" />
                 </div>
               </Scene>

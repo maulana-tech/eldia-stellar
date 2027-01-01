@@ -21,7 +21,7 @@ test("words each kind the way a bank statement would", () => {
       items={[
         row({ id: 1, kind: "received", detail: "20.00 USDC from GDXR…T53A" }),
         row({ id: 2, kind: "sent", detail: "5.00 USDC to CCLY…MOW" }),
-        row({ id: 3, kind: "card-paid", detail: "4.00 USDC to Apotek Sehat · Ibu" }),
+        row({ id: 3, kind: "card-paid", detail: "4.00 USDC to Green Cross Pharmacy · Mom" }),
       ]}
     />,
   );
@@ -29,7 +29,7 @@ test("words each kind the way a bank statement would", () => {
   expect(screen.getByText("Received")).toBeInTheDocument();
   expect(screen.getByText("Sent")).toBeInTheDocument();
   expect(screen.getByText("Card payment")).toBeInTheDocument();
-  expect(screen.getByText("4.00 USDC to Apotek Sehat · Ibu")).toBeInTheDocument();
+  expect(screen.getByText("4.00 USDC to Green Cross Pharmacy · Mom")).toBeInTheDocument();
 });
 
 test("an unknown kind shows its detail rather than inventing a title", () => {

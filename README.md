@@ -315,7 +315,7 @@ Transactions from a recorded run (`apps/stellar-demo/last-run.json` has every st
 - staff and owner sign one larger purchase together: [`e9f9768a…`](https://stellar.expert/explorer/testnet/tx/e9f9768a312b974a7106183c447b7d870cfe895df0a25a84380219ae36a33223)
 - a visitor's food-only card pays a shop: [`1e33b760…`](https://stellar.expert/explorer/testnet/tx/1e33b760ed7ed8be0b2b819c3721f069487de9fed68d5861780e478d4608b0d5)
 - the shop converts 20 USDC to XLM through Soroswap: [`6da4a254…`](https://stellar.expert/explorer/testnet/tx/6da4a2544d24fac2f89e634c5944fa5295e1a204ea18b81daf06fd347100ef39)
-- the same card pays Kopi Canggu, a shop paid in XLM, in one payment: [`b1c26b13…`](https://stellar.expert/explorer/testnet/tx/b1c26b1352757b4f67ac083d2a19f9e3ef5428a3a260f10446a5c08194d3d15a)
+- the same card pays Harbor Coffee, a shop paid in XLM, in one payment: [`b1c26b13…`](https://stellar.expert/explorer/testnet/tx/b1c26b1352757b4f67ac083d2a19f9e3ef5428a3a260f10446a5c08194d3d15a)
 - a card with its own 5 USDC pays 3, and is refused 3 more though its limit is 50: [`e3f5eb6e…`](https://stellar.expert/explorer/testnet/tx/e3f5eb6e26ae12ec114586829f991e0408ea71b51d47626fdd8c35db3454a030)
 - USDC to the test anchor's muxed address, which it paid out to a (pretend) bank: [`1975fa1d…`](https://stellar.expert/explorer/testnet/tx/1975fa1dde57b5b70f90cf746714f326c17fa6fc292d086c96827c81d3728cb0)
 - refused, and never broadcast: the electronics shop (`DestinationNotAllowed`), spending past the

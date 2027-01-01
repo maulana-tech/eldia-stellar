@@ -17,7 +17,7 @@ test("a card with its own balance spends only that", async ({ browser, page }) =
 
   await page.goto("/cards/new");
   await page.getByRole("button", { name: /^Family/ }).click();
-  await page.getByPlaceholder("Ibu, Agent, Budi").fill("Adik");
+  await page.getByPlaceholder("Mom, Agent, Sam").fill("Alex");
   await page.getByPlaceholder("50").fill("50");
   await page.getByLabel("Its own balance").fill("5");
   await page.getByRole("button", { name: "Issue card" }).click();
@@ -36,15 +36,15 @@ test("a card with its own balance spends only that", async ({ browser, page }) =
   await expect(holder.getByText("5.00 USDC", { exact: true })).toBeVisible();
 
   await holder.getByRole("button", { name: "Pay", exact: true }).click();
-  await holder.getByRole("button", { name: /Apotek Sehat/ }).click();
+  await holder.getByRole("button", { name: /Green Cross Pharmacy/ }).click();
   await holder.keyboard.type("3");
   await holder.getByRole("button", { name: "Pay 3.00 USDC" }).click();
-  await expect(holder.getByText("3.00 USDC paid to Apotek Sehat.")).toBeVisible();
+  await expect(holder.getByText("3.00 USDC paid to Green Cross Pharmacy.")).toBeVisible();
   await holder.getByRole("button", { name: "Done" }).click();
   await expect(holder.getByText("2.00 USDC", { exact: true })).toBeVisible();
 
   await holder.getByRole("button", { name: "Pay", exact: true }).click();
-  await holder.getByRole("button", { name: /Apotek Sehat/ }).click();
+  await holder.getByRole("button", { name: /Green Cross Pharmacy/ }).click();
   await holder.keyboard.type("3");
   await holder.getByRole("button", { name: "Pay 3.00 USDC" }).click();
   await expect(holder.getByText("There is not enough money for this payment.")).toBeVisible();
@@ -52,7 +52,7 @@ test("a card with its own balance spends only that", async ({ browser, page }) =
 
   // The owner's card page: its own balance, and the main account untouched by the payments.
   await page.goto("/cards");
-  await page.getByRole("link", { name: /Adik/ }).click();
+  await page.getByRole("link", { name: /Alex/ }).click();
   await expect(page.getByText("Its own balance")).toBeVisible();
   // Twice: the card's own balance, and "Left", which is held to that balance (48 is left on the
   // limit, but the card can only pay what its account holds).

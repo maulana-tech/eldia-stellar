@@ -17,7 +17,7 @@ const SHOP = "CCLYAHXFUHH2FQGZDZKHZDRX7G2DZ2R2C7G6L2BXLZR2GJS76OHIZMOW";
 const key = new Uint8Array(32).fill(1);
 const rule: NativeRule = {
   id: 2,
-  name: "Ibu",
+  name: "Mom",
   context_type: ["CallContract", TOKEN],
   signers: [["External", "CV", key]],
   policies: [POLICY],
@@ -90,14 +90,14 @@ describe("activity", () => {
       ME,
       [t("a", 10, SHOP, ME, "tx1"), t("b", 12, ME, SHOP, "tx2"), t("c", 11, ME, SHOP, "tx3")],
       [{ txHash: "tx2", ruleId: 2 }],
-      new Map([[2, "Ibu"]]),
-      new Map([[SHOP, "Apotek Sehat"]]),
+      new Map([[2, "Mom"]]),
+      new Map([[SHOP, "Green Cross Pharmacy"]]),
     );
     expect(items.map((i) => i.id)).toEqual(["b", "c", "a"]);
     expect(items[0]).toMatchObject({
       direction: "out",
-      card: { ruleId: 2, name: "Ibu" },
-      counterpartyName: "Apotek Sehat",
+      card: { ruleId: 2, name: "Mom" },
+      counterpartyName: "Green Cross Pharmacy",
     });
     expect(items[1]?.card).toBeNull(); // paid by the owner, not a card
     expect(items[2]).toMatchObject({ direction: "in", card: null, amount: "5" });
@@ -109,10 +109,10 @@ describe("activity", () => {
       [t("a", 10, ME, VIA, "tx1"), t("b", 11, ME, VIA, "tx2")],
       [{ txHash: "tx1", ruleId: 2 }],
       new Map([[2, "Bali"]]),
-      new Map([[SHOP, "Kopi Canggu"]]),
+      new Map([[SHOP, "Harbor Coffee"]]),
       [{ txHash: "tx1", merchant: SHOP }],
     );
-    expect(items[1]).toMatchObject({ counterparty: SHOP, counterpartyName: "Kopi Canggu" });
+    expect(items[1]).toMatchObject({ counterparty: SHOP, counterpartyName: "Harbor Coffee" });
     // Not routed: left as it is, so the join cannot borrow another transaction's merchant.
     expect(items[0]?.counterparty).toBe(VIA);
   });

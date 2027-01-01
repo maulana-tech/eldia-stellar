@@ -46,7 +46,7 @@ test("a passkey opens the account, approves a staff payment, and signs in on a s
   // Issuing a card is signed by the passkey.
   await page.goto("/cards/new");
   await page.getByRole("button", { name: /^Staff/ }).click();
-  await page.getByPlaceholder("Ibu, Agent, Budi").fill("Budi");
+  await page.getByPlaceholder("Mom, Agent, Sam").fill("Sam");
   await page.getByPlaceholder("50").fill("10");
   await page.getByPlaceholder("Never ask").fill("2");
   await page.getByRole("button", { name: "Issue card" }).click();
@@ -57,7 +57,7 @@ test("a passkey opens the account, approves a staff payment, and signs in on a s
   const holder = await holderContext.newPage();
   await holder.goto(link);
   await holder.getByRole("button", { name: "Pay", exact: true }).click();
-  await holder.getByRole("button", { name: /Toko Kantor/ }).click();
+  await holder.getByRole("button", { name: /Desk & Paper/ }).click();
   await holder.keyboard.type("3");
   await holder.getByRole("button", { name: "Pay 3.00 USDC" }).click();
   await holder.getByRole("button", { name: "Ask the owner to approve" }).click();
@@ -67,7 +67,7 @@ test("a passkey opens the account, approves a staff payment, and signs in on a s
   await page.goto("/home");
   const home = page.getByTestId("home-mobile");
   await home.getByRole("button", { name: "Approve" }).click();
-  await expect(home.getByText("Budi wants to pay 3.00 USDC")).toHaveCount(0);
+  await expect(home.getByText("Sam wants to pay 3.00 USDC")).toHaveCount(0);
   await expect(home.getByText("17.00 USDC", { exact: true })).toBeVisible();
   await expect(holder.getByText("Approved and paid.")).toBeVisible();
 

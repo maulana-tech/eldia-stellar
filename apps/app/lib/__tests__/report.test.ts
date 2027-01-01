@@ -7,11 +7,11 @@ const entry = (over: Partial<ActivityEntry>): ActivityEntry => ({
   direction: "out",
   amount: "25000000",
   counterparty: "CSHOP",
-  counterpartyName: 'Warung, "Bu" Sri',
+  counterpartyName: 'Corner, "Big" Grocery',
   txHash: "abc",
   ledger: 1,
   at: "2026-12-24T10:00:00.000Z",
-  card: { ruleId: 2, name: "Ibu" },
+  card: { ruleId: 2, name: "Mom" },
   ...over,
 });
 
@@ -21,7 +21,7 @@ describe("activity CSV", () => {
     const [head, out, inn] = csv.trim().split("\n");
     expect(head).toBe("time,direction,amount,asset,counterparty,counterparty_name,card,tx");
     expect(out).toBe(
-      '2026-12-24T10:00:00.000Z,out,-2.5000000,USDC,CSHOP,"Warung, ""Bu"" Sri",Ibu,abc',
+      '2026-12-24T10:00:00.000Z,out,-2.5000000,USDC,CSHOP,"Corner, ""Big"" Grocery",Mom,abc',
     );
     expect(inn?.split(",")[2]).toBe("0.0000001");
   });

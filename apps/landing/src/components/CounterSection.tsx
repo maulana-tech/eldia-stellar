@@ -5,7 +5,7 @@ import { CurvedDivider } from "./CurvedDivider";
 import { GeoGlobe, type GlobePlace, type GlobeRoute } from "./ui/geo-globe";
 
 // Where a card might be sent from and spent: illustrative routes, not measured traffic. Seoul and
-// Jakarta are the page's own example (Mum's card at Apotek Sehat).
+// Jakarta are the page's own example (Mum's card at Green Cross Pharmacy).
 const PLACES: GlobePlace[] = [
   { id: "seoul", label: "Seoul", lat: 37.57, lon: 126.98 },
   { id: "jakarta", label: "Jakarta", lat: -6.2, lon: 106.85 },

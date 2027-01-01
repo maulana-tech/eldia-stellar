@@ -19,14 +19,14 @@ test("the agents screen adds up every agent card, and only agent cards", async (
   const issue = async (template: RegExp, name: string) => {
     await page.goto("/cards/new");
     await page.getByRole("button", { name: template }).click();
-    await page.getByPlaceholder("Ibu, Agent, Budi").fill(name);
+    await page.getByPlaceholder("Mom, Agent, Sam").fill(name);
     await page.getByRole("button", { name: "Issue card" }).click();
     await expect(page.getByText("Card issued")).toBeVisible();
     return (await page.locator("code").first().textContent()) ?? "";
   };
   const researcher = await issue(/^AI agent/, "Researcher");
   const writer = await issue(/^AI agent/, "Writer");
-  await issue(/^Family/, "Ibu");
+  await issue(/^Family/, "Mom");
 
   const payApi = async (link: string, amount: string) => {
     const ctx = await browser.newContext();
@@ -48,7 +48,7 @@ test("the agents screen adds up every agent card, and only agent cards", async (
   // Each agent's row in the table; the chart's split below names them too.
   await expect(page.getByRole("link", { name: /^Researcher/ })).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole("link", { name: /^Writer/ })).toBeVisible();
-  await expect(page.getByText("Ibu")).toHaveCount(0);
+  await expect(page.getByText("Mom")).toHaveCount(0);
   // The service row adds both agents up: 2 + 1.
   const row = page.getByRole("row", { name: /Data API/ });
   await expect(row.getByRole("cell").last()).toHaveText("3.00", { timeout: 90_000 });

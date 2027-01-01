@@ -44,19 +44,19 @@ fn setup() -> T {
     let electronics = Address::generate(&e);
     registry.set_merchant(
         &pharmacy,
-        &String::from_str(&e, "Apotek"),
+        &String::from_str(&e, "Pharmacy"),
         &symbol_short!("health"),
         &token,
     );
     registry.set_merchant(
         &grocer,
-        &String::from_str(&e, "Warung"),
+        &String::from_str(&e, "Grocery"),
         &symbol_short!("food"),
         &token,
     );
     registry.set_merchant(
         &electronics,
-        &String::from_str(&e, "Toko"),
+        &String::from_str(&e, "Electronics"),
         &symbol_short!("electro"),
         &token,
     );

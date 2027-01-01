@@ -96,7 +96,7 @@ try {
       fn: "add_context_rule",
       args: addCardRuleArgs(
         { token: dep.usdc_sac, verifier: dep.verifier_ed25519, policy: dep.card_policy },
-        "Budi",
+        "Sam",
         {
           cardKey: staff.publicKey,
           approvers: [owner.publicKey],

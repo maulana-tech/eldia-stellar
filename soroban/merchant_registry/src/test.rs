@@ -23,13 +23,13 @@ fn admin_sets_and_reads_two_merchants() {
 
     client.set_merchant(
         &pharmacy,
-        &String::from_str(&e, "Apotek"),
+        &String::from_str(&e, "Pharmacy"),
         &symbol_short!("health"),
         &usdc,
     );
     client.set_merchant(
         &electronics,
-        &String::from_str(&e, "Toko"),
+        &String::from_str(&e, "Electronics"),
         &symbol_short!("electro"),
         &eurc,
     );

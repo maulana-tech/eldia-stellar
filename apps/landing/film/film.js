@@ -61,7 +61,7 @@ function text(ctx, s, x, y, size, weight, color, spacing = 0) {
 
 function rules(ctx, x, y, size, gap) {
   text(ctx, "Up to 10.00 USDC a week", x, y, size, 560, WHITE, -size * 0.02);
-  text(ctx, "Only at Apotek Sehat", x, y + gap, size, 560, SKY_INK, -size * 0.02);
+  text(ctx, "Only at Green Cross Pharmacy", x, y + gap, size, 560, SKY_INK, -size * 0.02);
 }
 
 function face(mode) {

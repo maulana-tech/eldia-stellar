@@ -69,7 +69,7 @@ const issue = await relayCall(
     fn: "add_context_rule",
     args: addCardRuleArgs(
       { token: dep.usdc_sac, verifier: dep.verifier_ed25519, policy: dep.card_policy },
-      "Ibu",
+      "Mom",
       {
         cardKey: mother.publicKey,
         periodLimit: 10n * USDC_UNIT,
@@ -146,8 +146,8 @@ const out = history.items.find((i: { direction: string }) => i.direction === "ou
 check(
   "activity has the payment, named and labelled with the card",
   out?.amount === "40000000" &&
-    out?.counterpartyName === "Apotek Sehat" &&
-    out?.card?.name === "Ibu",
+    out?.counterpartyName === "Green Cross Pharmacy" &&
+    out?.card?.name === "Mom",
   JSON.stringify(out),
 );
 
@@ -161,7 +161,7 @@ const staffIssue = await relayCall(
     fn: "add_context_rule",
     args: addCardRuleArgs(
       { token: dep.usdc_sac, verifier: dep.verifier_ed25519, policy: dep.card_policy },
-      "Budi",
+      "Sam",
       {
         cardKey: staff.publicKey,
         approvers: [owner.publicKey],
