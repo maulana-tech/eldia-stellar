@@ -153,6 +153,11 @@ refreshes, or a payment would ask for the passkey again while the number is on s
   choice is kept in `eldia.stellar-wallet.v1` (no secret), and `loadOwnerKey` returns the wallet
   first: each digest goes to the wallet as its hex, and each signature is checked again before it
   is sent. Choosing "Open account" or a passkey afterwards forgets the wallet on this browser.
+  Albedo and Rabet refuse to sign a message, so the owner's chooser (`toOwn`) leaves them out;
+  they can still pay a bank QR. Ask the wallet with the kit's `fetchAddress`: its `getAddress`
+  only repeats an address it already holds, and refuses for a wallet not yet connected. The kit
+  rejects with plain `{code, message}` objects; `fromWallet` turns them into errors carrying the
+  wallet's own words.
   With a wallet owner, Add money starts with `WalletMoney`: three steps ticked from the wallet's
   own balances (test XLM, test USDC, move it in), then Swap's tinted box to move USDC, XLM or EURC
   from the wallet. Those are whole transactions the wallet signs (`signWalletTransaction`) and pays

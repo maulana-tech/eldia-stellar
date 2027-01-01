@@ -19,10 +19,14 @@ vi.mock("@creit.tech/stellar-wallets-kit", () => ({
   StellarWalletsKit: {
     init: () => {},
     setWallet: () => {},
-    getAddress: async () => ({ address: kp.publicKey() }),
+    // As the kit does: only `fetchAddress` asks the wallet; `getAddress` knows no address yet.
+    fetchAddress: async () => ({ address: kp.publicKey() }),
+    getAddress: () => Promise.reject({ code: -1, message: "No wallet has been connected." }),
     signMessage: (m: string) => signMessage(m),
     refreshSupportedWallets: async () => [
       { id: "varial", name: "Varial", icon: "", url: "", isAvailable: true },
+      { id: "albedo", name: "Albedo", icon: "", url: "", isAvailable: true },
+      { id: "rabet", name: "Rabet", icon: "", url: "", isAvailable: false },
     ],
   },
 }));
@@ -33,8 +37,14 @@ vi.mock("@creit.tech/stellar-wallets-kit/modules/hana", () => ({ HanaModule: cla
 vi.mock("@creit.tech/stellar-wallets-kit/modules/rabet", () => ({ RabetModule: class {} }));
 vi.mock("@creit.tech/stellar-wallets-kit/modules/albedo", () => ({ AlbedoModule: class {} }));
 
-const { connectStellarWallet, decodeSignature, saveStellarWallet, signedBy, walletSigner } =
-  await import("../stellarWallet");
+const {
+  connectStellarWallet,
+  decodeSignature,
+  saveStellarWallet,
+  signedBy,
+  walletChoices,
+  walletSigner,
+} = await import("../stellarWallet");
 const { loadOwnerKey } = await import("../device");
 
 beforeEach(() => {
@@ -44,6 +54,18 @@ beforeEach(() => {
 });
 
 describe("a Stellar wallet as the owner", () => {
+  it("offers to own an account only the wallets that can sign a message", async () => {
+    expect((await walletChoices(true)).map((w) => w.id)).toEqual(["varial"]);
+    expect((await walletChoices()).map((w) => w.id)).toEqual(["varial", "albedo", "rabet"]);
+  });
+
+  it("passes on the wallet's own words when it refuses", async () => {
+    signMessage.mockRejectedValueOnce({ code: -4, message: "The user rejected this request." });
+    await expect(connectStellarWallet("varial")).rejects.toThrow(
+      new Error("The user rejected this request."),
+    );
+  });
+
   it("connects when the wallet signs per SEP-53, and names it", async () => {
     const w = await connectStellarWallet("varial");
     expect(w).toEqual({ address: kp.publicKey(), id: "varial", name: "Varial (Freighter)" });

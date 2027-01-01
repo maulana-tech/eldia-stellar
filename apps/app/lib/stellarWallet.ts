@@ -1,6 +1,7 @@
 import { NETWORK, type SigningKey, walletKey, walletMessage } from "@eldia/stellar";
 import { Keypair } from "@stellar/stellar-sdk";
 import { readJson, STORAGE } from "./storage";
+import { toWalletError } from "./wallet-error";
 
 /**
  * A Stellar wallet as the account's owner: Freighter (now Varial), xBull, Lobstr, Hana, Rabet or
@@ -55,10 +56,21 @@ function kit(): Promise<Kit> {
   return loading;
 }
 
-/** The wallets the kit knows, with whether each is installed in this browser. */
-export async function walletChoices(): Promise<WalletChoice[]> {
+/**
+ * Wallets the kit can reach but that cannot sign a message, only a transaction: Albedo and Rabet
+ * refuse `signMessage` outright. They can pay from themselves, never own an account.
+ */
+const CANNOT_SIGN_MESSAGES = new Set(["albedo", "rabet"]);
+
+/**
+ * The wallets the kit knows, with whether each is installed in this browser. `toOwn` leaves out
+ * those that could never sign for an account.
+ */
+export async function walletChoices(toOwn = false): Promise<WalletChoice[]> {
   const k = await kit();
-  const list = await k.refreshSupportedWallets();
+  const list = (await k.refreshSupportedWallets()).filter(
+    (w) => !(toOwn && CANNOT_SIGN_MESSAGES.has(w.id)),
+  );
   return list.map((w) => ({
     id: w.id,
     // Freighter was renamed Varial; most people still know it by the old name.
@@ -90,16 +102,28 @@ export const signedBy = (address: string, message: string, signature: Uint8Array
   }
 };
 
+/**
+ * The kit rejects with a plain `{ code, message }`, which the screens would show as a generic
+ * failure. This keeps the wallet's own words. The code is dropped: the kit gives -1 to any error
+ * it cannot name, the same code the sign-in screen stays quiet for.
+ */
+async function fromWallet<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (e) {
+    throw e instanceof Error ? e : new Error(toWalletError(e).message);
+  }
+}
+
 const NOT_SEP53 =
   "This wallet signs messages in a way Eldia cannot check yet. Try Freighter or xBull.";
 
 async function signWith(w: StellarWallet, message: string): Promise<Uint8Array> {
   const k = await kit();
   k.setWallet(w.id);
-  const { signedMessage } = await k.signMessage(message, {
-    address: w.address,
-    networkPassphrase: NETWORK.passphrase,
-  });
+  const { signedMessage } = await fromWallet(() =>
+    k.signMessage(message, { address: w.address, networkPassphrase: NETWORK.passphrase }),
+  );
   const signature = decodeSignature(signedMessage);
   if (!signedBy(w.address, message, signature)) throw new Error(NOT_SEP53);
   return signature;
@@ -112,7 +136,9 @@ async function signWith(w: StellarWallet, message: string): Promise<Uint8Array> 
 export async function connectStellarWallet(id: string): Promise<StellarWallet> {
   const k = await kit();
   k.setWallet(id);
-  const { address } = await k.getAddress();
+  // `fetchAddress` asks the wallet. The kit's `getAddress` only repeats an address it already
+  // holds, and for a wallet not yet connected it refuses with "No wallet has been connected".
+  const { address } = await fromWallet(() => k.fetchAddress());
   const name = (await walletChoices()).find((w) => w.id === id)?.name ?? "Stellar wallet";
   const w = { address, id, name };
   await signWith(w, `Open an Eldia account owned by ${address}`);
@@ -145,10 +171,9 @@ export const walletSigner = (w: StellarWallet): SigningKey => ({
 export async function signWalletTransaction(w: StellarWallet, xdr: string): Promise<string> {
   const k = await kit();
   k.setWallet(w.id);
-  const { signedTxXdr } = await k.signTransaction(xdr, {
-    address: w.address,
-    networkPassphrase: NETWORK.passphrase,
-  });
+  const { signedTxXdr } = await fromWallet(() =>
+    k.signTransaction(xdr, { address: w.address, networkPassphrase: NETWORK.passphrase }),
+  );
   return signedTxXdr;
 }
 
@@ -160,7 +185,9 @@ export async function signWalletTransaction(w: StellarWallet, xdr: string): Prom
 export async function connectPayingWallet(id: string): Promise<StellarWallet> {
   const k = await kit();
   k.setWallet(id);
-  const { address } = await k.getAddress();
+  // `fetchAddress` asks the wallet. The kit's `getAddress` only repeats an address it already
+  // holds, and for a wallet not yet connected it refuses with "No wallet has been connected".
+  const { address } = await fromWallet(() => k.fetchAddress());
   const name = (await walletChoices()).find((w) => w.id === id)?.name ?? "Stellar wallet";
   const w = { address, id, name };
   window.localStorage.setItem(STORAGE.payingWallet, JSON.stringify(w));

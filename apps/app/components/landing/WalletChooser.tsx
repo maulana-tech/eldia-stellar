@@ -14,10 +14,13 @@ export function WalletChooser({
   open,
   onClose,
   onChoose,
+  toOwn = false,
 }: {
   open: boolean;
   onClose: () => void;
   onChoose: (id: string) => void;
+  /** Choosing the account's owner: only wallets that can sign for it are offered. */
+  toOwn?: boolean;
 }) {
   const isDesktop = useIsDesktop();
   const [list, setList] = useState<WalletChoice[] | null>(null);
@@ -26,13 +29,13 @@ export function WalletChooser({
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    walletChoices()
+    walletChoices(toOwn)
       .then((l) => alive && setList(l))
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
-  }, [open]);
+  }, [open, toOwn]);
 
   const installed = (list ?? []).filter((w) => w.available);
   const others = (list ?? []).filter((w) => !w.available);

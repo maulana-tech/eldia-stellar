@@ -90,6 +90,7 @@ export function Entry({
       </main>
       <Toast open={!!error} message={error ?? ""} />
       <WalletChooser
+        toOwn
         open={choosing}
         onClose={() => setChoosing(false)}
         onChoose={(id) => {
