@@ -12,11 +12,12 @@ Built for **Stellar Hacks: Full Orbit**, on Stellar testnet, with OpenZeppelin's
 
 [![The demo: an account, a family card, a payment refused by the network, an AI agent paying over x402, Trade](docs/demo/eldia-demo.png)](docs/demo/eldia-demo.mp4)
 
-**The demo, three minutes** ([video](docs/demo/eldia-demo.mp4)): an account opened and funded, a
-family card paid with from a phone and refused at a shop outside its rules, an AI agent card paying
-per request over x402 and refused at an API not on its card, Trade with the market's own price,
-swaps and pools, a standing order and the shareable report. Every payment in it is a real
-transaction on Stellar testnet.
+**The demo, four and a half minutes** ([video](docs/demo/eldia-demo.mp4)): an account opened
+and funded; a family card paid with from its link and refused at a shop outside its rules; an AI
+agent card paying per request over x402 and refused at an API its card does not list; Trade (a buy,
+a sell, the pool's price beside the market's, the EURC pair), a swap to EURC, a pool added to and
+withdrawn from, Fund, Portfolio, a payment sent, a standing order and the shareable report. Every
+payment in it is a real transaction on Stellar testnet.
 
 - [The problem](#the-problem)
 - [What Eldia does](#what-eldia-does)
