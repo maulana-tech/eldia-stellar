@@ -149,15 +149,15 @@ describe("a week of one pool", () => {
   const states = statesOf(evs);
   const now = T0 + 6 * DAY + 12 * H;
 
-  test("volume is what went in, at the price then; fees are 0.3% of it", () => {
+  test("volume is each swap's USDC leg, in or out; fees are 0.3% of it", () => {
     const st = poolStats("usdc-xlm", evs, states, 2002n * ONE, now);
-    // 100 XLM at 0.40 is 40 USD (the state before that swap), plus 40 USDC.
-    expect(st.volume7dUsd).toBe(80n * ONE);
+    // 100 XLM sold for 39 USDC, then 40 USDC in for 100 XLM.
+    expect(st.volume7dUsd).toBe(79n * ONE);
     expect(st.volume24hUsd).toBe(40n * ONE);
-    expect(st.fees7dUsd).toBe((80n * ONE * 30n) / 10_000n);
+    expect(st.fees7dUsd).toBe((79n * ONE * 30n) / 10_000n);
     expect(st.swaps7d).toBe(2);
     expect(st.since).toBe(T0);
-    // 0.24 USD of fees over 6.5 days, a year at that pace, over 2,002 USD.
+    // 0.237 USD of fees over 6.5 days, a year at that pace, over 2,002 USD.
     const window = BigInt(now - T0);
     expect(st.aprBps).toBe((st.fees7dUsd * 10_000n * BigInt(365 * DAY)) / (2002n * ONE * window));
     expect(st.lastTrade).toMatchObject({ tx: "t2", side: "buy", price: 4_000_000n });
@@ -193,7 +193,7 @@ describe("a week of one pool", () => {
       valueUsd: 40n * ONE,
       to: ACC,
     });
-    expect(act[1]).toMatchObject({ amounts: [39n * ONE, 100n * ONE], valueUsd: 40n * ONE });
+    expect(act[1]).toMatchObject({ amounts: [39n * ONE, 100n * ONE], valueUsd: 39n * ONE });
     expect(poolActivity("usdc-xlm", evs, states, 1)).toHaveLength(1);
     expect(poolActivity("xlm-eurc", evs, states, 10)).toEqual([]);
   });
@@ -228,7 +228,7 @@ describe("a week of one pool", () => {
     expect(quiet?.open).toBe(quiet?.close);
     expect(quiet?.volumeUsd).toBe(0n);
     const total = cs.reduce((a, c) => a + c.volumeUsd, 0n);
-    expect(total).toBe(80n * ONE);
+    expect(total).toBe(79n * ONE);
     expect(cs[cs.length - 1]?.close).toBe((1001n * ONE * ONE) / (2500n * ONE));
     expect(candles((s) => s.prices.xlm, "usdc-xlm", [], [], "1d", now)).toEqual([]);
   });

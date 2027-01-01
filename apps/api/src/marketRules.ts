@@ -226,12 +226,20 @@ export function swapOut(e: SwapEvent): { asset: SwapAsset; amount: bigint } {
   return e.out0 > 0n ? { asset: a0, amount: e.out0 } : { asset: a1, amount: e.out1 };
 }
 
-/** A swap's size in dollars, valued by what went in at the price then. */
+/**
+ * A swap's size in dollars: its leg in the pool's quote (USDC, or XLM for XLM/EURC), in or out,
+ * at the quote's price then. Not the other leg: in a thin pool one swap moves the price so far that
+ * the base valued at the price before it can be worth hundreds of times what changed hands (a sale
+ * of EURC into the XLM/EURC pool once read as thousands of dollars for a few thousand XLM).
+ */
 export function swapUsd(e: SwapEvent, states: State[]): bigint {
   const s = stateBefore(states, e);
   if (!s) return 0n;
+  const { quote } = poolById(e.pool);
   const i = swapIn(e);
-  return usd(i.asset, i.amount, s.prices) ?? 0n;
+  const o = swapOut(e);
+  const leg = i.asset === quote ? i : o;
+  return usd(leg.asset, leg.amount, s.prices) ?? 0n;
 }
 
 export const DAY = 24 * 60 * 60_000;

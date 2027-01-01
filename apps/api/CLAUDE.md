@@ -119,7 +119,15 @@ since it trades a few times an hour. **The test trader** (`src/marketBot.ts`, on
 (`MARKET_BOT_SECRET`, or a fresh friendbot key): 1,500 to 6,000 XLM a trade, leaning towards half
 XLM and half USDC, topped up by merging another friendbot account when it runs low. Its
 addresses are kept (public keys only), and `/market/:market/trades` marks its trades
-`testTrader: true`, which Trade shows. It is a plain account, never the relayer.
+`testTrader: true`, which Trade shows. It is a plain account, never the relayer. It also keeps the
+XLM/EURC pool within 2% of Reflector's euro (in XLM at the USDC/XLM pool's price, `eurcRepair`),
+selling EURC into it or buying EURC from it with what it holds. Testnet EURC comes only from
+Circle's faucet (the DEX has no offers, and Soroswap's USDC/EURC pool is as far off), so its EURC
+is sent to its address by hand, and `MARKET_BOT_SECRET` must be set for that address to last.
+
+A swap's dollar volume is its leg in the pool's quote (USDC, or XLM for XLM/EURC), in or out
+(`swapUsd`). Valuing what went in at the price before it counted a sale of EURC into the thin
+XLM/EURC pool at hundreds of dollars a euro, and its week read as $1.57M for a pool holding $3,000.
 
 Soroswap pools are constant product: one range, the whole curve, and the fee stays in the pool,
 so there is nothing to collect. `add_liquidity` checks the minimum only on the side it trims.
