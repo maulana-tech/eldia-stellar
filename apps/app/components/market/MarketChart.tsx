@@ -80,6 +80,7 @@ export function MarketChart({
   label,
   ranges = RANGES,
   height = H,
+  priceOnly = false,
 }: {
   points: Candle[] | undefined;
   kind: ChartKind;
@@ -93,6 +94,8 @@ export function MarketChart({
   ranges?: readonly Range[];
   /** The plot's height in pixels; Trade's is taller, as Shield's is. */
   height?: number;
+  /** Candles with no volume under them: the market's own price, which has no trades here. */
+  priceOnly?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
@@ -152,14 +155,18 @@ export function MarketChart({
         priceLineColor: p.muted,
         autoscaleInfoProvider: (fitted: () => Autoscale) => atLeastSpan(fitted()),
       });
-      main.current.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.24 } });
-      vol.current = c.addSeries(HistogramSeries, {
-        priceScaleId: "volume",
-        priceFormat: { type: "volume" },
-        lastValueVisible: false,
-        priceLineVisible: false,
-      });
-      vol.current.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+      main.current
+        .priceScale()
+        .applyOptions({ scaleMargins: { top: 0.08, bottom: priceOnly ? 0.08 : 0.24 } });
+      if (!priceOnly) {
+        vol.current = c.addSeries(HistogramSeries, {
+          priceScaleId: "volume",
+          priceFormat: { type: "volume" },
+          lastValueVisible: false,
+          priceLineVisible: false,
+        });
+        vol.current.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+      }
     } else if (kind === "price") {
       // As Shield draws a pool's price: a smooth line with the area under it.
       main.current = c.addSeries(AreaSeries, {
@@ -192,7 +199,7 @@ export function MarketChart({
       main.current = null;
       vol.current = null;
     };
-  }, [kind]);
+  }, [kind, priceOnly]);
 
   // The figures, set whenever they or the chart change.
   useEffect(() => {
@@ -204,7 +211,8 @@ export function MarketChart({
     if (kind === "candles") {
       s.setData(
         data.map((d) => {
-          const quiet = BigInt(d.volumeUsd) === 0n;
+          // A bucket nobody traded in is drawn faint; the market's price always moved.
+          const quiet = !priceOnly && BigInt(d.volumeUsd) === 0n;
           return {
             time: secs(d.t),
             open: num(d.open),
@@ -233,7 +241,7 @@ export function MarketChart({
       );
     }
     c.timeScale().fitContent();
-  }, [data, kind, range]);
+  }, [data, kind, range, priceOnly]);
 
   const value = (c: Candle) =>
     BigInt(kind === "volume" ? c.volumeUsd : kind === "liquidity" ? (c.tvlUsd ?? "0") : c.close);
@@ -280,8 +288,12 @@ export function MarketChart({
                       </span>
                     </span>
                   ))}
-                  <span className="text-muted">Vol</span>{" "}
-                  <span className="font-semibold">{usdShort(BigInt(pc.volumeUsd))}</span>
+                  {priceOnly ? null : (
+                    <>
+                      <span className="text-muted">Vol</span>{" "}
+                      <span className="font-semibold">{usdShort(BigInt(pc.volumeUsd))}</span>
+                    </>
+                  )}
                 </span>
               ) : (
                 <span className="font-semibold text-ink">{format(value(pc))}</span>

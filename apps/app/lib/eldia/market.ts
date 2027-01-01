@@ -186,6 +186,18 @@ export const fetchPoolActivity = (id: PoolId, limit = 50) =>
   unwrap(get<{ activity: PoolActivity[] }>(`/market/pools/${id}/activity?limit=${limit}`));
 export const fetchCandles = (market: Market, range: Range) =>
   unwrap(get<{ points: Candle[] }>(`/market/${market}/candles?range=${range}`));
+/**
+ * The market's own price, Reflector's every five minutes, as candles with no volume (the oracle
+ * publishes prices, not trades). Null for an asset it does not price.
+ */
+export const fetchMarketReference = async (market: Market, range: Range) => {
+  const v = await unwrap(
+    get<{ points: Omit<Candle, "volumeUsd" | "tvlUsd">[] }>(
+      `/market/${market}/reference?range=${range}`,
+    ),
+  );
+  return { points: v.points.map((c): Candle => ({ ...c, volumeUsd: "0", tvlUsd: null })) };
+};
 export const fetchMarketTrades = (market: Market, limit = 50) =>
   unwrap(get<{ trades: MarketTrade[] }>(`/market/${market}/trades?limit=${limit}`));
 export const fetchAccountMarket = (address: string) =>

@@ -11,6 +11,7 @@ import { convertCall, OWNER_RULE } from "../../lib/eldia/cards";
 import {
   changeBps,
   fetchCandles,
+  fetchMarketReference,
   fetchMarketTrades,
   heldUnits,
   MARKETS,
@@ -50,6 +51,7 @@ const ago = (iso: string, now: number) => {
 export function TradeScreen() {
   const [market, setMarket] = useState<Market>("xlm");
   const [range, setRange] = useState<Range>("1d");
+  const [source, setSource] = useState<"pool" | "market">("pool");
   const { account } = useCardAccount();
   const pools = usePools();
 
@@ -58,6 +60,13 @@ export function TradeScreen() {
     queryFn: () => fetchCandles(market, range),
     refetchInterval: 30_000,
   });
+  const reference = useQuery({
+    queryKey: ["eldia", "market", "reference", market, range],
+    queryFn: () => fetchMarketReference(market, range),
+    refetchInterval: 60_000,
+    enabled: source === "market",
+  });
+  const shown = source === "market" ? reference : candles;
   const day = useQuery({
     queryKey: ["eldia", "market", "candles", market, "1d"],
     queryFn: () => fetchCandles(market, "1d"),
@@ -106,16 +115,24 @@ export function TradeScreen() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="flex min-w-0 flex-col gap-4">
           <section className="rounded-card border border-line bg-card p-4">
+            <SourceTabs source={source} onChange={setSource} />
             <MarketChart
-              points={candles.data?.points}
+              points={shown.data?.points}
               kind="candles"
+              priceOnly={source === "market"}
               range={range}
               onRange={setRange}
               format={(v) => `$${price(v)}`}
-              loading={candles.isLoading}
-              label={`${NAME[market]} price in dollars`}
+              loading={shown.isLoading}
+              label={`${NAME[market]} ${source === "market" ? "market" : "pool"} price in dollars`}
               height={420}
             />
+            {source === "market" ? (
+              <p className="mt-3 text-[12px] text-muted">
+                {NAME[market]}&apos;s price on the market, from the Reflector oracle every five
+                minutes. A trade here pays the pool&apos;s price, not this one.
+              </p>
+            ) : null}
           </section>
 
           <section className="rounded-card border border-line bg-card">
@@ -513,6 +530,43 @@ function OrderPanel({
 }
 
 /** Buy or sell, each in its own colour when chosen, as Shield marks them. */
+/** Which price the chart draws: the pool's, which a trade pays, or the market's, from Reflector. */
+function SourceTabs({
+  source,
+  onChange,
+}: {
+  source: "pool" | "market";
+  onChange: (s: "pool" | "market") => void;
+}) {
+  return (
+    <div
+      className="mb-3 inline-flex gap-0.5 rounded-[8px] bg-pill p-0.5"
+      role="tablist"
+      aria-label="Price"
+    >
+      {(
+        [
+          ["pool", "Pool price"],
+          ["market", "Market price"],
+        ] as const
+      ).map(([s, label]) => (
+        <button
+          key={s}
+          type="button"
+          role="tab"
+          aria-selected={source === s}
+          onClick={() => onChange(s)}
+          className={`h-7 rounded-[8px] px-3 text-[12px] font-semibold transition-colors ${
+            source === s ? "bg-card text-ink" : "text-muted hover:text-ink"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function SideTabs({
   side,
   market,

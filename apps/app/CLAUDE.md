@@ -234,6 +234,10 @@ Under Trade's figures, the market's own price from Reflector's testnet oracle (`
 `/market/pools`, `apps/api/src/reference.ts`) and how far the pool is from it, in the warning
 colour past 5%: a testnet pool drifts because nobody trades it back. A reference only; a trade pays
 the pool's price. Its wording is Lana's.
+The chart has Pool price and Market price (`SourceTabs`): Market is Reflector's five-minute prices
+kept by the API (`/market/:market/reference`, `fetchMarketReference`), drawn as candles with no
+volume (`MarketChart`'s `priceOnly`, which also keeps them from fading as "nobody traded"). The
+figures above the chart stay the pool's, since that is what a trade pays.
 Trade follows Shield's: a pair button with a Switch pair list, the day's figures, a taller chart
 (420px, Reset view), everyone's trades as direction and price per asset, and beside them the order
 panel (Buy and Sell in green and red, the market's asset on top, USDC under it with 25/50/75/Max,

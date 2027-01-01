@@ -110,6 +110,12 @@ the last seven days of fees at that pace over what the pool holds, null under an
   anyone. `/market/pools` also gives each pool's 24h fees, the week's LP fees in each asset (the
   fee stays in the asset that went in), every swap read, and the average price over 5m, 30m, 1h, 24h.
 - `GET /market/:market/candles?range=` and `/market/:market/trades?limit=` for each of `MARKETS`.
+- `GET /market/:market/reference?range=`: the market's own price, Reflector's, as candles with no
+  volume, for Trade's Market price chart. Reflector's testnet oracle publishes a price every five
+  minutes and keeps about the last 21 hours, so `src/marketHistory.ts` copies what it keeps at
+  start and each new price after, into SQLite beside the events (`market_prices`). The chart
+  reaches back to when the API first read it; nothing in it is made up. A trade still pays the
+  pool's price, which Trade says under that chart.
 - `GET /account/:address/market`: its pool shares and what they withdraw, its adds and
   withdrawals, and every swap a pool paid to it.
 

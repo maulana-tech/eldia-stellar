@@ -7,6 +7,7 @@ import {
   candles,
   DAY,
   executionPrice,
+  marketPriceCandles,
   marketTrades,
   noReserves,
   ONE,
@@ -274,5 +275,37 @@ describe("an account's trades", () => {
       hops: 2,
       valueUsd: 12n * ONE,
     });
+  });
+});
+
+describe("the market's own price as candles", () => {
+  const M = 60_000;
+  // Reflector every five minutes over one hour: rising, with one low dip.
+  const pts = Array.from({ length: 12 }, (_, i) => ({
+    at: T0 + i * 5 * M,
+    price: i === 7 ? 1_000_000n : 1_060_000n + BigInt(i) * 1_000n,
+  }));
+
+  test("a bucket is the first, highest, lowest and last price in it, with no volume", () => {
+    const cs = marketPriceCandles(pts, "1d", T0 + 60 * M);
+    expect(cs.length).toBe(2);
+    expect(cs[0]).toMatchObject({
+      t: T0,
+      open: 1_060_000n,
+      high: 1_071_000n,
+      low: 1_000_000n,
+      close: 1_071_000n,
+      volumeUsd: 0n,
+    });
+    // The next hour has no price yet: it carries the close.
+    expect(cs[1]).toMatchObject({ open: 1_071_000n, close: 1_071_000n });
+  });
+
+  test("five-minute buckets in an hour, in any order, and nothing before the first price", () => {
+    const cs = marketPriceCandles([...pts].reverse(), "1h", T0 + 59 * M);
+    expect(cs.length).toBe(12);
+    expect(cs[0]?.t).toBe(T0);
+    expect(cs[7]?.low).toBe(1_000_000n);
+    expect(marketPriceCandles([], "1h", T0)).toEqual([]);
   });
 });

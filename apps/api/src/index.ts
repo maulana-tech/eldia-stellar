@@ -56,7 +56,8 @@ import {
   startMarketIndexer,
 } from "./market";
 import { startMarketBot } from "./marketBot";
-import { isRange } from "./marketRules";
+import { marketPrices, startMarketHistory } from "./marketHistory";
+import { isRange, marketPriceCandles, RANGES } from "./marketRules";
 import { noticesFor, subscribe, unsubscribe, vapidPublicKey } from "./notices";
 import { docsHtml, openapi } from "./openapi";
 import { facilitatorCall, facilitatorSupported, paid } from "./paid";
@@ -247,6 +248,33 @@ const routes: Record<string, Handler | Record<string, Handler>> = {
     if (!isMarket(market)) return bad(`market is one of ${MARKETS.join(", ")}`, 404);
     if (!isRange(range)) return bad("range is 1h, 4h, 1d, 3d, 7d, 30d or all");
     return Response.json(await marketCandles(market, range));
+  },
+  /**
+   * The market's own price (Reflector's, every five minutes) as candles over `range`, kept since
+   * the API first read it. 404 for an asset the oracle does not price.
+   */
+  "/market/:market/reference": (req) => {
+    const market = req.params.market;
+    const range = new URL(req.url).searchParams.get("range") ?? "1d";
+    if (!isMarket(market)) return bad(`market is one of ${MARKETS.join(", ")}`, 404);
+    if (!isRange(range)) return bad("range is 1h, 4h, 1d, 3d, 7d, 30d or all");
+    const now = Date.now();
+    const { span, step } = RANGES[range];
+    const since = Number.isFinite(span) ? now - span - step : 0;
+    const points = marketPrices(market, since);
+    if (points === null) return bad(`the oracle does not price ${market}`, 404);
+    return Response.json({
+      market,
+      range,
+      source: "reflector",
+      points: marketPriceCandles(points, range, now).map((c) => ({
+        t: new Date(c.t).toISOString(),
+        open: c.open.toString(),
+        high: c.high.toString(),
+        low: c.low.toString(),
+        close: c.close.toString(),
+      })),
+    });
   },
   "/market/:market/trades": async (req) => {
     const market = req.params.market;
@@ -750,6 +778,7 @@ startIndexer();
 startMarketIndexer();
 startScheduler();
 startMarketBot();
+startMarketHistory();
 
 void relayerKey().then((kp) =>
   console.log(`eldia api on :${server.port}, relayer ${kp.publicKey()}`),

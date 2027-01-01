@@ -603,3 +603,41 @@ export function marketTrades(
     };
   });
 }
+
+/** One price of the market's, as Reflector published it: when (ms) and dollars (7 decimals). */
+export type MarketPoint = { at: number; price: bigint };
+
+/**
+ * The market's own price as candles over `range`, from Reflector's five-minute prices: each
+ * bucket's first, highest, lowest and last price. No volume: the oracle publishes prices, not
+ * trades. A bucket with no price carries the last close; nothing before the first price. Pure.
+ */
+export function marketPriceCandles(points: MarketPoint[], range: Range, now: number): Candle[] {
+  const { span, step } = RANGES[range];
+  const sorted = [...points].sort((a, b) => a.at - b.at);
+  const first = sorted[0];
+  if (!first) return [];
+  const start = Math.max(first.at, Number.isFinite(span) ? now - span : first.at);
+  const t0 = Math.floor(start / step) * step;
+  let i = 0;
+  let close: bigint | null = null;
+  for (; i < sorted.length && (sorted[i] as MarketPoint).at < t0; i++) {
+    close = (sorted[i] as MarketPoint).price;
+  }
+  const out: Candle[] = [];
+  for (let t = t0; t <= now; t += step) {
+    let open = close;
+    let high = close;
+    let low = close;
+    for (; i < sorted.length && (sorted[i] as MarketPoint).at < t + step; i++) {
+      const p = (sorted[i] as MarketPoint).price;
+      if (open === null) open = p;
+      high = high === null || p > high ? p : high;
+      low = low === null || p < low ? p : low;
+      close = p;
+    }
+    if (open === null || high === null || low === null || close === null) continue;
+    out.push({ t, open, high, low, close, volumeUsd: 0n, tvlUsd: null });
+  }
+  return out;
+}
