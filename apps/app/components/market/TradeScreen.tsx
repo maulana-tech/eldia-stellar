@@ -184,7 +184,8 @@ export function TradeScreen() {
         </div>
 
         <div className="flex flex-col gap-4">
-          <OrderPanel market={market} pools={pools.data?.pools} account={account} />
+          {/* A new pair starts a new order: a finished one otherwise relabels its sale as the new pair's. */}
+          <OrderPanel key={market} market={market} pools={pools.data?.pools} account={account} />
           <AccountCard market={market} account={account} />
         </div>
       </div>
