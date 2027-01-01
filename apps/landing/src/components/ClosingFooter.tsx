@@ -56,7 +56,7 @@ const FAQS: SplitFaqItem[] = [
   {
     question: "What if I lose my phone?",
     answer:
-      "Name a few people you trust beforehand. If you lose your phone, enough of them agree, a wait begins that you can stop, and then your new phone owns the account.",
+      "Open your account with a passkey or your own Stellar wallet. A passkey saved to your Apple or Google account, or the same wallet, opens it on your new phone.",
     image: "/profile-sky.webp",
     fit: "contain",
   },

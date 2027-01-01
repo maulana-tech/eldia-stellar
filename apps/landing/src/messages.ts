@@ -7,6 +7,12 @@ import type { Lang } from "./i18n";
  */
 export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
   zh: {
+    Approvals: "审批",
+    "Larger payments wait for you.": "大额付款等您确认。",
+    "A staff card's payment over its threshold needs your yes.": "员工卡超过门槛的付款需要您同意。",
+    "Waiting for you": "等您确认",
+    "Open your account with a passkey or your own Stellar wallet. A passkey saved to your Apple or Google account, or the same wallet, opens it on your new phone.":
+      "用通行密钥或您自己的 Stellar 钱包开户。保存在您的 Apple 或 Google 账户中的通行密钥，或同一个钱包，能在新手机上打开账户。",
     Docs: "文档",
     "Cards With Rules": "有规则的卡片",
     "The Network Keeps": "由网络来守护",
@@ -105,9 +111,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Cards with their own money": "有自己资金的卡片",
     "Put an amount on a card. It spends that and nothing more, whatever its limit says":
       "往卡片里放一笔钱。无论限额是多少，它最多只花这么多",
-    "Trusted contacts": "可信联系人",
-    "Lose your phone and the people you chose can hand the account back to you, after a wait you can stop":
-      "手机丢了，您选定的人可以帮您找回账户，中间有一段等待期，您可以随时叫停",
     "Other chains": "其他链",
     "Move USDC to and from Ethereum, Base and Arc, through Circle":
       "通过 Circle 在 Ethereum、Base 和 Arc 之间转入转出 USDC",
@@ -211,8 +214,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Freeze it or remove it from your account, from any device, and it stops working at once. The rest of your money is never reachable from a card.":
       "在任何设备上冻结它或从账户中移除，它会立即停止工作。卡片永远碰不到您账户里的其他资金。",
     "What if I lose my phone?": "手机丢了怎么办？",
-    "Name a few people you trust beforehand. If you lose your phone, enough of them agree, a wait begins that you can stop, and then your new phone owns the account.":
-      "提前指定几位您信任的人。如果手机丢了，只要足够多的人同意，就会开始一段您可以叫停的等待期，之后您的新手机将拥有这个账户。",
     "Money with a say in it": "由您做主的钱",
     "One account, a card for everyone who spends from it": "一个账户，每位使用者一张卡片",
     "Stellar wallets that can own your account": "可以拥有您账户的 Stellar 钱包",
@@ -303,10 +304,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "A card with its own balance.": "有独立余额的卡片。",
     "Put an amount on it. It spends that and nothing more.":
       "放一笔钱进去。它只花这么多，不会多花。",
-    Recovery: "找回账户",
-    "Lose your phone, keep the account.": "手机丢了，账户还在。",
-    "Trusted contacts agree, you wait, and a new key takes over.":
-      "可信联系人同意，您等待一段时间，然后由新密钥接管。",
     Steps: "步骤",
     "Step {n}: {title}": "第 {n} 步：{title}",
     "A passkey on this device, or the Stellar wallet you already have. The same key always finds the same account":
@@ -349,11 +346,15 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     GitHub: "GitHub",
     Product: "产品",
     Company: "公司",
-    "Ana agreed": "Ana 已同意",
-    "Budi agreed": "Budi 已同意",
-    "Waiting for one more": "还需一人同意",
   },
   id: {
+    Approvals: "Persetujuan",
+    "Larger payments wait for you.": "Pembayaran besar menunggu Anda.",
+    "A staff card's payment over its threshold needs your yes.":
+      "Pembayaran kartu staf di atas batasnya perlu persetujuan Anda.",
+    "Waiting for you": "Menunggu Anda",
+    "Open your account with a passkey or your own Stellar wallet. A passkey saved to your Apple or Google account, or the same wallet, opens it on your new phone.":
+      "Buka akun dengan passkey atau dompet Stellar Anda sendiri. Passkey yang tersimpan di akun Apple atau Google Anda, atau dompet yang sama, membukanya di ponsel baru Anda.",
     Docs: "Dokumentasi",
     "Cards With Rules": "Kartu dengan Aturan",
     "The Network Keeps": "Dijaga oleh Jaringan",
@@ -456,9 +457,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Cards with their own money": "Kartu dengan uangnya sendiri",
     "Put an amount on a card. It spends that and nothing more, whatever its limit says":
       "Isi kartu dengan sejumlah uang. Kartu hanya memakai jumlah itu, berapa pun batasnya",
-    "Trusted contacts": "Kontak tepercaya",
-    "Lose your phone and the people you chose can hand the account back to you, after a wait you can stop":
-      "Jika ponsel Anda hilang, orang yang Anda pilih bisa mengembalikan akun kepada Anda, setelah masa tunggu yang bisa Anda hentikan",
     "Other chains": "Chain lain",
     "Move USDC to and from Ethereum, Base and Arc, through Circle":
       "Pindahkan USDC dari dan ke Ethereum, Base, dan Arc, melalui Circle",
@@ -567,8 +565,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Freeze it or remove it from your account, from any device, and it stops working at once. The rest of your money is never reachable from a card.":
       "Bekukan atau hapus dari akun Anda, dari perangkat mana pun, dan kartu langsung berhenti berfungsi. Sisa uang Anda tidak pernah bisa dijangkau dari kartu.",
     "What if I lose my phone?": "Bagaimana jika ponsel saya hilang?",
-    "Name a few people you trust beforehand. If you lose your phone, enough of them agree, a wait begins that you can stop, and then your new phone owns the account.":
-      "Tunjuk beberapa orang yang Anda percayai sebelumnya. Jika ponsel Anda hilang, cukup banyak dari mereka setuju, masa tunggu dimulai yang bisa Anda hentikan, lalu ponsel baru Anda memiliki akun itu.",
     "Money with a say in it": "Uang yang tetap dalam kendali Anda",
     "One account, a card for everyone who spends from it":
       "Satu akun, kartu untuk setiap orang yang memakai saldonya",
@@ -668,10 +664,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "A card with its own balance.": "Kartu dengan saldonya sendiri.",
     "Put an amount on it. It spends that and nothing more.":
       "Isi dengan sejumlah uang. Kartu hanya memakai jumlah itu.",
-    Recovery: "Pemulihan",
-    "Lose your phone, keep the account.": "Ponsel hilang, akun tetap aman.",
-    "Trusted contacts agree, you wait, and a new key takes over.":
-      "Kontak tepercaya setuju, Anda menunggu, dan kunci baru mengambil alih.",
     Steps: "Langkah",
     "Step {n}: {title}": "Langkah {n}: {title}",
     "A passkey on this device, or the Stellar wallet you already have. The same key always finds the same account":
@@ -714,11 +706,15 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     GitHub: "GitHub",
     Product: "Produk",
     Company: "Perusahaan",
-    "Ana agreed": "Ana setuju",
-    "Budi agreed": "Budi setuju",
-    "Waiting for one more": "Menunggu satu lagi",
   },
   ja: {
+    Approvals: "承認",
+    "Larger payments wait for you.": "大きな支払いはあなたの承認を待ちます。",
+    "A staff card's payment over its threshold needs your yes.":
+      "スタッフのカードで基準額を超える支払いには、あなたの承認が必要です。",
+    "Waiting for you": "承認待ち",
+    "Open your account with a passkey or your own Stellar wallet. A passkey saved to your Apple or Google account, or the same wallet, opens it on your new phone.":
+      "パスキーかご自身の Stellar ウォレットで口座を開いてください。Apple または Google アカウントに保存されたパスキー、または同じウォレットがあれば、新しいスマートフォンで口座を開けます。",
     Docs: "ドキュメント",
     "Cards With Rules": "ルールのあるカード",
     "The Network Keeps": "守るのはネットワーク",
@@ -820,9 +816,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Cards with their own money": "専用の残高を持つカード",
     "Put an amount on a card. It spends that and nothing more, whatever its limit says":
       "カードに金額を入れておけます。上限がいくらでも、使えるのはその金額までです",
-    "Trusted contacts": "信頼できる連絡先",
-    "Lose your phone and the people you chose can hand the account back to you, after a wait you can stop":
-      "スマートフォンをなくしても、あなたが選んだ人たちが口座を戻してくれます。途中の待機期間中なら、あなたが止めることもできます",
     "Other chains": "他のチェーン",
     "Move USDC to and from Ethereum, Base and Arc, through Circle":
       "Circle を通じて、Ethereum、Base、Arc との間で USDC を移動できます",
@@ -928,8 +921,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Freeze it or remove it from your account, from any device, and it stops working at once. The rest of your money is never reachable from a card.":
       "どの端末からでも、口座からカードを凍結または削除すれば、すぐに使えなくなります。カードから残りのお金に手が届くことはありません。",
     "What if I lose my phone?": "スマートフォンをなくしたら？",
-    "Name a few people you trust beforehand. If you lose your phone, enough of them agree, a wait begins that you can stop, and then your new phone owns the account.":
-      "前もって信頼できる人を何人か選んでおきます。スマートフォンをなくしたら、必要な人数が同意すると待機期間が始まり、あなたはそれを止めることもできます。期間が過ぎると、新しいスマートフォンが口座の持ち主になります。",
     "Money with a say in it": "使い道にも目が届くお金",
     "One account, a card for everyone who spends from it": "1 つの口座に、使う人それぞれのカード",
     "Stellar wallets that can own your account": "口座を所有できる Stellar ウォレット",
@@ -1026,10 +1017,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "A card with its own balance.": "専用の残高を持つカード。",
     "Put an amount on it. It spends that and nothing more.":
       "金額を入れておけば、使えるのはその分だけです。",
-    Recovery: "口座の復旧",
-    "Lose your phone, keep the account.": "スマートフォンをなくしても、口座は残ります。",
-    "Trusted contacts agree, you wait, and a new key takes over.":
-      "信頼できる連絡先が同意し、待機期間のあと、新しい鍵に引き継がれます。",
     Steps: "ステップ",
     "Step {n}: {title}": "ステップ {n}：{title}",
     "A passkey on this device, or the Stellar wallet you already have. The same key always finds the same account":
@@ -1072,11 +1059,15 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     GitHub: "GitHub",
     Product: "プロダクト",
     Company: "会社",
-    "Ana agreed": "アナが同意",
-    "Budi agreed": "ブディが同意",
-    "Waiting for one more": "あと 1 人を待っています",
   },
   ko: {
+    Approvals: "승인",
+    "Larger payments wait for you.": "큰 결제는 당신의 승인을 기다립니다.",
+    "A staff card's payment over its threshold needs your yes.":
+      "직원 카드로 기준 금액을 넘는 결제에는 당신의 승인이 필요합니다.",
+    "Waiting for you": "승인 대기 중",
+    "Open your account with a passkey or your own Stellar wallet. A passkey saved to your Apple or Google account, or the same wallet, opens it on your new phone.":
+      "패스키나 본인의 Stellar 지갑으로 계좌를 여세요. Apple 또는 Google 계정에 저장된 패스키, 또는 같은 지갑으로 새 휴대폰에서 계좌를 열 수 있습니다.",
     Docs: "문서",
     "Cards With Rules": "규칙이 있는 카드",
     "The Network Keeps": "네트워크가 지킵니다",
@@ -1178,9 +1169,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Cards with their own money": "전용 잔액이 있는 카드",
     "Put an amount on a card. It spends that and nothing more, whatever its limit says":
       "카드에 금액을 넣어 두세요. 한도와 관계없이 그 금액만큼만 씁니다",
-    "Trusted contacts": "신뢰할 수 있는 연락처",
-    "Lose your phone and the people you chose can hand the account back to you, after a wait you can stop":
-      "휴대폰을 잃어버려도 지정한 사람들이 계좌를 돌려줄 수 있습니다. 대기 기간이 있으며, 그동안 직접 중단할 수 있습니다",
     "Other chains": "다른 체인",
     "Move USDC to and from Ethereum, Base and Arc, through Circle":
       "Circle을 통해 Ethereum, Base, Arc와 USDC를 주고받으세요",
@@ -1286,8 +1274,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Freeze it or remove it from your account, from any device, and it stops working at once. The rest of your money is never reachable from a card.":
       "어느 기기에서든 계좌에서 카드를 동결하거나 삭제하면 바로 사용이 중지됩니다. 카드로는 나머지 자금에 절대 접근할 수 없습니다.",
     "What if I lose my phone?": "휴대폰을 잃어버리면요?",
-    "Name a few people you trust beforehand. If you lose your phone, enough of them agree, a wait begins that you can stop, and then your new phone owns the account.":
-      "미리 믿을 수 있는 사람 몇 명을 지정해 두세요. 휴대폰을 잃어버리면 그중 충분한 수가 동의하고, 직접 중단할 수 있는 대기 기간이 지난 뒤 새 휴대폰이 계좌를 소유하게 됩니다.",
     "Money with a say in it": "쓰임새를 정할 수 있는 돈",
     "One account, a card for everyone who spends from it":
       "하나의 계좌, 쓰는 사람마다 한 장의 카드",
@@ -1383,10 +1369,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
       "4.00 사용, 6.00 남음. 거절된 매장에서는 한 푼도 나가지 않았습니다.",
     "A card with its own balance.": "전용 잔액이 있는 카드.",
     "Put an amount on it. It spends that and nothing more.": "금액을 넣어 두면 그만큼만 씁니다.",
-    Recovery: "복구",
-    "Lose your phone, keep the account.": "휴대폰은 잃어도 계좌는 지킵니다.",
-    "Trusted contacts agree, you wait, and a new key takes over.":
-      "신뢰할 수 있는 연락처가 동의하고, 대기 기간이 지나면 새 키가 이어받습니다.",
     Steps: "단계",
     "Step {n}: {title}": "{n}단계: {title}",
     "A passkey on this device, or the Stellar wallet you already have. The same key always finds the same account":
@@ -1429,11 +1411,15 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     GitHub: "GitHub",
     Product: "제품",
     Company: "회사",
-    "Ana agreed": "아나 동의함",
-    "Budi agreed": "부디 동의함",
-    "Waiting for one more": "한 명 더 기다리는 중",
   },
   fr: {
+    Approvals: "Approbations",
+    "Larger payments wait for you.": "Les gros paiements vous attendent.",
+    "A staff card's payment over its threshold needs your yes.":
+      "Le paiement d'une carte d'employé au-delà de son seuil attend votre accord.",
+    "Waiting for you": "En attente de vous",
+    "Open your account with a passkey or your own Stellar wallet. A passkey saved to your Apple or Google account, or the same wallet, opens it on your new phone.":
+      "Ouvrez votre compte avec une clé d'accès ou votre propre portefeuille Stellar. Une clé d'accès enregistrée dans votre compte Apple ou Google, ou le même portefeuille, l'ouvre sur votre nouveau téléphone.",
     Docs: "Documentation",
     "Cards With Rules": "Des cartes avec des règles",
     "The Network Keeps": "que le réseau fait respecter",
@@ -1537,9 +1523,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Cards with their own money": "Des cartes avec leur propre argent",
     "Put an amount on a card. It spends that and nothing more, whatever its limit says":
       "Mettez un montant sur une carte. Elle dépense ce montant et rien de plus, quelle que soit sa limite",
-    "Trusted contacts": "Contacts de confiance",
-    "Lose your phone and the people you chose can hand the account back to you, after a wait you can stop":
-      "Si vous perdez votre téléphone, les personnes que vous avez choisies peuvent vous rendre le compte, après un délai que vous pouvez interrompre",
     "Other chains": "Autres chaînes",
     "Move USDC to and from Ethereum, Base and Arc, through Circle":
       "Transférez des USDC vers et depuis Ethereum, Base et Arc, via Circle",
@@ -1648,8 +1631,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Freeze it or remove it from your account, from any device, and it stops working at once. The rest of your money is never reachable from a card.":
       "Gelez-la ou retirez-la de votre compte, depuis n'importe quel appareil, et elle cesse aussitôt de fonctionner. Le reste de votre argent n'est jamais accessible depuis une carte.",
     "What if I lose my phone?": "Et si je perds mon téléphone ?",
-    "Name a few people you trust beforehand. If you lose your phone, enough of them agree, a wait begins that you can stop, and then your new phone owns the account.":
-      "Désignez à l'avance quelques personnes de confiance. Si vous perdez votre téléphone et que suffisamment d'entre elles sont d'accord, un délai commence, que vous pouvez interrompre, puis votre nouveau téléphone devient titulaire du compte.",
     "Money with a say in it": "De l'argent sur lequel vous gardez la main",
     "One account, a card for everyone who spends from it":
       "Un compte, une carte pour chaque personne qui en dépense",
@@ -1751,10 +1732,6 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "A card with its own balance.": "Une carte avec son propre solde.",
     "Put an amount on it. It spends that and nothing more.":
       "Mettez-y un montant. Elle dépense ce montant et rien de plus.",
-    Recovery: "Récupération",
-    "Lose your phone, keep the account.": "Perdez votre téléphone, gardez le compte.",
-    "Trusted contacts agree, you wait, and a new key takes over.":
-      "Vos contacts de confiance donnent leur accord, vous patientez, et une nouvelle clé prend le relais.",
     Steps: "Étapes",
     "Step {n}: {title}": "Étape {n} : {title}",
     "A passkey on this device, or the Stellar wallet you already have. The same key always finds the same account":
@@ -1797,8 +1774,5 @@ export const MESSAGES: Record<Exclude<Lang, "en">, Record<string, string>> = {
     GitHub: "GitHub",
     Product: "Produit",
     Company: "Entreprise",
-    "Ana agreed": "Ana a accepté",
-    "Budi agreed": "Budi a accepté",
-    "Waiting for one more": "Plus qu'un accord attendu",
   },
 };

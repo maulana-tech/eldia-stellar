@@ -126,11 +126,6 @@ const MORE: { title: string; blurb: string }[] = [
     blurb: "Put an amount on a card. It spends that and nothing more, whatever its limit says",
   },
   {
-    title: "Trusted contacts",
-    blurb:
-      "Lose your phone and the people you chose can hand the account back to you, after a wait you can stop",
-  },
-  {
     title: "Other chains",
     blurb: "Move USDC to and from Ethereum, Base and Arc, through Circle",
   },

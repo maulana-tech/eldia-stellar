@@ -55,5 +55,4 @@ it, raise its limit, or remove it. Every change is signed by you and enforced by
 - Issue a **Staff** card with an approval threshold and see a payment wait for you
   ([Approvals](/approvals)).
 - Swap or trade on the [Markets](/markets) pages.
-- Name [trusted contacts](/recovery) before you need them.
 - To run every piece yourself, see [Run it locally](/run).

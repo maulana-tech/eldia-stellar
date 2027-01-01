@@ -155,8 +155,8 @@ export const GROUPS: { heading: string; items: Item[] }[] = [
       },
     ],
   },
-  // Trusted contacts (`/contacts`) is left out of the menu, Lana's choice. The page still works at
-  // its address, and so does recovery from "Lost your device?" for accounts that have contacts.
+  // Trusted contacts (`/contacts`) is left out of the menu, Lana's choice, and so is "Lost your
+  // device?" on the way in. Both pages still work at their addresses (`/contacts`, `/recover`).
   {
     heading: "Account",
     items: [

@@ -1,7 +1,7 @@
 "use client";
 
 import DottedMap from "dotted-map";
-import { ArrowRight, Bell, KeyRound, LineChart, MapPin, Wallet } from "lucide-react";
+import { ArrowRight, Bell, Clock, LineChart, MapPin, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   Area,
@@ -316,20 +316,18 @@ export default function CombinedFeaturedSection() {
             }
           />
           <FeatureCard
-            icon={<KeyRound className="h-4 w-4" />}
-            label="Recovery"
-            lead="Lose your phone, keep the account."
-            rest="Trusted contacts agree, you wait, and a new key takes over."
+            icon={<Clock className="h-4 w-4" />}
+            label="Approvals"
+            lead="Larger payments wait for you."
+            rest="A staff card's payment over its threshold needs your yes."
             art={
-              <div className="flex h-full flex-col justify-end gap-1.5 p-3 text-[10px] text-[#18161B]">
-                {["Ana agreed", "Budi agreed", "Waiting for one more"].map((step, i) => (
-                  <span key={step} className="flex items-center gap-1.5">
-                    <span
-                      className={`h-2 w-2 rounded-full ${i < 2 ? "bg-[#2B78B8]" : "bg-[#18161B]/20"}`}
-                    />
-                    {t(step)}
-                  </span>
-                ))}
+              <div className="flex h-full flex-col justify-end gap-1 p-3 text-[#18161B]">
+                <span className="text-[10px] text-[#18161B]/50">Toko Kantor</span>
+                <span className="text-lg font-medium tabular-nums">120.00</span>
+                <span className="flex items-center gap-1.5 text-[10px]">
+                  <span className="h-2 w-2 rounded-full bg-[#2B78B8]" />
+                  {t("Waiting for you")}
+                </span>
               </div>
             }
           />

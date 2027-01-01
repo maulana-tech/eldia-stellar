@@ -108,12 +108,6 @@ export const DOCS: DocGroup[] = [
         sources: own("agents"),
       },
       {
-        slug: "recovery",
-        title: "Recovery",
-        summary: "Trusted contacts who can move the account to a new device, and nothing else.",
-        sources: own("recovery"),
-      },
-      {
         slug: "activity",
         title: "Activity, alerts and reports",
         summary: "What every card did, refusals included, and a read-only report to share.",

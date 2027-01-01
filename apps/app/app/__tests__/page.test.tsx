@@ -18,10 +18,8 @@ test("a new visitor gets the way in at once, with no tour before it", async () =
   expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   expect(screen.getByRole("button", { name: "Use my Stellar wallet" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Lost your device?" })).toHaveAttribute(
-    "href",
-    "/recover",
-  );
+  // Recovery through trusted contacts is no longer offered on the way in, Lana's choice.
+  expect(screen.queryByRole("link", { name: "Lost your device?" })).toBeNull();
   for (const link of screen.getAllByRole("link", { name: "What is Eldia?" }))
     expect(link).toHaveAttribute("href", "http://localhost:3002");
   expect(replace).not.toHaveBeenCalled();

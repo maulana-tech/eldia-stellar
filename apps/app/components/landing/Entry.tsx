@@ -1,6 +1,5 @@
 "use client";
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 import { publicPath } from "../../lib/basePath";
 import { LANDING_URL } from "../../lib/landingUrl";
@@ -77,12 +76,6 @@ export function Entry({
               I already have an account
             </Button>
           </div>
-          <Link
-            href="/recover"
-            className="mt-5 block text-center text-[13.5px] font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
-          >
-            Lost your device?
-          </Link>
           <p className="mt-auto pt-10 text-center text-[12px] text-faint lg:mt-10 lg:pt-0">
             On Stellar testnet. The USDC here is test money.
           </p>

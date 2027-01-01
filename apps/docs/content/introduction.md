@@ -47,7 +47,6 @@ freeze, change or remove a card at any time.
   Soroswap.
 - **Get paid** from a code on the counter, pay shops in their own asset, set up standing orders and
   subscriptions that cannot overcharge.
-- **Recover it** through trusted contacts if a device is lost, after a wait you choose.
 - **See everything**: every payment and every refusal, alerts on your device, and a read-only
   report to share.
 

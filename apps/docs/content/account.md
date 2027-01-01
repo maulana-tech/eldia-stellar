@@ -12,8 +12,8 @@ The app picks a passkey where the browser can make one. A wallet is chosen with 
 wallet** on the first screen.
 
 > [!WARNING]
-> A key in this browser is lost when you clear the site's data. Name
-> [trusted contacts](/recovery) first: they are the way back.
+> A key in this browser is lost when you clear the site's data. Use a passkey or your own Stellar
+> wallet where you can: they open the account again anywhere.
 
 ## How the address is found
 
@@ -41,12 +41,11 @@ that signs some other way is turned away before an account exists for it.
 ## What the owner can do
 
 The owner is **rule 0**, with no limits: issue, change, freeze and remove cards; send, swap, trade
-and provide liquidity; name trusted contacts; cancel a recovery; approve a card's larger payment.
+and provide liquidity; approve a card's larger payment.
 Every one of these is a call the owner signs on the device.
 
 ## Pockets
 
 A pocket is a second account with the same owner, for money set aside: a trip, a child's allowance,
 an agent's budget. A card in a pocket spends only what the pocket holds. Move money in and out from
-the owner's screens. A pocket gets the same trusted contacts as its account, and moves with it in a
-recovery.
+the owner's screens.
