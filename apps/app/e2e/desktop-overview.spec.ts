@@ -12,7 +12,6 @@ test("desktop flow screens keep the sidebar, and it marks where you are", async 
   await expectDesktopHome(page);
   const sidebar = page.getByRole("navigation", { name: "Primary" });
   for (const [link, heading] of [
-    ["Trusted contacts", "Trusted contacts"],
     ["Get paid", "Get paid"],
     ["Report", "Report"],
     ["Swap", "Swap"],

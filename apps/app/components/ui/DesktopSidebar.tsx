@@ -155,19 +155,8 @@ export const GROUPS: { heading: string; items: Item[] }[] = [
       },
     ],
   },
-  {
-    heading: "Security",
-    items: [
-      {
-        href: "/contacts",
-        label: "Trusted contacts",
-        icon: icon(
-          "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
-        ),
-        match: (p) => p === "/contacts",
-      },
-    ],
-  },
+  // Trusted contacts (`/contacts`) is left out of the menu, Lana's choice. The page still works at
+  // its address, and so does recovery from "Lost your device?" for accounts that have contacts.
   {
     heading: "Account",
     items: [

@@ -151,14 +151,6 @@ export function MoreSheet({
           onClick={() => go("/hold")}
         />
         <Row
-          icon={icon(
-            "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
-          )}
-          title="Trusted contacts"
-          description="Who can help you get back in if you lose this device"
-          onClick={() => go("/contacts")}
-        />
-        <Row
           icon={icon("M8 7V4h8v3M5 7h14v11H5zM9 12h.01M15 12h.01M9 16h6")}
           title="Agents"
           description="What every agent card spent, per service and per day"
