@@ -10,9 +10,9 @@ refuses the transaction. Not our app, not our server: the account itself.
 Built for **Stellar Hacks: Full Orbit**, on Stellar testnet, with OpenZeppelin's smart account
 (`stellar-accounts` 0.8.0).
 
-[![The demo: an account, a family card, a payment refused by the network, an AI agent paying over x402, Trade](docs/demo/eldia-demo.png)](docs/demo/eldia-demo.mp4)
+[![Watch the Eldia demo on YouTube: an account, a family card, a payment refused by the network, an AI agent paying over x402, Trade](https://img.youtube.com/vi/NcXJ3B-0wR4/maxresdefault.jpg)](https://youtu.be/NcXJ3B-0wR4)
 
-**The demo, four and a half minutes** ([video](docs/demo/eldia-demo.mp4)): an account opened
+**The demo, four and a half minutes** ([YouTube](https://youtu.be/NcXJ3B-0wR4) · [video](docs/demo/eldia-demo.mp4)): an account opened
 and funded; a family card paid with from its link and refused at a shop outside its rules; an AI
 agent card paying per request over x402 and refused at an API its card does not list; Trade (a buy,
 a sell, the pool's price beside the market's, the EURC pair), a swap to EURC, a pool added to and
